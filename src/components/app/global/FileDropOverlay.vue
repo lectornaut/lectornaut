@@ -61,7 +61,7 @@ import { convertFileSrc, invoke } from "@tauri-apps/api/core"
 import type { UnlistenFn } from "@tauri-apps/api/event"
 import { open } from "@tauri-apps/plugin-dialog"
 import { readFile, stat } from "@tauri-apps/plugin-fs"
-import { revealItemInDir } from "@tauri-apps/plugin-opener"
+import { revealItemsInDir } from "@tauri-apps/plugin-opener"
 import { useMediaQuery } from "@vueuse/core"
 import { storeToRefs } from "pinia"
 import type { Component } from "vue"
@@ -946,7 +946,7 @@ const revealFile = async (file: DroppedFileItem) => {
   if (!isTauri.value || file.source !== "tauri" || !file.path) return
 
   try {
-    await revealItemInDir(file.path)
+    await revealItemsInDir(file.path)
   } catch (error) {
     showErrorToast(
       t("components.fileDropOverlay.errors.revealFile", {

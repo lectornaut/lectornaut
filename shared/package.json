@@ -22,16 +22,16 @@
     }
   },
   "dependencies": {
-    "@tiptap/core": "^3.34.0",
-    "@tiptap/extension-details": "^3.34.0",
-    "@tiptap/extension-emoji": "^3.34.0",
-    "@tiptap/extension-highlight": "^3.34.0",
-    "@tiptap/extension-image": "^3.34.0",
-    "@tiptap/extension-list": "^3.34.0",
-    "@tiptap/extension-mathematics": "^3.34.0",
-    "@tiptap/extension-table": "^3.34.0",
-    "@tiptap/markdown": "^3.34.0",
-    "@tiptap/pm": "^3.34.0",
-    "@tiptap/starter-kit": "^3.34.0"
+    "@tiptap/core": "^3.35.1",
+    "@tiptap/extension-details": "^3.35.1",
+    "@tiptap/extension-emoji": "^3.35.1",
+    "@tiptap/extension-highlight": "^3.35.1",
+    "@tiptap/extension-image": "^3.35.1",
+    "@tiptap/extension-list": "^3.35.1",
+    "@tiptap/extension-mathematics": "^3.35.1",
+    "@tiptap/extension-table": "^3.35.1",
+    "@tiptap/markdown": "^3.35.1",
+    "@tiptap/pm": "^3.35.1",
+    "@tiptap/starter-kit": "^3.35.1"
   }
 }

@@ -635,7 +635,11 @@ const restoreDefaultShortcut = () => {
             >
               {{ t("updater.restart") }}
             </Button>
-            <Button v-else-if="updateStage === 'downloading'" disabled>
+            <Button
+              v-else-if="updateStage === 'downloading'"
+              disabled
+              class="tabular-nums"
+            >
               <Spinner />
               {{
                 t("updater.downloadingPercent", {

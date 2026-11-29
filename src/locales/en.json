@@ -4061,7 +4061,7 @@
   "updater": {
     "preparing": "Preparing update...",
     "downloading": "Downloading update...",
-    "downloadingProgress": "Downloading update... {percent}%",
+    "downloadingProgress": "{percent}% downloading update...",
     "downloadingPercent": "Downloading {percent}%",
     "startedDownloading": "Started downloading {bytes} bytes",
     "downloadProgress": "{downloaded} MB / {total} MB",
@@ -4069,10 +4069,11 @@
     "restartToApply": "Restart to apply changes",
     "restart": "Restart",
     "versionAvailable": "v{version} is available",
-    "newVersionAvailable": "A new version is available.",
+    "newVersionAvailable": "Install anytime from the toolbar.",
     "updateAvailable": "Update available",
     "failed": "Update failed",
-    "update": "Update"
+    "update": "Update",
+    "later": "Later"
   },
   "browserAuth": {
     "waiting": "Continue in your browser",

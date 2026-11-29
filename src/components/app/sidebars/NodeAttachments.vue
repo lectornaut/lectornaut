@@ -39,7 +39,7 @@ import { can, Capabilities } from "@/types/permissions"
 import { getStorageFileRef } from "@/utils/firebase/firebase-helpers"
 import { invoke } from "@tauri-apps/api/core"
 import { save } from "@tauri-apps/plugin-dialog"
-import { revealItemInDir } from "@tauri-apps/plugin-opener"
+import { revealItemsInDir } from "@tauri-apps/plugin-opener"
 import { getDownloadURL } from "firebase/storage"
 import { storeToRefs } from "pinia"
 import { toRefs } from "vue"
@@ -344,7 +344,7 @@ const downloadAttachmentInTauri = async (
       targetPath,
     })
   )
-  await revealItemInDir(targetPath)
+  await revealItemsInDir(targetPath)
   showSuccessToast(t("components.nodeAttachments.toasts.downloaded"))
 }
 

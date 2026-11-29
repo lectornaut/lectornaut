@@ -82,6 +82,7 @@ watch(needRefresh, (value) => {
   toast.info(t("components.globalActions.toasts.needRefresh.title"), {
     id: "pwa-need-refresh",
     duration: Infinity,
+    class: "toast-persistent",
     // description: t("components.globalActions.toasts.needRefresh.description"),
     action: {
       label: t("components.globalActions.toasts.needRefresh.action"),
@@ -99,6 +100,26 @@ watch(online, (value) => {
   if (value) toast.success(t("components.globalActions.toasts.online"))
   else toast.error(t("components.globalActions.toasts.offline"))
 })
+
+// Close keeps Sonner's corner badge position, restyled to the popover surface
+// with a muted glyph; `!` beats Sonner's attribute-selector specificity.
+// Content grows so action buttons pack right as one group: Sonner gives
+// every button `margin-left: auto`, which otherwise splits slack between them.
+const toastButton =
+  "h-7! rounded-4xl! px-3! text-xs! transition-colors focus-visible:shadow-none! focus-visible:ring-3 focus-visible:ring-ring/30"
+const toastOptions = {
+  classes: {
+    // With a description, pin the icon to the title line (16px icon in a
+    // 19.5px line → 2px nudge) instead of centring it on both lines.
+    toast:
+      "rounded-2xl gap-2! has-data-description:[&>[data-icon]]:mt-0.5! has-data-description:[&>[data-icon]]:self-start",
+    content: "min-w-0 flex-1",
+    actionButton: `${toastButton} bg-primary! text-primary-foreground! hover:bg-primary/80!`,
+    cancelButton: `${toastButton} bg-secondary! text-secondary-foreground! hover:bg-secondary/80!`,
+    closeButton:
+      "size-5! border-border! bg-popover! text-muted-foreground! transition-colors hover:text-foreground! focus-visible:shadow-none! focus-visible:ring-3 focus-visible:ring-ring/30 [&_svg]:size-3",
+  },
+}
 
 onMounted(() => {
   if (!isTauri.value) return
@@ -119,6 +140,8 @@ onMounted(() => {
       close-button-position="top-right"
       position="bottom-center"
       :theme="sonnerTheme"
+      :toast-options="toastOptions"
+      :style="{ '--width': '420px' }"
     />
   </div>
   <ExitTrigger />

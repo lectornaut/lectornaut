@@ -511,6 +511,63 @@
 }
 
 /*
+  Countdown bar on timed toasts. Sonner ships none, and both its toast
+  pseudo-elements are taken (::before swipe, ::after hover gap), so the bar is
+  a background layer inset to the content edges. It pauses on `data-expanded`,
+  the same condition that pauses Sonner's timer (which keeps the remaining
+  time), so bar and dismissal stay in step. Duration defaults to Sonner's 4s; a
+  toast with a custom `duration` passes `style: { "--toast-duration": "8s" }`,
+  a persistent (`Infinity`) one passes `class: "toast-persistent"`. Loading
+  toasts never time out, so they're excluded by type. Specificity (not order)
+  beats Sonner's `background` shorthand, which loads after this file.
+  ponytail: Sonner also pauses while the window is hidden; CSS can't see that,
+  so a toast left behind a hidden window finishes its bar early.
+*/
+[data-sonner-toaster]
+  [data-sonner-toast][data-styled="true"]:not(
+    [data-type="loading"],
+    .toast-persistent
+  ) {
+  background-image: linear-gradient(
+    color-mix(in oklab, var(--muted-foreground) 45%, transparent) 0 0
+  );
+  background-repeat: no-repeat;
+  background-position: 16px 100%;
+  animation: toast-progress var(--toast-duration, 4s) linear both;
+
+  /* Nested so it outranks the `animation` shorthand's play-state reset. */
+  &[data-expanded="true"] {
+    animation-play-state: paused;
+  }
+}
+
+@keyframes toast-progress {
+  from {
+    background-size: calc(100% - 32px) 2px;
+  }
+
+  to {
+    background-size: 0 2px;
+  }
+}
+
+/*
+  The bar is information (time left), not decorative motion: restore its
+  duration under both reduced-motion kill-switches, as scroll-fade does.
+*/
+@layer base {
+  :root[data-reduced-motion] [data-sonner-toast] {
+    animation-duration: var(--toast-duration, 4s) !important;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    :root [data-sonner-toast] {
+      animation-duration: var(--toast-duration, 4s) !important;
+    }
+  }
+}
+
+/*
   Chat scroller fades BOTH edges. The vendored viewport ships `scroll-fade-b`;
   this unlayered rule wins over it (same data-slot house rule as below).
   `-b` also sets `--scroll-fade-mask`, which `-y` reads first, so reset it or

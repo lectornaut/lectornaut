@@ -39,6 +39,7 @@ function showOpenInAppToast() {
   toast.info(t("open_in_app.title"), {
     id: TOAST_ID,
     duration: Infinity,
+    class: "toast-persistent",
     description: t("open_in_app.description"),
     action: {
       label: t("open_in_app.open"),
@@ -54,6 +55,7 @@ function showAppNotFoundToast() {
   toast.info(t("open_in_app.not_found_title"), {
     id: TOAST_ID,
     duration: Infinity,
+    class: "toast-persistent",
     description: t("open_in_app.not_found_description"),
     action: {
       label: t("open_in_app.download"),

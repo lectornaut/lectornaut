@@ -122,6 +122,7 @@ setSchemaViolationSink((violation) => {
         description:
           violation.error.issues[0]?.message ?? "See console for details",
         duration: 8000,
+        style: { "--toast-duration": "8s" },
       })
     )
   }
