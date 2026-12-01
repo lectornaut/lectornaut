@@ -11,15 +11,13 @@ function serializeKey(key: Record<string, unknown>): string {
   return JSON.stringify(key, Object.keys(key).sort())
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value)
-}
-
-interface Constructor<P = unknown> {
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- mirrors Vue's component constructor type
+interface Constructor<P = any> {
   __isFragment?: never
   __isTeleport?: never
   __isSuspense?: never
-  new (...args: never[]): {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  new (...args: any[]): {
     $props: P
   }
 }
@@ -35,11 +33,11 @@ export function componentToString<P>(
   const id = useId()
 
   // https://unovis.dev/docs/auxiliary/Crosshair#component-props
-  return (_data: unknown, x: number | Date) => {
-    const data = isRecord(_data) && "data" in _data ? _data.data : _data
-    if (!isRecord(data))
-      throw new TypeError("Chart tooltip data must be an object")
-
+  return (_data: Record<string, unknown>, x: number | Date) => {
+    const data = ("data" in _data ? _data.data : _data) as Record<
+      string,
+      unknown
+    >
     const serializedKey = `${id}-${serializeKey(data)}`
     const cachedContent = cache.get(serializedKey)
     if (cachedContent) return cachedContent

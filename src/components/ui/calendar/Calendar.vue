@@ -5,9 +5,14 @@ import type { LayoutTypes } from "."
 import { getLocalTimeZone, today } from "@internationalized/date"
 import { createReusableTemplate, reactiveOmit, useVModel } from "@vueuse/core"
 import { cn } from "cn"
-import { CalendarRoot, useDateFormatter, useForwardPropsEmits } from "reka-ui"
+import {
+  CalendarRoot,
+  useDateFormatter,
+  useForwardPropsEmits,
+  useLocale,
+} from "reka-ui"
 import { createYear, createYearRange, toDate } from "reka-ui/date"
-import { computed, toRaw } from "vue"
+import { computed, toRaw, toRef, watch } from "vue"
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
 import {
   CalendarCell,
@@ -45,7 +50,9 @@ const placeholder = useVModel(props, "placeholder", emits, {
   defaultValue: props.defaultPlaceholder ?? today(getLocalTimeZone()),
 }) as Ref<DateValue>
 
-const formatter = useDateFormatter(props.locale ?? "en")
+const locale = useLocale(toRef(() => props.locale))
+const formatter = useDateFormatter(locale.value)
+watch(locale, (value) => formatter.setLocale(value))
 
 const yearRange = computed(() => {
   return (
@@ -87,7 +94,12 @@ const forwarded = useForwardPropsEmits(delegatedProps, emits)
         <div
           class="pointer-events-none absolute inset-0 flex h-full items-center pl-2 text-sm"
         >
-          {{ formatter.custom(toDate(date), { month: "short" }) }}
+          {{
+            formatter.custom(toDate(date), {
+              month: "short",
+              calendar: date.calendar.identifier,
+            })
+          }}
         </div>
         <NativeSelect
           class="relative h-8 pr-6 pl-2 text-xs text-transparent"
@@ -105,7 +117,12 @@ const forwarded = useForwardPropsEmits(delegatedProps, emits)
             :value="month.month"
             :selected="date.month === month.month"
           >
-            {{ formatter.custom(toDate(month), { month: "short" }) }}
+            {{
+              formatter.custom(toDate(month), {
+                month: "short",
+                calendar: month.calendar.identifier,
+              })
+            }}
           </NativeSelectOption>
         </NativeSelect>
       </div>
@@ -118,7 +135,12 @@ const forwarded = useForwardPropsEmits(delegatedProps, emits)
         <div
           class="pointer-events-none absolute inset-0 flex h-full items-center pl-2 text-sm"
         >
-          {{ formatter.custom(toDate(date), { year: "numeric" }) }}
+          {{
+            formatter.custom(toDate(date), {
+              year: "numeric",
+              calendar: date.calendar.identifier,
+            })
+          }}
         </div>
         <NativeSelect
           class="relative h-8 pr-6 pl-2 text-xs text-transparent"
@@ -136,7 +158,12 @@ const forwarded = useForwardPropsEmits(delegatedProps, emits)
             :value="year.year"
             :selected="date.year === year.year"
           >
-            {{ formatter.custom(toDate(year), { year: "numeric" }) }}
+            {{
+              formatter.custom(toDate(year), {
+                year: "numeric",
+                calendar: year.calendar.identifier,
+              })
+            }}
           </NativeSelectOption>
         </NativeSelect>
       </div>
@@ -171,12 +198,22 @@ const forwarded = useForwardPropsEmits(delegatedProps, emits)
         <template v-else-if="layout === 'month-only'">
           <div class="flex items-center justify-center gap-1">
             <ReuseMonthTemplate :date="date" />
-            {{ formatter.custom(toDate(date), { year: "numeric" }) }}
+            {{
+              formatter.custom(toDate(date), {
+                year: "numeric",
+                calendar: date.calendar.identifier,
+              })
+            }}
           </div>
         </template>
         <template v-else-if="layout === 'year-only'">
           <div class="flex items-center justify-center gap-1">
-            {{ formatter.custom(toDate(date), { month: "short" }) }}
+            {{
+              formatter.custom(toDate(date), {
+                month: "short",
+                calendar: date.calendar.identifier,
+              })
+            }}
             <ReuseYearTemplate :date="date" />
           </div>
         </template>

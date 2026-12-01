@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import type { RangeCalendarHeadingProps } from "reka-ui"
-import type { HTMLAttributes, VNode } from "vue"
+import type { HTMLAttributes } from "vue"
 import { reactiveOmit } from "@vueuse/core"
 import { cn } from "cn"
 import { RangeCalendarHeading, useForwardProps } from "reka-ui"
@@ -10,7 +10,7 @@ const props = defineProps<
 >()
 
 defineSlots<{
-  default: (props: { headingValue: string }) => VNode[]
+  default: (props: { headingValue: string }) => unknown
 }>()
 
 const delegatedProps = reactiveOmit(props, "class")

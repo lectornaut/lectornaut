@@ -21,7 +21,9 @@ function handleInputGroupAddonClick(e: MouseEvent) {
     return
   }
   if (currentTarget && currentTarget?.parentElement) {
-    currentTarget.parentElement?.querySelector("input")?.focus()
+    currentTarget.parentElement
+      ?.querySelector<HTMLElement>("input, textarea")
+      ?.focus()
   }
 }
 </script>

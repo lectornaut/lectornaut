@@ -20,7 +20,7 @@ const props = withDefaults(
 const { id, config } = useChart()
 
 const payload = computed(() =>
-  Object.entries(config.value).map(([key]) => {
+  Object.keys(config.value).map((key) => {
     return {
       key: props.nameKey || key,
       itemConfig: config.value[key],
