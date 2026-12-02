@@ -155,6 +155,18 @@ const signinViaEmailPassword = () =>
     "email-password"
   )
 
+// Enter key in the password field submits the current mode
+const submitPassword = () => {
+  if (
+    !password.value ||
+    signupViaEmailPasswordInProgress.value ||
+    signinViaEmailPasswordInProgress.value
+  )
+    return
+  if (authMode.value === "sign-up") signupViaEmailPassword()
+  else signinViaEmailPassword()
+}
+
 const authenticateEmailInProgress = ref(false)
 const authenticateEmail = () =>
   handleAuth(
@@ -522,6 +534,7 @@ const authenticateApple = () =>
                   "
                   required
                   class="text-foreground pl-0"
+                  @keydown.enter="submitPassword"
                 />
                 <TooltipProvider>
                   <Tooltip>

@@ -3,7 +3,7 @@ import { useBotChat } from "@/composables/useBotChat"
 import { useMemories } from "@/composables/useMemories"
 import { IconArchive, IconTrash2 } from "@/data/icons"
 import { computed, ref } from "vue"
-import { toast } from "vue-sonner"
+import { toast } from "@/helpers/toast"
 
 const { t } = useI18n()
 

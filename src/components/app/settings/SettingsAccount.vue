@@ -54,7 +54,7 @@ import {
 import { collection, doc, getDocs } from "firebase/firestore"
 import QRCode from "qrcode"
 import { REGEXP_ONLY_DIGITS } from "vue-input-otp"
-import { toast } from "vue-sonner"
+import { toast } from "@/helpers/toast"
 import { useDocumentQuery } from "@/utils/firebase/firebase-query"
 import { useCurrentUser } from "vuefire"
 

@@ -3,9 +3,9 @@ import {
   IS_APPLE_DEVICE,
   SYSTEM_SHORTCUTS,
 } from "@/helpers/shortcuts"
+import { toast } from "@/helpers/toast"
 import { normalizeHotkey, parseKeyboardEvent } from "@tanstack/vue-hotkeys"
 import { computed, nextTick, onScopeDispose, ref } from "vue"
-import { toast } from "vue-sonner"
 
 /**
  * How many shortcut recorders are actively capturing keys right now.

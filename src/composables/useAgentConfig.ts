@@ -30,12 +30,12 @@ import {
   defaultBotModelProviderToggles,
   defaultBotModelToggles,
 } from "@/helpers/defaults"
+import { toast } from "@/helpers/toast"
 import { useAgentConfigStore } from "@/stores/agentConfigStore"
 import { useMembershipStore } from "@/stores/membershipStore"
 import type { IBotAgentConfig } from "@/types/domain"
 import { storeToRefs } from "pinia"
 import { computed } from "vue"
-import { toast } from "vue-sonner"
 
 /**
  * Every top-level `IBotAgentConfig` key *except* `tools` (the feature/tool

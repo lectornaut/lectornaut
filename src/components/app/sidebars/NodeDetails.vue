@@ -21,7 +21,7 @@ import {
 import { FirebaseError } from "firebase/app"
 import { storeToRefs } from "pinia"
 import { ref, toRef, watch } from "vue"
-import { toast } from "vue-sonner"
+import { toast } from "@/helpers/toast"
 
 const props = defineProps<{
   teamId: string

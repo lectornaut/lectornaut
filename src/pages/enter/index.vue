@@ -7,8 +7,11 @@ import {
 } from "@/modules/auth"
 import { useCurrentUser } from "vuefire"
 
-useHead({
-  title: "Enter",
+definePage({
+  meta: {
+    title: "Sign in",
+    description: "Sign in to Lectornaut.",
+  },
 })
 
 const { t } = useI18n()

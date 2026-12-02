@@ -4,12 +4,12 @@
  * account-synced preferences. Hiding, minimizing or handing off a conversation
  * never selects a different one. Only New chat explicitly resets the context.
  */
+import { toast } from "@/helpers/toast"
 import { useAuthStore } from "@/stores/authStore"
 import { useThemeStore } from "@/stores/themeStore"
 import { createSharedComposable, useLocalStorage } from "@vueuse/core"
 import { storeToRefs } from "pinia"
 import { computed, ref, watch } from "vue"
-import { toast } from "vue-sonner"
 
 export type ChatPanelSelection =
   | { kind: "ask" }

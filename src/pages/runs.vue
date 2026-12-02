@@ -11,15 +11,14 @@ import { computed, ref } from "vue"
 
 definePage({
   meta: {
+    title: "Runs",
+    description: "Track jobs across queues, states, and execution history.",
     requiresUser: true,
     layout: "app",
-    sidebar: "Runs",
-    breadcrumb: "Runs",
   },
 })
 
 const { t } = useI18n()
-useHead({ title: "Runs" })
 
 const { canManage } = useTeamWorkflows()
 const { allRows, dayMarkers, workflowGroups } = useRunsExplorer()

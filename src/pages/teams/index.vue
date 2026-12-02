@@ -4,15 +4,11 @@ import { IconCirclePlus, IconUsers } from "@/data/icons"
 
 definePage({
   meta: {
+    title: "Teams",
+    description: "Organize members, roles, and shared workspaces.",
     requiresUser: true,
     layout: "app",
-    sidebar: "Teams",
-    breadcrumb: "Teams",
   },
-})
-
-useHead({
-  title: "Teams",
 })
 
 const { t } = useI18n()

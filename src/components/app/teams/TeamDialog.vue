@@ -39,7 +39,7 @@ import {
   type IMembershipAgentSnapshot,
 } from "@/types/membership"
 import { Capabilities, roleCan } from "@/types/permissions"
-import { toast } from "vue-sonner"
+import { toast } from "@/helpers/toast"
 import { useCurrentUser } from "vuefire"
 
 /** Member pending invite or already on team */

@@ -15,15 +15,11 @@ import { useCurrentUser } from "vuefire"
 
 definePage({
   meta: {
+    title: "Profile",
+    description: "Manage your personal information and settings.",
     requiresUser: true,
     layout: "app",
-    sidebar: "Profile",
-    breadcrumb: "Profile",
   },
-})
-
-useHead({
-  title: "Profile",
 })
 
 const { t } = useI18n()

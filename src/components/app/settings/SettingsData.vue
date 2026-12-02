@@ -4,7 +4,7 @@ import { IconAlertTriangle, IconArchive, IconTrash2 } from "@/data/icons"
 import { useWorkspaceStore } from "@/stores/workspaceStore"
 import { storeToRefs } from "pinia"
 import { computed, ref } from "vue"
-import { toast } from "vue-sonner"
+import { toast } from "@/helpers/toast"
 
 const { t } = useI18n()
 

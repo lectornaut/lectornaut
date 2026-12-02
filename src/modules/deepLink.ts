@@ -1,7 +1,7 @@
 import { isTauri } from "@/composables/usePlatform"
 import { deepLinkExcludedPaths } from "@/helpers/defaults"
+import { TOAST_DURATION, toast } from "@/helpers/toast"
 import { i18n } from "@/modules/i18n"
-import { toast } from "vue-sonner"
 
 const t = i18n.global.t
 
@@ -38,8 +38,7 @@ function openInApp() {
 function showOpenInAppToast() {
   toast.info(t("open_in_app.title"), {
     id: TOAST_ID,
-    duration: Infinity,
-    class: "toast-persistent",
+    duration: TOAST_DURATION.persistent,
     description: t("open_in_app.description"),
     action: {
       label: t("open_in_app.open"),
@@ -54,8 +53,7 @@ function showOpenInAppToast() {
 function showAppNotFoundToast() {
   toast.info(t("open_in_app.not_found_title"), {
     id: TOAST_ID,
-    duration: Infinity,
-    class: "toast-persistent",
+    duration: TOAST_DURATION.persistent,
     description: t("open_in_app.not_found_description"),
     action: {
       label: t("open_in_app.download"),

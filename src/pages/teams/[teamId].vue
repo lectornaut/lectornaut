@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import { usePageTitle } from "@/composables/usePageTitle"
 import {
   IconAtSign,
   IconGlobe,
@@ -23,16 +24,10 @@ const teamId = computed(() => route.params.teamId as string)
 
 definePage({
   meta: {
+    title: "Team",
     requiresUser: true,
     layout: "app",
-    sidebar: "Teams",
-    breadcrumb: (route: { params: { teamId: string } }) =>
-      `Team ${route?.params.teamId}`,
   },
-})
-
-useHead({
-  title: "Team",
 })
 
 const { t } = useI18n()
@@ -55,6 +50,7 @@ const currentMembership = computed(() => {
 })
 
 const team = computed(() => currentMembership.value?.team ?? null)
+usePageTitle(() => team.value?.name)
 const isMember = computed(() => !!currentMembership.value)
 const isPublic = computed(() => team.value?.isPublic ?? false)
 const username = computed(() => team.value?.username ?? "")

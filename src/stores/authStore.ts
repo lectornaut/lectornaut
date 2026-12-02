@@ -15,6 +15,7 @@
  */
 
 import { updateOwnUserProfile as updateOwnUserProfileFn } from "@/composables/useFunctions"
+import { toast } from "@/helpers/toast"
 import { queryClient } from "@/modules/queryClient"
 import { clearPersistedQueryCache } from "@/modules/queryPersister"
 import { syncCurrentUserAccountProfile } from "@/queries/userSettings"
@@ -59,7 +60,6 @@ import {
 import type { User } from "firebase/auth"
 import { Timestamp } from "firebase/firestore"
 import { defineStore } from "pinia"
-import { toast } from "vue-sonner"
 import { useCurrentUser, useIsCurrentUserLoaded } from "vuefire"
 
 // ── Default preference shapes ────────────────────────────────────────────────

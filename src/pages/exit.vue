@@ -4,13 +4,10 @@ import { emitter } from "@/modules/mitt"
 
 definePage({
   meta: {
+    title: "Sign out",
     requiresUser: true,
     layout: false,
   },
-})
-
-useHead({
-  title: "Exit",
 })
 
 const { t } = useI18n()

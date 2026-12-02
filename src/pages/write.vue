@@ -2,7 +2,7 @@
 import { useCollabPage } from "@/composables/useCollabPage"
 import { createWorkspaceNodeAttachmentFromFile } from "@/composables/useNodeAttachments"
 import { IconCloudAlert, IconCloudCheck, IconFileText } from "@/data/icons"
-import { useNodeBreadcrumb } from "@/helpers/breadcrumber"
+import { usePageTitle } from "@/composables/usePageTitle"
 import { getStorageFileRef } from "@/utils/firebase/firebase-helpers"
 import { getDownloadURL } from "firebase/storage"
 
@@ -13,11 +13,10 @@ definePage({
   // The optional `:nodeId?` segment makes both addresses match here.
   path: "/write/:nodeId?",
   meta: {
+    title: "Write",
+    description: "Capture notes, drafts, and long-form documents.",
     requiresUser: true,
     layout: "app",
-    sidebar: "Write",
-    breadcrumb: (route: { params?: { nodeId?: unknown } }) =>
-      useNodeBreadcrumb("Write", "write")(route),
   },
 })
 
@@ -126,11 +125,7 @@ const uploadEditorImage = async (file: File): Promise<string> => {
 
 const collabDoc = computed(() => collabSession.value?.ydoc ?? null)
 
-useHead(() => ({
-  title: selectedNode.value?.name
-    ? t("pages.write.titleWithFile", { name: selectedNode.value.name })
-    : t("pages.write.titleDefault"),
-}))
+usePageTitle(() => selectedNode.value?.name)
 </script>
 
 <template>

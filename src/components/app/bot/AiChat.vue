@@ -24,7 +24,7 @@ import {
 import { messagePlainText } from "@/helpers/botChatStream"
 import { resolveAttachmentIcon } from "@/helpers/node-attachments"
 import { splitUploadedFileLabels } from "@lectornaut/shared/domain"
-import { toast } from "vue-sonner"
+import { TOAST_DURATION, toast } from "@/helpers/toast"
 import { useAuthStore } from "@/stores/authStore"
 import { useMembershipStore } from "@/stores/membershipStore"
 import { isUserMembership } from "@/types/membership"
@@ -189,7 +189,7 @@ const handleCopyMessage = async (message: BotChatMessage) => {
   if (!text) return
   await copyToClipboard(text)
   lastCopiedMessageId.value = message.id
-  toast.success(t("ai.messageCopied"))
+  toast.success(t("ai.messageCopied"), { duration: TOAST_DURATION.short })
 }
 
 // Reply stages the message's plain text as the composer's reply context —

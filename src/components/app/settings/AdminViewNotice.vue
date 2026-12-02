@@ -8,7 +8,7 @@
 import { useAdminView } from "@/composables/useAdminView"
 import type { AdminViewKind } from "@lectornaut/shared/domain"
 import { computed } from "vue"
-import { toast } from "vue-sonner"
+import { toast } from "@/helpers/toast"
 
 const props = defineProps<{ kind: AdminViewKind }>()
 

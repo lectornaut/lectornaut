@@ -6,6 +6,7 @@ import { useGlobalHotkeys } from "@/composables/useGlobalHotkeys"
 import { useGlobalHotkeySequences } from "@/composables/useGlobalHotkeySequences"
 import { useMenuActionHotkey } from "@/composables/useMenuActionHotkey"
 import { useNativeNotificationDelivery } from "@/composables/useNativeNotificationDelivery"
+import { usePageTitles } from "@/composables/usePageTitle"
 import { useTabRouterSync } from "@/composables/useTabRouterSync"
 import { useCurrentUser } from "vuefire"
 
@@ -38,6 +39,14 @@ useNativeNotificationDelivery()
 // Route ⇄ tab-strip sync. Here, not in Tabbar: Tabbar remounts on every layout
 // change, and the sync's state has to outlive that.
 useTabRouterSync()
+
+// Document head follows the current page's title (static `meta.title`, plus
+// any runtime title from `usePageTitle`) and `meta.description`.
+const pageTitles = usePageTitles()
+useHead(() => ({
+  title: pageTitles.value.document,
+  meta: [{ name: "description", content: pageTitles.value.description }],
+}))
 
 // Only handle redirecting logged-in users away from guest-only pages.
 // Logout redirects are NOT handled here - the router beforeEach guard

@@ -12,7 +12,7 @@ import { checkUsernameAvailability, claimUsername } from "@/queries/username"
 import { updateCurrentUserProfileVisibility } from "@/queries/userSettings"
 import { useAuthStore } from "@/stores/authStore"
 import { collection, doc } from "firebase/firestore"
-import { toast } from "vue-sonner"
+import { toast } from "@/helpers/toast"
 import { useDocumentQuery } from "@/utils/firebase/firebase-query"
 import { useCurrentUser } from "vuefire"
 

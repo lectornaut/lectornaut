@@ -1,7 +1,7 @@
 import { isTauri } from "@/composables/usePlatform"
+import { toast } from "@/helpers/toast"
 import { i18n } from "@/modules/i18n"
 import { openUrl } from "@tauri-apps/plugin-opener"
-import { toast } from "vue-sonner"
 
 export function createPendingExternalTab(): Window | null {
   if (typeof window === "undefined" || isTauri.value) return null

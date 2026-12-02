@@ -14,7 +14,7 @@ import { useWorkspaceStore } from "@/stores/workspaceStore"
 import { ROOT_PARENT_ID, type WorkspaceNodeScope } from "@/types/nodes"
 import { storeToRefs } from "pinia"
 import { computed, ref, watch } from "vue"
-import { toast } from "vue-sonner"
+import { toast } from "@/helpers/toast"
 
 const { t } = useI18n()
 

@@ -31,15 +31,11 @@ import type { DateRange } from "reka-ui"
 
 definePage({
   meta: {
+    title: "Home",
+    description: "Get a snapshot of activity across your workspace.",
     requiresUser: true,
     layout: "app",
-    sidebar: "Home",
-    breadcrumb: "Home",
   },
-})
-
-useHead({
-  title: "Home",
 })
 
 const { t } = useI18n()

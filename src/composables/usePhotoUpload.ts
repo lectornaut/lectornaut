@@ -1,4 +1,4 @@
-import { toast } from "vue-sonner"
+import { toast } from "@/helpers/toast"
 
 type ImageValidationResult = { ok: true } | { ok: false; message: string }
 

@@ -20,6 +20,7 @@ const MESSAGE_TYPE = "connection_oauth"
 definePage({
   // Transient relay page — no chrome, public (the opener holds the session).
   meta: {
+    title: "Connecting",
     layout: false,
   },
 })

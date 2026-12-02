@@ -61,7 +61,7 @@ import {
 import { CONNECTION_TOOL_KEYS } from "@lectornaut/shared/domain"
 import { computed, inject, nextTick, ref, watch, watchEffect } from "vue"
 import type { Component } from "vue"
-import { toast } from "vue-sonner"
+import { toast } from "@/helpers/toast"
 
 const { t } = useI18n()
 

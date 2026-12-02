@@ -23,7 +23,7 @@ import { chatToMarkdown } from "@/helpers/botChatStream"
 import { saveTextFile } from "@/helpers/saveTextFile"
 import type { IBotSessionVisibility } from "@/types/domain"
 import { computed, inject, ref, type Component } from "vue"
-import { toast } from "vue-sonner"
+import { TOAST_DURATION, toast } from "@/helpers/toast"
 
 const botChat = inject(BotChatContextKey)
 const { t } = useI18n()
@@ -161,7 +161,9 @@ const transcript = () =>
 const onCopyChat = async () => {
   try {
     await copyText(transcript())
-    toast.success(t("ai.messageCopied"))
+    toast.success(t("ai.messageCopied"), {
+      duration: TOAST_DURATION.short,
+    })
   } catch (err) {
     console.error("[BotChatActions] copy failed:", err)
     toast.error(t("ai.sidebar.copyChatError"))

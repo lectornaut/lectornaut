@@ -2791,17 +2791,13 @@
       "emptyTitle": "No document selected",
       "emptyDescription": "Select a workspace to view or edit documents.",
       "placeholderStart": "Start coding...",
-      "placeholderSelect": "Select a file to view or edit.",
-      "titleWithFile": "{name} · Code",
-      "titleDefault": "Code"
+      "placeholderSelect": "Select a file to view or edit."
     },
     "write": {
       "documents": "Documents",
       "selectWorkspace": "Select a workspace to view documents.",
       "emptyTitle": "No document selected",
-      "emptyDescription": "Select a workspace to view or edit documents.",
-      "titleWithFile": "{name} · Write",
-      "titleDefault": "Write"
+      "emptyDescription": "Select a workspace to view or edit documents."
     },
     "deeplink": {
       "continueTitle": "Continue in Lectornaut",
@@ -4059,13 +4055,16 @@
     "download": "Get desktop app"
   },
   "updater": {
-    "preparing": "Preparing update...",
     "downloading": "Downloading update...",
     "downloadingProgress": "{percent}% downloading update...",
     "downloadingPercent": "Downloading {percent}%",
-    "startedDownloading": "Started downloading {bytes} bytes",
+    "startedDownloading": "Started downloading {total} MB",
     "downloadProgress": "{downloaded} MB / {total} MB",
+    "downloadedSoFar": "{downloaded} MB downloaded",
     "downloaded": "Update downloaded",
+    "versionLabel": "v{version}",
+    "installing": "Installing update...",
+    "installingDescription": "This only takes a moment.",
     "restartToApply": "Restart to apply changes",
     "restart": "Restart",
     "versionAvailable": "v{version} is available",
@@ -4073,7 +4072,10 @@
     "updateAvailable": "Update available",
     "failed": "Update failed",
     "update": "Update",
-    "later": "Later"
+    "later": "Later",
+    "ready": "v{version} is ready",
+    "restartToFinish": "Restart the app to finish updating.",
+    "failedDescription": "Something went wrong. Try again from the toolbar."
   },
   "browserAuth": {
     "waiting": "Continue in your browser",

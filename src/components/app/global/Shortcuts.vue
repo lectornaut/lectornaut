@@ -31,7 +31,7 @@ import { emitter } from "@/modules/mitt"
 import { useShortcutsStore } from "@/stores/shortcutsStore"
 import Fuse from "fuse.js"
 import { storeToRefs } from "pinia"
-import { toast } from "vue-sonner"
+import { toast } from "@/helpers/toast"
 
 const { t } = useI18n()
 const isFullscreen = useIsFullscreen()

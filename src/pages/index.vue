@@ -7,10 +7,6 @@ definePage({
   },
 })
 
-useHead({
-  title: "Landing",
-})
-
 const { t } = useI18n()
 </script>
 

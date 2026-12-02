@@ -2,8 +2,10 @@
 import { IconArrowLeft, IconCircleAlert, IconShieldCheck } from "@/data/icons"
 import { handleSsoRedirectResult, signInWithSsoRedirect } from "@/modules/auth"
 
-useHead({
-  title: "SSO Sign In",
+definePage({
+  meta: {
+    title: "SSO sign in",
+  },
 })
 
 const route = useRoute()

@@ -1,13 +1,10 @@
 <script lang="ts" setup>
 definePage({
   meta: {
+    title: "Zen",
     requiresUser: true,
     layout: "zen",
   },
-})
-
-useHead({
-  title: "Zen",
 })
 </script>
 

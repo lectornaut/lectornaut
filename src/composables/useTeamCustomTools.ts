@@ -13,12 +13,12 @@ import type {
   CreateTeamCustomToolDraft,
   UpdateTeamCustomToolPatch,
 } from "@/composables/useFunctions"
+import { toast } from "@/helpers/toast"
 import { useMembershipStore } from "@/stores/membershipStore"
 import { useTeamCustomToolsStore } from "@/stores/teamCustomToolsStore"
 import type { ITeamCustomTool } from "@/types/domain"
 import { storeToRefs } from "pinia"
 import { computed } from "vue"
-import { toast } from "vue-sonner"
 
 interface UseTeamCustomToolsI18n {
   permissionRequired?: string

@@ -18,12 +18,13 @@ import {
   isCheckingForUpdates,
   lastCheckResult,
   restartToApplyUpdate,
+  updateDownloadDetail,
   updateDownloadPercent,
   updateStage,
 } from "@/modules/updater"
 import { useAppPreferencesStore } from "@/stores/appPreferencesStore"
 import { storeToRefs } from "pinia"
-import { toast } from "vue-sonner"
+import { TOAST_DURATION, toast } from "@/helpers/toast"
 
 const { t } = useI18n()
 
@@ -69,14 +70,18 @@ const updateLocalPreference = (
   value: unknown
 ) => {
   localPreferenceRefs[key].value = toBoolean(value)
-  toast.success(t("settings.preferences.updateSuccess"))
+  toast.success(t("settings.preferences.updateSuccess"), {
+    duration: TOAST_DURATION.short,
+  })
 }
 
 const handleRunOnStartup = async (value: unknown) => {
   await setRunOnStartup(toBoolean(value))
   // Blocked by the OS: the inline notice says so; "updated" would be a lie.
   if (autostartStatus.value !== "blocked") {
-    toast.success(t("settings.preferences.updateSuccess"))
+    toast.success(t("settings.preferences.updateSuccess"), {
+      duration: TOAST_DURATION.short,
+    })
   }
 }
 
@@ -594,6 +599,9 @@ const restoreDefaultShortcut = () => {
                 <template v-if="updateStage === 'ready'">
                   {{ t("updater.downloaded") }}
                 </template>
+                <template v-else-if="updateStage === 'downloading'">
+                  {{ t("updater.downloading") }}
+                </template>
                 <template v-else-if="lastCheckResult?.status === 'available'">
                   {{
                     t(
@@ -611,6 +619,13 @@ const restoreDefaultShortcut = () => {
               <FieldDescription>
                 <template v-if="updateStage === 'ready'">
                   {{ t("updater.restartToApply") }}
+                </template>
+                <template
+                  v-else-if="
+                    updateStage === 'downloading' && updateDownloadDetail
+                  "
+                >
+                  <span class="tabular-nums">{{ updateDownloadDetail }}</span>
                 </template>
                 <template v-else-if="lastCheckResult?.status === 'available'">
                   {{

@@ -8,7 +8,7 @@ import { useAgentConfigStore } from "@/stores/agentConfigStore"
 import { useAuthStore } from "@/stores/authStore"
 import { useTeamAgentsStore } from "@/stores/teamAgentsStore"
 import { storeToRefs } from "pinia"
-import { toast } from "vue-sonner"
+import { toast } from "@/helpers/toast"
 
 const { t } = useI18n()
 const {

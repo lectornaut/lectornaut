@@ -1,6 +1,7 @@
 <script lang="ts" setup>
 import { useMacOSWindowControls } from "@/composables/useMacOSWindowControls"
 import { BotChatContextKey, useBotChat } from "@/composables/useBotChat"
+import { usePageTitle } from "@/composables/usePageTitle"
 import {
   isTauri,
   useMacOSTrafficLightsVisible,
@@ -17,10 +18,10 @@ definePage({
   // session). The optional `:id?` segment makes both addresses match here.
   path: "/bot/:id?",
   meta: {
+    title: "Bot",
+    description: "Chat with AI agents grounded in your workspace.",
     requiresUser: true,
     layout: "app",
-    sidebar: "Bot",
-    breadcrumb: "Bot",
   },
 })
 
@@ -54,9 +55,12 @@ const chatTitle = computed(
 )
 const heading = computed(() => chatTitle.value || t("pages.start.askAi"))
 
-useHead({
-  title: computed(() => (isStandalone.value ? heading.value : "Bot")),
-})
+// Page title follows the chat. The main page uses only a loaded session's
+// title (a fresh `/bot` stays "Bot", not an agent's name); the detached
+// window shows its heading, which includes the agent/handover fallbacks.
+usePageTitle(() =>
+  isStandalone.value ? heading.value : botChat.activeSession.value?.title
+)
 
 // Native titles do not follow document.title; retain the opener's title
 // until the session or agent supplies a real one.

@@ -20,15 +20,11 @@ definePage({
   // app layout one level deeper than every other page, so entering/leaving
   // /agents would remount the whole shell. Each child picks its own layout.
   meta: {
+    title: "Agents",
+    description: "Build, test, and organize your AI agents.",
     requiresUser: true,
     layout: "app",
-    sidebar: "Agents",
-    breadcrumb: "Agents",
   },
-})
-
-useHead({
-  title: "Agents",
 })
 
 const { t } = useI18n()

@@ -17,8 +17,8 @@
  *   bridge (hotkeys). Stateless, so living in a remounting component is fine.
  */
 import { requestAppClose } from "@/composables/useCloseConfirmation"
+import { usePageTitles } from "@/composables/usePageTitle"
 import { isBrowser, isMainTauriWindow } from "@/composables/usePlatform"
-import { resolveRouteName } from "@/helpers/breadcrumber"
 import { emitter } from "@/modules/mitt"
 import { useTabsStore } from "@/stores/tabsStore"
 import { useWorkspaceStore } from "@/stores/workspaceStore"
@@ -32,7 +32,9 @@ export function useTabRouterSync() {
 
   const tabsStore = useTabsStore()
   const { tabs, activeTabId, activeTab, isHydrated } = storeToRefs(tabsStore)
-  const { addTab, setActiveTab, updateActiveTab } = tabsStore
+  const { addTab, setActiveTab, updateActiveTab, setTabName } = tabsStore
+  const pageTitles = usePageTitles()
+  const tabLabel = () => pageTitles.value.label
   const { currentWorkspace } = storeToRefs(useWorkspaceStore())
 
   // Only routes that render the tab strip take part: the `app` layout minus
@@ -109,7 +111,7 @@ export function useTabRouterSync() {
 
       // Case B: the active tab is a throwaway "/new" → consume it for this route.
       if (activeTab.value?.fullPath === "/new") {
-        updateActiveTab(newPath, resolveRouteName(route))
+        updateActiveTab(newPath, tabLabel())
         isInitialRouteSync = false
         return
       }
@@ -117,7 +119,7 @@ export function useTabRouterSync() {
       // Case C: in-app navigation → reuse the active tab (never on initial sync,
       // never for "/start").
       if (!isInitialRouteSync && activeTabId.value && newPath !== "/start") {
-        updateActiveTab(newPath, resolveRouteName(route))
+        updateActiveTab(newPath, tabLabel())
         return
       }
 
@@ -132,12 +134,27 @@ export function useTabRouterSync() {
 
       // Case E: fall back to opening a fresh tab (optimistic add sets active id).
       if (route.name) {
-        await addTab(newPath, resolveRouteName(route))
+        await addTab(newPath, tabLabel())
       }
 
       isInitialRouteSync = false
     },
     { immediate: true }
+  )
+
+  // ----------------------------------------------------------------------------
+  // Title → tab label: a page's runtime title (`usePageTitle`) usually lands
+  // after navigation (a chat or file loads, a chat gets named); rename the
+  // route's tab when it does. Static titles are applied by the navigation
+  // cases above only, so switching to a tab the user renamed keeps its name.
+  // ----------------------------------------------------------------------------
+  watch(
+    () => pageTitles.value.live,
+    (live) => {
+      if (!live || !isHydrated.value || !syncsTabs.value) return
+      const tab = tabs.value.find((entry) => entry.fullPath === route.fullPath)
+      if (tab) setTabName(tab.id, live)
+    }
   )
 
   // ----------------------------------------------------------------------------

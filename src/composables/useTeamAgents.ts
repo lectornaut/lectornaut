@@ -25,12 +25,12 @@ import type {
   CreateTeamAgentDraft,
   UpdateTeamAgentPatch,
 } from "@/composables/useFunctions"
+import { toast } from "@/helpers/toast"
 import { useMembershipStore } from "@/stores/membershipStore"
 import { useTeamAgentsStore } from "@/stores/teamAgentsStore"
 import type { ITeamAgent } from "@/types/domain"
 import { storeToRefs } from "pinia"
 import { computed } from "vue"
-import { toast } from "vue-sonner"
 
 /**
  * Every key is optional so callers can opt out of individual toasts

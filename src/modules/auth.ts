@@ -11,6 +11,7 @@ import {
   showBrowserFlowToast,
   waitForPopupMessage,
 } from "@/helpers/openExternalUrl"
+import { toast, TOAST_DURATION } from "@/helpers/toast"
 import { generateRandomString } from "@/helpers/utilities"
 import { auth } from "@/modules/firebase"
 import { i18n } from "@/modules/i18n"
@@ -39,7 +40,6 @@ import {
   type MultiFactorError,
   type UserCredential,
 } from "firebase/auth"
-import { toast } from "vue-sonner"
 
 // Type definitions for Tauri OAuth responses
 interface OAuthResponse {
@@ -151,7 +151,9 @@ export const sendAuthenticateEmail = async (email: string) => {
     .then(async () => {
       emailForSignIn.value = email
       lastAuthProvider.value = "email-link"
-      toast.success("Authentication email sent")
+      toast.success("Authentication email sent", {
+        duration: TOAST_DURATION.medium,
+      })
 
       if (isTauri.value) {
         toast.loading("Waiting for email verification...", {
@@ -191,7 +193,9 @@ export const sendAuthenticateEmail = async (email: string) => {
 export const sendResetEmailPassword = async (email: string) => {
   return sendPasswordResetEmail(auth, email)
     .then(() => {
-      toast.success("Password reset email sent")
+      toast.success("Password reset email sent", {
+        duration: TOAST_DURATION.medium,
+      })
     })
     .catch((error) => handleAuthError(error, "sendResetEmailPassword"))
 }

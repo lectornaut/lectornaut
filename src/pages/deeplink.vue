@@ -6,6 +6,7 @@ const { t } = useI18n()
 definePage({
   // Transient redirect page — no chrome.
   meta: {
+    title: "Open in app",
     layout: false,
   },
 })

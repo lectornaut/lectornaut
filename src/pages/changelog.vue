@@ -3,12 +3,10 @@ import { changelog } from "@/data/changelog"
 
 definePage({
   meta: {
+    title: "Changelog",
+    description: "The latest changes and improvements.",
     layout: "landing",
   },
-})
-
-useHead({
-  title: "Changelog",
 })
 
 const { t } = useI18n()

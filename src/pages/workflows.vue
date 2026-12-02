@@ -24,15 +24,14 @@ import { computed, nextTick, ref } from "vue"
 
 definePage({
   meta: {
+    title: "Workflows",
+    description: "Automate an agent on a schedule, on changes, or on demand.",
     requiresUser: true,
     layout: "app",
-    sidebar: "Workflows",
-    breadcrumb: "Workflows",
   },
 })
 
 const { t } = useI18n()
-useHead({ title: "Workflows" })
 
 const {
   wsActiveWorkflows,

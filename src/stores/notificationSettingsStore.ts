@@ -24,6 +24,7 @@
 
 import { sendTestNotification as sendTestNotificationCallable } from "@/composables/useFunctions"
 import { isMainTauriWindow, isTauri } from "@/composables/usePlatform"
+import { toast } from "@/helpers/toast"
 import { firestore } from "@/modules/firebase"
 import { queryClient } from "@/modules/queryClient"
 import {
@@ -41,7 +42,6 @@ import { queryKeys } from "@/utils/firebase/firebase-query-keys"
 import { mutateSetDocument } from "@/utils/firebase/firebase-sync-engine"
 import { doc } from "firebase/firestore"
 import { defineStore } from "pinia"
-import { toast } from "vue-sonner"
 import { useCurrentUser } from "vuefire"
 
 export const useNotificationSettingsStore = defineStore(

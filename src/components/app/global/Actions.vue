@@ -9,7 +9,7 @@ import { FILE_CAPTURE_WINDOW_LABEL } from "@/modules/fileCapture"
 import { emitter } from "@/modules/mitt"
 import { state, store } from "@/modules/theme"
 import { useRegisterSW } from "virtual:pwa-register/vue"
-import { toast } from "vue-sonner"
+import { TOAST_DURATION, toast } from "@/helpers/toast"
 
 const { t } = useI18n()
 
@@ -81,8 +81,7 @@ watch(needRefresh, (value) => {
   if (!value) return
   toast.info(t("components.globalActions.toasts.needRefresh.title"), {
     id: "pwa-need-refresh",
-    duration: Infinity,
-    class: "toast-persistent",
+    duration: TOAST_DURATION.persistent,
     // description: t("components.globalActions.toasts.needRefresh.description"),
     action: {
       label: t("components.globalActions.toasts.needRefresh.action"),
@@ -95,10 +94,22 @@ watch(needRefresh, (value) => {
 })
 
 const online = useOnline()
+const OFFLINE_TOAST_ID = "app-offline"
 
 watch(online, (value) => {
-  if (value) toast.success(t("components.globalActions.toasts.online"))
-  else toast.error(t("components.globalActions.toasts.offline"))
+  // Offline is a standing state: hold its toast until the connection is back,
+  // then swap it for a brief all-clear.
+  if (value) {
+    toast.dismiss(OFFLINE_TOAST_ID)
+    toast.success(t("components.globalActions.toasts.online"), {
+      duration: TOAST_DURATION.short,
+    })
+  } else {
+    toast.error(t("components.globalActions.toasts.offline"), {
+      id: OFFLINE_TOAST_ID,
+      duration: TOAST_DURATION.persistent,
+    })
+  }
 })
 
 // Close keeps Sonner's corner badge position, restyled to the popover surface

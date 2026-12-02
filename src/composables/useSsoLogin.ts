@@ -1,8 +1,8 @@
 import { resolveSsoProvider } from "@/composables/useFunctions"
+import { toast } from "@/helpers/toast"
 import { signInWithSsoRedirect } from "@/modules/auth"
 import { router } from "@/modules/router"
 import type { ISsoResolveResult } from "@/types/sso"
-import { toast } from "vue-sonner"
 
 /**
  * Composable for SSO login flow on the enter page.

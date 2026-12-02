@@ -5,6 +5,7 @@ import {
   type PublicProfileMember,
   type PublicProfileTeam,
 } from "@/composables/useFunctions"
+import { usePageTitle } from "@/composables/usePageTitle"
 import { useTeamActions } from "@/composables/useTeamActions"
 import { IconAtSign, IconGlobe, IconLock, IconSettings } from "@/data/icons"
 import { firestore } from "@/modules/firebase"
@@ -296,13 +297,13 @@ watch(
   { immediate: true }
 )
 
-useHead(() => ({
-  title: isPrivate.value
+usePageTitle(() =>
+  isPrivate.value
     ? t("pages.publicProfile.privateTitle")
     : username.value
       ? `@${username.value}`
-      : t("pages.publicProfile.title"),
-}))
+      : t("pages.publicProfile.title")
+)
 </script>
 
 <template>

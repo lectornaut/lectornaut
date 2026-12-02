@@ -14,7 +14,7 @@ import {
   type PhoneInfoOptions,
 } from "firebase/auth"
 import { REGEXP_ONLY_DIGITS } from "vue-input-otp"
-import { toast } from "vue-sonner"
+import { toast } from "@/helpers/toast"
 
 const { t } = useI18n()
 

@@ -40,6 +40,7 @@ import {
   defaultDockIcon,
   defaultFileDropOverlayShortcutKeys,
 } from "@/helpers/defaults"
+import { TOAST_DURATION, toast } from "@/helpers/toast"
 import { firestore } from "@/modules/firebase"
 import { getErrorMessage } from "@/utils/firebase/firebase-errors"
 import { useDocumentQuery } from "@/utils/firebase/firebase-query"
@@ -55,7 +56,6 @@ import {
 import { useStorage } from "@vueuse/core"
 import { doc } from "firebase/firestore"
 import { defineStore } from "pinia"
-import { toast } from "vue-sonner"
 import { useCurrentUser } from "vuefire"
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -369,7 +369,9 @@ export const useAppPreferencesStore = defineStore("appPreferences", () => {
         { [key]: value },
         { source: "settings.preferences.persist", merge: true }
       )
-      toast.success("Preference updated.")
+      toast.success("Preference updated.", {
+        duration: TOAST_DURATION.short,
+      })
       return true
     } catch (error) {
       // Roll back only if our optimistic value is still in place — an inbound

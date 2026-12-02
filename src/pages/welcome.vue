@@ -24,19 +24,14 @@ import {
 import { setCurrentUserOnboardingState } from "@/queries/userSettings"
 import { useBillingStore } from "@/stores/billingStore"
 import { storeToRefs } from "pinia"
-import { toast } from "vue-sonner"
+import { toast } from "@/helpers/toast"
 
 definePage({
   meta: {
+    title: "Welcome",
     requiresUser: true,
     layout: "default",
-    sidebar: "Welcome",
-    breadcrumb: "Welcome",
   },
-})
-
-useHead({
-  title: "Welcome",
 })
 
 const router = useRouter()

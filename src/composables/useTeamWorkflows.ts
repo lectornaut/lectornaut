@@ -9,6 +9,7 @@ import type {
   UpdateWorkflowPatch,
   WorkflowReviewDecision,
 } from "@/composables/useFunctions"
+import { toast } from "@/helpers/toast"
 import { useAuthStore } from "@/stores/authStore"
 import { useMembershipStore } from "@/stores/membershipStore"
 import {
@@ -19,7 +20,6 @@ import type { IWorkflow } from "@/types/domain"
 import { useDocumentQuery } from "@/utils/firebase/firebase-query"
 import { storeToRefs } from "pinia"
 import { computed, toValue, type MaybeRefOrGetter } from "vue"
-import { toast } from "vue-sonner"
 
 /**
  * The current user's standing on a workflow, from their own opt-in doc (the

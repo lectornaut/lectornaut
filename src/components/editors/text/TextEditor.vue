@@ -50,7 +50,11 @@ import {
   IconUnlink,
 } from "@/data/icons"
 import { accents } from "@/helpers/defaults"
-import { showErrorToast, showSuccessToast } from "@/helpers/toast"
+import {
+  showErrorToast,
+  showSuccessToast,
+  TOAST_DURATION,
+} from "@/helpers/toast"
 import {
   createTiptapEditorAdapter,
   type CollabEditorAdapter,
@@ -1280,7 +1284,9 @@ const copyBlockLink = async () => {
   url.hash = blockId
   try {
     await copyText(url.toString())
-    showSuccessToast(t("components.textEditor.blockLinkCopied"))
+    showSuccessToast(t("components.textEditor.blockLinkCopied"), {
+      duration: TOAST_DURATION.short,
+    })
   } catch {
     showErrorToast(t("components.textEditor.blockLinkCopyFailed"))
   }

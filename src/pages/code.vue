@@ -5,7 +5,7 @@ import {
 } from "@/composables/useCodeMirrorCollab"
 import { useCollabPage } from "@/composables/useCollabPage"
 import { IconCloudAlert, IconCloudCheck, IconFileText } from "@/data/icons"
-import { useNodeBreadcrumb } from "@/helpers/breadcrumber"
+import { usePageTitle } from "@/composables/usePageTitle"
 import type { Extension } from "@codemirror/state"
 
 const { t } = useI18n()
@@ -15,11 +15,10 @@ definePage({
   // The optional `:nodeId?` segment makes both addresses match here.
   path: "/code/:nodeId?",
   meta: {
+    title: "Code",
+    description: "Work with repositories, files, and coding tasks.",
     requiresUser: true,
     layout: "app",
-    sidebar: "Code",
-    breadcrumb: (route: { params?: { nodeId?: unknown } }) =>
-      useNodeBreadcrumb("Code", "code")(route),
   },
 })
 
@@ -65,11 +64,7 @@ const {
   },
 })
 
-useHead(() => ({
-  title: selectedNode.value?.name
-    ? t("pages.code.titleWithFile", { name: selectedNode.value.name })
-    : t("pages.code.titleDefault"),
-}))
+usePageTitle(() => selectedNode.value?.name)
 </script>
 
 <template>

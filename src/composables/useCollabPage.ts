@@ -1,6 +1,10 @@
 import { useActiveTabIndicator } from "@/composables/useActiveTabIndicator"
 import { useCloseGuard } from "@/composables/useCloseConfirmation"
-import { showErrorToast, showSuccessToast } from "@/helpers/toast"
+import {
+  showErrorToast,
+  showSuccessToast,
+  TOAST_DURATION,
+} from "@/helpers/toast"
 import { useAuthStore } from "@/stores/authStore"
 import { useFileTreeStore } from "@/stores/fileTreeStore"
 import { useWorkspaceStore } from "@/stores/workspaceStore"
@@ -494,7 +498,7 @@ export function useCollabPage(
       )
       lastSyncedContent.value = normalizeContent(editorContent.value)
       isDirty.value = false
-      showSuccessToast("Saved")
+      showSuccessToast("Saved", { duration: TOAST_DURATION.short })
     } catch (error) {
       const offline =
         (typeof navigator !== "undefined" && !navigator.onLine) ||

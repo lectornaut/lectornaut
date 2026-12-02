@@ -4,15 +4,10 @@ import { emitter } from "@/modules/mitt"
 
 definePage({
   meta: {
+    title: "Start",
     requiresUser: true,
     layout: "app",
-    sidebar: "Start",
-    breadcrumb: "Start",
   },
-})
-
-useHead({
-  title: "Start",
 })
 
 const { t } = useI18n()

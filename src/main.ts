@@ -1,5 +1,6 @@
 import App from "@/App.vue"
 import { preloadActiveCodeTheme } from "@/components/editors/text/shiki"
+import { titleTemplate } from "@/composables/usePageTitle"
 import { isMainTauriWindow, isTauri } from "@/composables/usePlatform"
 import type { DockIconId } from "@/helpers/defaults"
 import { defaultDockIcon } from "@/helpers/defaults"
@@ -23,7 +24,6 @@ import { initSync } from "@/utils/firebase/firebase-sync-engine"
 import { VueQueryPlugin } from "@tanstack/vue-query"
 import { invoke } from "@tauri-apps/api/core"
 import { createHead } from "@unhead/vue/client"
-import { TemplateParamsPlugin } from "@unhead/vue/plugins"
 import { MotionPlugin } from "@vueuse/motion"
 import {
   enableKatex,
@@ -38,12 +38,9 @@ import "xterminal/dist/xterminal.css"
 import "~console/theme-detect"
 
 const head = createHead({
-  plugins: [TemplateParamsPlugin],
   init: [
     {
-      title: "Lectornaut",
-      titleTemplate: "%s | Lectornaut",
-      meta: [{ name: "description", content: "Lectornaut" }],
+      titleTemplate,
     },
   ],
 })
@@ -117,12 +114,10 @@ setSchemaViolationSink((violation) => {
     violation.raw
   )
   if (import.meta.env.DEV) {
-    void import("vue-sonner").then(({ toast }) =>
+    void import("@/helpers/toast").then(({ toast }) =>
       toast.error(`Schema violation: ${violation.context}`, {
         description:
           violation.error.issues[0]?.message ?? "See console for details",
-        duration: 8000,
-        style: { "--toast-duration": "8s" },
       })
     )
   }

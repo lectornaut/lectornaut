@@ -11,10 +11,10 @@ import {
   pinBotSession,
   renameBotSession,
 } from "@/composables/useFunctions"
+import { toast } from "@/helpers/toast"
 import { useAuthStore } from "@/stores/authStore"
 import { storeToRefs } from "pinia"
 import { ref } from "vue"
-import { toast } from "vue-sonner"
 
 type SessionWrite = (target: {
   teamId: string

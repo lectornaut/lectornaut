@@ -1,11 +1,10 @@
 import { usePhotoUpload } from "@/composables/usePhotoUpload"
-import { withToast } from "@/helpers/toast"
+import { toast, withToast } from "@/helpers/toast"
 import { useAuthStore } from "@/stores/authStore"
 import {
   deleteUserPhotoFile,
   getUserPhotoStorageRef,
 } from "@/utils/firebase/firebase-helpers"
-import { toast } from "vue-sonner"
 import { useCurrentUser, useStorageFile } from "vuefire"
 
 /**

@@ -515,10 +515,10 @@
   pseudo-elements are taken (::before swipe, ::after hover gap), so the bar is
   a background layer inset to the content edges. It pauses on `data-expanded`,
   the same condition that pauses Sonner's timer (which keeps the remaining
-  time), so bar and dismissal stay in step. Duration defaults to Sonner's 4s; a
-  toast with a custom `duration` passes `style: { "--toast-duration": "8s" }`,
-  a persistent (`Infinity`) one passes `class: "toast-persistent"`. Loading
-  toasts never time out, so they're excluded by type. Specificity (not order)
+  time), so bar and dismissal stay in step. Duration defaults to Sonner's 4s;
+  the `toast` in helpers/toast.ts sets `--toast-duration` for any other
+  duration and `toast-persistent` for an `Infinity` one. Loading toasts never
+  time out, so they're excluded by type. Specificity (not order)
   beats Sonner's `background` shorthand, which loads after this file.
   ponytail: Sonner also pauses while the window is hidden; CSS can't see that,
   so a toast left behind a hidden window finishes its bar early.

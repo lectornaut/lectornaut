@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import { usePageTitle } from "@/composables/usePageTitle"
 import {
   getPublicAgentProfile,
   type GetPublicAgentProfileResponse,
@@ -286,9 +287,7 @@ const createdAtLabel = useDateFormat(
 const source = computed(() => window.location.href)
 const { copy, copied } = useCopy({ source })
 
-useHead(() => ({
-  title: profile.value?.name || t("pages.agents.profile.title"),
-}))
+usePageTitle(() => profile.value?.name || t("pages.agents.profile.title"))
 </script>
 
 <template>

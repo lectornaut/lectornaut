@@ -30,6 +30,7 @@ import {
   renameBotSession,
 } from "@/composables/useFunctions"
 import { isBuiltInAgentId } from "@/data/builtInAgents"
+import { toast } from "@/helpers/toast"
 import { queryClient } from "@/modules/queryClient"
 import { useAuthStore } from "@/stores/authStore"
 import { useMembershipStore } from "@/stores/membershipStore"
@@ -48,7 +49,6 @@ import { queryKeys } from "@/utils/firebase/firebase-query-keys"
 import { Timestamp, type Query } from "firebase/firestore"
 import { storeToRefs } from "pinia"
 import { computed, ref, type ComputedRef, type Ref } from "vue"
-import { toast } from "vue-sonner"
 
 export interface UseWorkspaceBotSessionsReturn {
   /** Every bot session in the current workspace, ordered by `updatedAt` desc. */

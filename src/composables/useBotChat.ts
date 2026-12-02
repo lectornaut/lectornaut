@@ -51,6 +51,7 @@ import {
   botModels,
   type BotModelEntry,
 } from "@/helpers/defaults"
+import { toast } from "@/helpers/toast"
 import { queryClient } from "@/modules/queryClient"
 import { useAgentConfigStore } from "@/stores/agentConfigStore"
 import { useAuthStore } from "@/stores/authStore"
@@ -94,7 +95,6 @@ import {
   type InjectionKey,
   type Ref,
 } from "vue"
-import { toast } from "vue-sonner"
 
 // Re-export so consumers (composer, side panel) only need to import from
 // `useBotChat`, not also from `useFunctions` / `@/helpers/botChatStream`.

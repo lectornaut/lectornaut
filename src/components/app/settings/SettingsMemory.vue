@@ -36,7 +36,7 @@ import type {
 import { Timestamp } from "firebase/firestore"
 import { storeToRefs } from "pinia"
 import { computed, h, reactive, ref } from "vue"
-import { toast } from "vue-sonner"
+import { toast } from "@/helpers/toast"
 
 const { t } = useI18n()
 

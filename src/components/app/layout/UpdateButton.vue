@@ -5,6 +5,7 @@ import {
   lastCheckResult,
   restartToApplyUpdate,
   updateDownloadBytes,
+  updateDownloadDetail,
   updateDownloadPercent,
   updateStage,
 } from "@/modules/updater"
@@ -13,8 +14,6 @@ const { t } = useI18n()
 
 const visible = computed(() => updateStage.value !== "idle")
 const downloading = computed(() => updateStage.value === "downloading")
-
-const toMB = (bytes: number) => (bytes / 1024 / 1024).toFixed(2)
 
 const tooltip = computed(() => {
   if (downloading.value) {
@@ -34,13 +33,7 @@ const tooltip = computed(() => {
 
 const detail = computed(() => {
   if (downloading.value) {
-    const { downloaded, total } = updateDownloadBytes.value
-    return total > 0
-      ? t("updater.downloadProgress", {
-          downloaded: toMB(downloaded),
-          total: toMB(total),
-        })
-      : null
+    return updateDownloadDetail.value
   }
   if (updateStage.value === "ready") return t("updater.restartToApply")
   return null

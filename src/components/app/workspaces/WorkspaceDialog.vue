@@ -27,7 +27,7 @@ import {
 } from "@/types/membership"
 import { effectiveRole, type IMembershipRole } from "@/types/permissions"
 import { storeToRefs } from "pinia"
-import { toast } from "vue-sonner"
+import { toast } from "@/helpers/toast"
 import { useCurrentUser } from "vuefire"
 
 const props = defineProps<{

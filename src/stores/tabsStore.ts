@@ -886,6 +886,19 @@ export const useTabsStore = defineStore("tabs", () => {
     )
   }
 
+  // Programmatic rename (page-supplied live title, e.g. a bot chat's title).
+  // Unlike `renameTab` this is not a user action: it rides the watcher
+  // persist lane like `updateActiveTab`, with no pending state.
+  function setTabName(id: string, name: string) {
+    const trimmed = name.trim()
+    if (!trimmed) return
+    const idx = tabs.value.findIndex((tab) => tab.id === id)
+    if (idx === -1 || tabs.value[idx].name === trimmed) return
+    tabs.value = tabs.value.map((tab, i) =>
+      i === idx ? { ...tab, name: trimmed } : tab
+    )
+  }
+
   return {
     // State
     tabs,
@@ -915,6 +928,7 @@ export const useTabsStore = defineStore("tabs", () => {
     getTabIndicator,
     setActiveTab,
     updateActiveTab,
+    setTabName,
     addToHistory,
     clearRecentlyClosed,
     reopenLastClosed,

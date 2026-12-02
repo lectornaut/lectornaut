@@ -3,7 +3,7 @@ import { useTeamActions } from "@/composables/useTeamActions"
 import { useWorkspaceActions } from "@/composables/useWorkspaceActions"
 import { IconCirclePlus, IconFolder, IconUsers } from "@/data/icons"
 import type { AcceptableValue } from "reka-ui"
-import { toast } from "vue-sonner"
+import { toast } from "@/helpers/toast"
 
 const { t } = useI18n()
 

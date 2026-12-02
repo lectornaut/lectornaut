@@ -24,6 +24,7 @@ import {
   createIntegration as createIntegrationFn,
   updateIntegration as updateIntegrationFn,
 } from "@/composables/useFunctions"
+import { toast } from "@/helpers/toast"
 import { useAuthStore } from "@/stores/authStore"
 import { useIntegrationsStore } from "@/stores/integrationsStore"
 import { useMembershipStore } from "@/stores/membershipStore"
@@ -36,7 +37,6 @@ import type {
 } from "@/types/domain"
 import { storeToRefs } from "pinia"
 import { computed } from "vue"
-import { toast } from "vue-sonner"
 
 type AgentOrTool = "agent" | "tool"
 

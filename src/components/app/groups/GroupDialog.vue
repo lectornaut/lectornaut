@@ -8,7 +8,7 @@ import { useTeamGroupsStore } from "@/stores/teamGroupsStore"
 import type { IGroup } from "@/types/domain"
 import { isUserMembership, type IMembership } from "@/types/membership"
 import { storeToRefs } from "pinia"
-import { toast } from "vue-sonner"
+import { toast } from "@/helpers/toast"
 
 const props = defineProps<{
   open?: boolean

@@ -38,6 +38,7 @@ import {
   BROWSER_FLOW_CANCELLED,
   waitForPopupMessage,
 } from "@/helpers/openExternalUrl"
+import { toast } from "@/helpers/toast"
 import { invokeLoopbackOAuth } from "@/modules/auth"
 import type { IConnection, IConnectionBinding } from "@/schemas/connections"
 import { useAuthStore } from "@/stores/authStore"
@@ -59,7 +60,6 @@ import {
 } from "@lectornaut/shared/domain"
 import { storeToRefs } from "pinia"
 import { computed, type ComputedRef } from "vue"
-import { toast } from "vue-sonner"
 
 // ─── Tauri system-browser flow ───────────────────────────────────────────────
 // Inside the Tauri webview the GIS popup flow is unusable twice over: the

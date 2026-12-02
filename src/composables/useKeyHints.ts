@@ -12,6 +12,7 @@ import {
   useHotkeyRegistrations,
   type HotkeyChordRegistrationView,
   type HotkeySequenceRegistrationView,
+  type MaybeGetter,
   type ParsedHotkeyChord,
 } from "@tanstack/vue-hotkeys"
 import { computed, ref, watch } from "vue"
@@ -104,10 +105,12 @@ export const useKeyHints = () => {
     typeof document === "undefined" ? null : document.activeElement
 
   const isEligible = (options: {
-    enabled?: boolean
+    enabled?: MaybeGetter<boolean>
     ignoreInputs?: boolean | "auto"
   }): boolean =>
-    !!options.enabled &&
+    !!(typeof options.enabled === "function"
+      ? options.enabled()
+      : options.enabled) &&
     (options.ignoreInputs === false || !isEditableElement(focusedElement()))
 
   // ── Sequences ─────────────────────────────────────────────────────────────

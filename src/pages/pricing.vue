@@ -26,17 +26,15 @@ import {
   canExportAuditLogsOnPlan,
 } from "@lectornaut/shared/domain"
 import { storeToRefs } from "pinia"
-import { toast } from "vue-sonner"
+import { toast } from "@/helpers/toast"
 import { useCurrentUser } from "vuefire"
 
 definePage({
   meta: {
+    title: "Pricing",
+    description: "Choose a plan. Cancel anytime.",
     layout: "landing",
   },
-})
-
-useHead({
-  title: "Pricing",
 })
 
 const { t } = useI18n()

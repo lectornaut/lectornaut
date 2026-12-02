@@ -30,7 +30,7 @@ import { useThemeStore } from "@/stores/themeStore"
 import type { ChatWindowMode } from "@/types/settings"
 import { normalizeHexColor } from "@/utils/theme/customTheme"
 import { storeToRefs } from "pinia"
-import { toast } from "vue-sonner"
+import { TOAST_DURATION, toast } from "@/helpers/toast"
 
 const { t } = useI18n()
 
@@ -153,22 +153,30 @@ const selectedNotificationsMode = computed<"popover" | "sidebar">({
 // Boolean prefs persist immediately (no unsaved bar) — confirm with a toast.
 const handleToggleDisableTranslucency = (value: unknown) => {
   selectedDisableTranslucency.value = value === true
-  toast.success(t("settings.appearance.updateSuccess"))
+  toast.success(t("settings.appearance.updateSuccess"), {
+    duration: TOAST_DURATION.short,
+  })
 }
 
 const handleToggleReducedMotion = (value: unknown) => {
   selectedReducedMotion.value = value === true
-  toast.success(t("settings.appearance.updateSuccess"))
+  toast.success(t("settings.appearance.updateSuccess"), {
+    duration: TOAST_DURATION.short,
+  })
 }
 
 const handleToggleFontSmoothing = (value: unknown) => {
   nativeFontSmoothing.value = value === true
-  toast.success(t("settings.appearance.updateSuccess"))
+  toast.success(t("settings.appearance.updateSuccess"), {
+    duration: TOAST_DURATION.short,
+  })
 }
 
 const handleTogglePointerCursors = (value: unknown) => {
   selectedPointerCursors.value = value === true
-  toast.success(t("settings.appearance.updateSuccess"))
+  toast.success(t("settings.appearance.updateSuccess"), {
+    duration: TOAST_DURATION.short,
+  })
 }
 
 const groupedBaseOptions = bases.filter(

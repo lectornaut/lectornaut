@@ -5,7 +5,7 @@ import { useTeamActions } from "@/composables/useTeamActions"
 import { useUsernameAvailability } from "@/composables/useUsernameAvailability"
 import { IconAtSign, IconCheck, IconPencil, IconX } from "@/data/icons"
 import { USERNAME_MAX_LENGTH, usernamesMatch } from "@/helpers/username"
-import { toast } from "vue-sonner"
+import { toast } from "@/helpers/toast"
 
 const { t } = useI18n()
 

@@ -3,12 +3,10 @@ import { IconChevronLeft } from "@/data/icons"
 
 definePage({
   meta: {
+    title: "Page not found",
+    description: "This page doesn't exist or has moved.",
     layout: "landing",
   },
-})
-
-useHead({
-  title: "404",
 })
 </script>
 

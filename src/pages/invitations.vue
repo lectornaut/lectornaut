@@ -5,17 +5,15 @@ import { useAuthStore } from "@/stores/authStore"
 import { useInvitationStore, type IInvitation } from "@/stores/invitationStore"
 import { storeToRefs } from "pinia"
 import { useRoute, useRouter } from "vue-router"
-import { toast } from "vue-sonner"
+import { toast } from "@/helpers/toast"
 
 definePage({
   meta: {
+    title: "Join",
+    description: "Accept an invitation to a team.",
     requiresUser: true,
     layout: false,
   },
-})
-
-useHead({
-  title: "Join",
 })
 
 const { t } = useI18n()

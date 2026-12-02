@@ -1,5 +1,4 @@
 <script lang="ts" setup>
-import { useWorkspaceActions } from "@/composables/useWorkspaceActions"
 import {
   IconArrowLeft,
   IconArrowRight,
@@ -7,48 +6,10 @@ import {
   IconRefreshCcw,
 } from "@/data/icons"
 import { useRouteBreadcrumbs } from "@/helpers/breadcrumber"
-import { useFileTreeStore } from "@/stores/fileTreeStore"
 
 const { t } = useI18n()
 const breadcrumbs = useRouteBreadcrumbs()
 const router = useRouter()
-const route = useRoute()
-const { currentWorkspace } = useWorkspaceActions()
-const fileTreeStore = useFileTreeStore()
-
-const selectedRouteNodeName = computed(() => {
-  let scope: "code" | "write" | null = null
-  if (route.path.startsWith("/code/")) {
-    scope = "code"
-  } else if (route.path.startsWith("/write/")) {
-    scope = "write"
-  }
-  if (!scope) return null
-
-  const nodeId = (route.params as { nodeId?: string }).nodeId
-  if (typeof nodeId !== "string" || !nodeId.length) return null
-
-  const teamId = currentWorkspace.value?.teamId
-  const workspaceId = currentWorkspace.value?.id
-  if (!teamId || !workspaceId) return null
-
-  return fileTreeStore.getNode(scope, teamId, workspaceId, nodeId)?.name ?? null
-})
-
-const displayBreadcrumbs = computed(() => {
-  const items = breadcrumbs.value
-  if (!selectedRouteNodeName.value || !items.length) return items
-
-  const lastIndex = items.length - 1
-  return items.map((item, index) =>
-    index === lastIndex
-      ? {
-          ...item,
-          breadcrumb: selectedRouteNodeName.value,
-        }
-      : item
-  )
-})
 
 // Pages teleport custom toggle buttons into these docks. When a dock is
 // empty, we render a generic <SubNavigationSidebarToggle/> as a fallback.
@@ -109,10 +70,7 @@ onMounted(() => {
         <Breadcrumb>
           <BreadcrumbList>
             <BreadcrumbSeparator class="text-muted-foreground/50" />
-            <template
-              v-for="item in displayBreadcrumbs"
-              :key="String(item.route)"
-            >
+            <template v-for="item in breadcrumbs" :key="String(item.route)">
               <BreadcrumbItem>
                 <BreadcrumbPage v-if="item.isCurrent">
                   {{ item.breadcrumb }}

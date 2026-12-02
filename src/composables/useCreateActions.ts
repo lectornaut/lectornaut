@@ -28,6 +28,7 @@ import {
   type CreateMenuId,
 } from "@/helpers/defaults"
 import { CREATE_SEQUENCE_PREFIX } from "@/helpers/shortcuts"
+import { toast } from "@/helpers/toast"
 import { emitter } from "@/modules/mitt"
 import { useAgentConfigStore } from "@/stores/agentConfigStore"
 import { useMembershipStore } from "@/stores/membershipStore"
@@ -35,7 +36,6 @@ import { ROOT_PARENT_ID } from "@/types/nodes"
 import { storeToRefs } from "pinia"
 import { computed, type Component } from "vue"
 import { useRouter } from "vue-router"
-import { toast } from "vue-sonner"
 
 export interface CreateAction {
   id: CreateMenuId

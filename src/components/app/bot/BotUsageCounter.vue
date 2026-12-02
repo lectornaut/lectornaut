@@ -7,7 +7,7 @@ import { emitMainWindowIntent } from "@/modules/mitt"
 import { useTeamStore } from "@/stores/teamStore"
 import { VisDonut, VisSingleContainer } from "@unovis/vue"
 import { storeToRefs } from "pinia"
-import { toast } from "vue-sonner"
+import { toast } from "@/helpers/toast"
 
 const { t, n } = useI18n()
 const {

@@ -45,6 +45,7 @@ import {
   sequenceToDisplayKeys,
   type Shortcut,
 } from "@/helpers/shortcuts"
+import { TOAST_DURATION, toast } from "@/helpers/toast"
 import { isDefaultRoute } from "@/helpers/utilities"
 import { emitter } from "@/modules/mitt"
 import { useShortcutsStore } from "@/stores/shortcutsStore"
@@ -52,7 +53,6 @@ import { useTabsStore } from "@/stores/tabsStore"
 import { storeToRefs } from "pinia"
 import { computed, type Component, type ComputedRef } from "vue"
 import { useRoute, useRouter } from "vue-router"
-import { toast } from "vue-sonner"
 
 export interface PaletteCommand {
   /** Stable, globally-unique listbox value (namespaced per source). */
@@ -230,7 +230,9 @@ export function useCommandPalette(): { groups: ComputedRef<PaletteGroup[]> } {
         : new URL(route.fullPath, window.location.origin).href
     try {
       await copy(url)
-      toast.success(t("components.global.commandK.urlCopied"))
+      toast.success(t("components.global.commandK.urlCopied"), {
+        duration: TOAST_DURATION.short,
+      })
     } catch {
       // Clipboard unavailable — nothing actionable to surface.
     }

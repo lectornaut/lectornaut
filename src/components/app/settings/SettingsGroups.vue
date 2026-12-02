@@ -1,14 +1,13 @@
 <script lang="ts" setup>
 import { usePhotoUpload } from "@/composables/usePhotoUpload"
 import { useConfirmationDialog } from "@/composables/useConfirmationDialog"
-import { withToast } from "@/helpers/toast"
+import { toast, withToast } from "@/helpers/toast"
 import { IconPencil, IconPlus, IconTrash, IconUsers2 } from "@/data/icons"
 import { useMembershipStore } from "@/stores/membershipStore"
 import { useTeamGroupsStore } from "@/stores/teamGroupsStore"
 import type { IGroup } from "@/types/domain"
 import { isUserMembership, type IMembership } from "@/types/membership"
 import { storeToRefs } from "pinia"
-import { toast } from "vue-sonner"
 
 const { t } = useI18n()
 
