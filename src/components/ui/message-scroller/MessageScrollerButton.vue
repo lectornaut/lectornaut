@@ -2,7 +2,7 @@
 import type { HTMLAttributes } from "vue"
 import type { MessageScrollerButtonDirection } from "./useMessageScroller"
 import type { ButtonVariants } from "@/components/ui/button"
-import { ArrowDownIcon } from "@lucide/vue"
+import { PhArrowDown } from "@phosphor-icons/vue"
 import { cn } from "cn"
 import { computed } from "vue"
 import { Button } from "@/components/ui/button"
@@ -62,7 +62,7 @@ function onClick(event: MouseEvent) {
     @click="onClick"
   >
     <slot>
-      <ArrowDownIcon />
+      <PhArrowDown />
       <span class="sr-only">{{
         direction === "end" ? "Scroll to end" : "Scroll to start"
       }}</span>

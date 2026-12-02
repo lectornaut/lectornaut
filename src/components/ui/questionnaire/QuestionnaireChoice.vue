@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { HTMLAttributes } from "vue"
 
-import { CheckIcon } from "@lucide/vue"
+import { PhCheck } from "@phosphor-icons/vue"
 import { cn } from "cn"
 import { computed, onBeforeUnmount, ref, useId, watch } from "vue"
 import {
@@ -212,7 +212,7 @@ onBeforeUnmount(() => {
         data-slot="questionnaire-choice-indicator-dot"
         class="bg-primary-foreground hidden size-2 rounded-full group-data-checked/questionnaire-choice:block group-data-[type=checkbox]/questionnaire-choice:hidden dark:size-2.5"
       />
-      <CheckIcon
+      <PhCheck
         data-slot="questionnaire-choice-indicator-check"
         class="hidden size-3.5 group-data-checked/questionnaire-choice:block group-data-[type=radio]/questionnaire-choice:hidden"
       />

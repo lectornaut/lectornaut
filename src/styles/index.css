@@ -122,16 +122,6 @@
   }
 
   /*
-    Fallback size for unplugin-icons (`defaultClass: "icon …"` in
-    vite.config.ts). `:where()` + base layer = loses to any `size-*` utility
-    and to the components' `[&_svg:not([class*=size-])]` rules, so icons
-    take the size their container intends without `!`.
-  */
-  :where(.icon) {
-    @apply size-4;
-  }
-
-  /*
     Browser find-in-page (⌘F / Ctrl+F) matches. Chromium only (WebView2 and
     the web build); WebKit has no `::search-text` and keeps its own yellow.
     Text is pinned to `foreground` because the UA default is black, which

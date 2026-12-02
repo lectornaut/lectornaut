@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import type { HTMLAttributes } from "vue"
 
-import { MoreHorizontalIcon } from "@lucide/vue"
+import { PhDotsThree } from "@phosphor-icons/vue"
 import { cn } from "cn"
 
 const props = defineProps<{
@@ -19,7 +19,7 @@ const props = defineProps<{
     "
   >
     <slot>
-      <MoreHorizontalIcon />
+      <PhDotsThree />
     </slot>
     <span class="sr-only">More</span>
   </span>

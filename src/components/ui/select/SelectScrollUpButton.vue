@@ -2,7 +2,7 @@
 import type { SelectScrollUpButtonProps } from "reka-ui"
 
 import type { HTMLAttributes } from "vue"
-import { ChevronUpIcon } from "@lucide/vue"
+import { PhCaretUp } from "@phosphor-icons/vue"
 import { reactiveOmit } from "@vueuse/core"
 import { cn } from "cn"
 import { SelectScrollUpButton, useForwardProps } from "reka-ui"
@@ -28,7 +28,7 @@ const forwardedProps = useForwardProps(delegatedProps)
     "
   >
     <slot>
-      <ChevronUpIcon />
+      <PhCaretUp />
     </slot>
   </SelectScrollUpButton>
 </template>

@@ -2,7 +2,7 @@
 import type { SelectTriggerProps } from "reka-ui"
 
 import type { HTMLAttributes } from "vue"
-import { ChevronDownIcon } from "@lucide/vue"
+import { PhCaretDown } from "@phosphor-icons/vue"
 import { reactiveOmit } from "@vueuse/core"
 import { cn } from "cn"
 import { SelectIcon, SelectTrigger, useForwardProps } from "reka-ui"
@@ -35,9 +35,7 @@ const forwardedProps = useForwardProps(delegatedProps)
   >
     <slot />
     <SelectIcon as-child>
-      <ChevronDownIcon
-        class="text-muted-foreground pointer-events-none size-4"
-      />
+      <PhCaretDown class="text-muted-foreground pointer-events-none size-4" />
     </SelectIcon>
   </SelectTrigger>
 </template>

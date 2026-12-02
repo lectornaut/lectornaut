@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import type { HTMLAttributes } from "vue"
 
-import { ChevronRightIcon } from "@lucide/vue"
+import { PhCaretRight } from "@phosphor-icons/vue"
 import { cn } from "cn"
 
 const props = defineProps<{
@@ -17,7 +17,7 @@ const props = defineProps<{
     :class="cn('[&>svg]:size-3.5', props.class)"
   >
     <slot>
-      <ChevronRightIcon class="cn-rtl-flip" />
+      <PhCaretRight class="cn-rtl-flip" />
     </slot>
   </li>
 </template>

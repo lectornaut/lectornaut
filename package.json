@@ -45,7 +45,7 @@
     "@fontsource-variable/geist-mono": "^5.3.0",
     "@internationalized/date": "3.12.4",
     "@lectornaut/shared": "workspace:*",
-    "@lucide/vue": "^1.85.0",
+    "@phosphor-icons/vue": "^2.2.1",
     "@tanstack/query-async-storage-persister": "^5.108.4",
     "@tanstack/query-persist-client-core": "^5.108.4",
     "@tanstack/vue-hotkeys": "^0.27.5",

@@ -2,7 +2,7 @@
 import type { CalendarNextProps } from "reka-ui"
 
 import type { HTMLAttributes } from "vue"
-import { ChevronRightIcon } from "@lucide/vue"
+import { PhCaretRight } from "@phosphor-icons/vue"
 import { reactiveOmit } from "@vueuse/core"
 import { cn } from "cn"
 import { CalendarNext, useForwardProps } from "reka-ui"
@@ -30,7 +30,7 @@ const forwardedProps = useForwardProps(delegatedProps)
     v-bind="forwardedProps"
   >
     <slot>
-      <ChevronRightIcon class="cn-rtl-flip size-4" />
+      <PhCaretRight class="cn-rtl-flip size-4" />
     </slot>
   </CalendarNext>
 </template>

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { HTMLAttributes } from "vue"
 
-import { MinusIcon } from "@lucide/vue"
+import { PhMinus } from "@phosphor-icons/vue"
 import { reactiveOmit } from "@vueuse/core"
 import { cn } from "cn"
 import { useForwardProps } from "reka-ui"
@@ -22,7 +22,7 @@ const forwarded = useForwardProps(delegatedProps)
     "
   >
     <slot>
-      <MinusIcon />
+      <PhMinus />
     </slot>
   </div>
 </template>

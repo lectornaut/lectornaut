@@ -2,7 +2,7 @@
 import type { DialogContentEmits, DialogContentProps } from "reka-ui"
 
 import type { HTMLAttributes } from "vue"
-import { XIcon } from "@lucide/vue"
+import { PhX } from "@phosphor-icons/vue"
 import { reactiveOmit } from "@vueuse/core"
 import { cn } from "cn"
 import {
@@ -57,7 +57,7 @@ const forwarded = useForwardPropsEmits(delegatedProps, emits)
           class="bg-secondary absolute top-4 right-4"
           size="icon-sm"
         >
-          <XIcon />
+          <PhX />
           <span class="sr-only">Close</span>
         </Button>
       </DialogClose>

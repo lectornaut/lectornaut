@@ -5,7 +5,7 @@ import type {
 } from "reka-ui"
 
 import type { HTMLAttributes } from "vue"
-import { CheckIcon } from "@lucide/vue"
+import { PhCheck } from "@phosphor-icons/vue"
 import { reactiveOmit } from "@vueuse/core"
 import { cn } from "cn"
 import {
@@ -38,7 +38,7 @@ const forwarded = useForwardPropsEmits(delegatedProps, emits)
     <span class="pointer-events-none absolute right-2">
       <ContextMenuItemIndicator>
         <slot name="indicator-icon">
-          <CheckIcon />
+          <PhCheck />
         </slot>
       </ContextMenuItemIndicator>
     </span>

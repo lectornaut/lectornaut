@@ -2,7 +2,7 @@
 import type { ListboxFilterProps } from "reka-ui"
 
 import type { HTMLAttributes } from "vue"
-import { SearchIcon } from "@lucide/vue"
+import { PhMagnifyingGlass } from "@phosphor-icons/vue"
 import { reactiveOmit } from "@vueuse/core"
 import { cn } from "cn"
 import { ListboxFilter, useForwardProps } from "reka-ui"
@@ -42,7 +42,7 @@ const { filterState } = useCommand()
         "
       />
       <InputGroupAddon>
-        <SearchIcon class="size-4 shrink-0 opacity-50" />
+        <PhMagnifyingGlass class="size-4 shrink-0 opacity-50" />
       </InputGroupAddon>
     </InputGroup>
   </div>

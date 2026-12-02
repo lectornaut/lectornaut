@@ -2,7 +2,7 @@
 import type { SelectItemProps } from "reka-ui"
 
 import type { HTMLAttributes } from "vue"
-import { CheckIcon } from "@lucide/vue"
+import { PhCheck } from "@phosphor-icons/vue"
 import { reactiveOmit } from "@vueuse/core"
 import { cn } from "cn"
 import {
@@ -37,7 +37,7 @@ const forwardedProps = useForwardProps(delegatedProps)
     >
       <SelectItemIndicator>
         <slot name="indicator-icon">
-          <CheckIcon class="pointer-events-none" />
+          <PhCheck class="pointer-events-none" />
         </slot>
       </SelectItemIndicator>
     </span>

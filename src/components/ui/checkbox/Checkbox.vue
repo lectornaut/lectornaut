@@ -2,7 +2,7 @@
 import type { CheckboxRootEmits, CheckboxRootProps } from "reka-ui"
 
 import type { HTMLAttributes } from "vue"
-import { CheckIcon } from "@lucide/vue"
+import { PhCheck } from "@phosphor-icons/vue"
 import { reactiveOmit } from "@vueuse/core"
 import { cn } from "cn"
 import { CheckboxIndicator, CheckboxRoot, useForwardPropsEmits } from "reka-ui"
@@ -34,7 +34,7 @@ const forwarded = useForwardPropsEmits(delegatedProps, emits)
       class="grid place-content-center text-current transition-none [&>svg]:size-3.5"
     >
       <slot v-bind="slotProps">
-        <CheckIcon />
+        <PhCheck />
       </slot>
     </CheckboxIndicator>
   </CheckboxRoot>
