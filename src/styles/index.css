@@ -635,6 +635,20 @@
 }
 
 /*
+  The column after a checkbox (select) column: the checkbox cell drops its
+  end padding (`pr-0`) and the sort button's `-ml-3` cancels this cell's
+  start padding, so its hover/open pill would sit flush against the checkbox
+  (or the pinned column's divider). Wider inset keeps head and cell text
+  aligned while giving the pill room. Unlayered so it beats the layered `px-3`.
+*/
+:is([data-slot="table-head"], [data-slot="table-cell"]):has(
+    [role="checkbox"]
+  )
+  + :is([data-slot="table-head"], [data-slot="table-cell"]) {
+  @apply ps-6;
+}
+
+/*
   Pinned cells paint the row's hover/selected tint as an overlay on their
   opaque base. `background-image` can't transition, so the overlay colour is a
   registered property: it then fades on the row's own `transition-colors`
