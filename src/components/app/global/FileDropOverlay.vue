@@ -1059,7 +1059,9 @@ const macOSTrafficLightsVisible = useMacOSTrafficLightsVisible()
                       : 'bg-secondary',
                   ]"
                 >
-                  <IconList />
+                  <IconList
+                    :weight="fileListLayout === 'list' ? 'duotone' : 'regular'"
+                  />
                 </ToggleGroupItem>
               </TooltipTrigger>
               <TooltipContent>
@@ -1078,7 +1080,9 @@ const macOSTrafficLightsVisible = useMacOSTrafficLightsVisible()
                       : 'bg-secondary',
                   ]"
                 >
-                  <IconGrid2X2 />
+                  <IconGrid2X2
+                    :weight="fileListLayout === 'grid' ? 'duotone' : 'regular'"
+                  />
                 </ToggleGroupItem>
               </TooltipTrigger>
               <TooltipContent>

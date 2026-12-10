@@ -72,6 +72,12 @@ export const ANCHOR_FAMILY = "neutral" satisfies BaseFamily
 export const LIGHT_SURFACE_SHADE = 50
 export const DARK_SURFACE_SHADE = 950
 
+// Errors are always red, whatever the accent: a teal accent must not paint
+// delete buttons teal. Shades are shadcn's own destructive values (red-600
+// light, the softer red-400 dark).
+export const DESTRUCTIVE_FAMILY = "red" satisfies AccentFamily
+export const DESTRUCTIVE_SHADE = { light: 600, dark: 400 } as const
+
 // `var(--color-<family>-<shade>)` — a Tailwind palette CSS variable. Pure
 // string builder, safe to call from build-time and runtime alike.
 export function paletteVar(family: string, shade: number): string {

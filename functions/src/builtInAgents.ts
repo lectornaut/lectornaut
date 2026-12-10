@@ -42,6 +42,8 @@ interface TeamAgentToolToggles {
   findRelatedNodes: boolean
   manageContent: boolean
   readContent: boolean
+  renderUI: boolean
+  suggestFollowUps: boolean
 }
 
 interface TeamAgentPromptSuffixes {
@@ -71,6 +73,8 @@ const ALL_TOOLS_ENABLED: TeamAgentToolToggles = {
   findRelatedNodes: true,
   manageContent: true,
   readContent: true,
+  renderUI: true,
+  suggestFollowUps: true,
 }
 
 /**

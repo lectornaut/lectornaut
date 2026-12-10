@@ -15,7 +15,7 @@ import {
   IconGalleryHorizontalEnd,
   IconHistory,
   IconPanelBottom,
-  IconPanelLeft,
+  IconPanelLeftSimple,
   IconPanelRight,
   IconPenLine,
   IconPin,
@@ -226,7 +226,7 @@ watch(copied, (isCopied) => {
             @update:open="sidebarPeek.onUpdateOpen"
           >
             <HoverCardTrigger as-child>
-              <SidebarTrigger v-motion-fade />
+              <AppSidebarTrigger v-motion-fade />
             </HoverCardTrigger>
             <HoverCardContent
               side="bottom"
@@ -245,7 +245,7 @@ watch(copied, (isCopied) => {
           >
             <Tooltip>
               <TooltipTrigger as-child>
-                <SidebarTrigger v-motion-fade />
+                <AppSidebarTrigger v-motion-fade />
               </TooltipTrigger>
               <TooltipContent class="flex items-center gap-2 pr-2">
                 {{ t("components.ui.toggleSidebar") }}
@@ -719,7 +719,9 @@ watch(copied, (isCopied) => {
                           "
                           @select.prevent
                         >
-                          <IconPanelLeft />
+                          <IconPanelLeftSimple
+                            :weight="leftPanelCollapsed ? 'regular' : 'duotone'"
+                          />
                           {{ t("layouts.app.statusBar.leftPanel") }}
                           <DropdownMenuShortcut v-if="leftPanelKeys?.length">
                             {{ leftPanelKeys.join("") }}
@@ -732,7 +734,11 @@ watch(copied, (isCopied) => {
                           "
                           @select.prevent
                         >
-                          <IconPanelRight />
+                          <IconPanelRight
+                            :weight="
+                              rightPanelCollapsed ? 'regular' : 'duotone'
+                            "
+                          />
                           {{ t("layouts.app.statusBar.rightPanel") }}
                           <DropdownMenuShortcut v-if="rightPanelKeys?.length">
                             {{ rightPanelKeys.join("") }}
@@ -745,7 +751,11 @@ watch(copied, (isCopied) => {
                           "
                           @select.prevent
                         >
-                          <IconPanelBottom />
+                          <IconPanelBottom
+                            :weight="
+                              bottomPanelCollapsed ? 'regular' : 'duotone'
+                            "
+                          />
                           {{ t("layouts.app.statusBar.bottomPanel") }}
                           <DropdownMenuShortcut v-if="bottomPanelKeys?.length">
                             {{ bottomPanelKeys.join("") }}

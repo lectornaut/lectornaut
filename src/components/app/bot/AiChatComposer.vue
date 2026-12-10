@@ -1982,7 +1982,7 @@ const onToolMenuCloseAutoFocus = (event: Event) => {
                 :aria-pressed="isDictating"
                 @click="toggleDictation"
               >
-                <IconMic />
+                <IconMic :weight="isDictating ? 'duotone' : 'regular'" />
               </InputGroupButton>
             </TooltipTrigger>
             <TooltipContent>

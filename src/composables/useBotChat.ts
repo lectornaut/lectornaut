@@ -85,6 +85,7 @@ import {
   isModelAllowedOnPlan,
   type BotToolPermissionMode,
 } from "@lectornaut/shared/domain"
+import { genUIActionText, type GenUIAction } from "@lectornaut/shared/genui"
 import { until, useStorage, useThrottleFn } from "@vueuse/core"
 import { storeToRefs } from "pinia"
 import {
@@ -279,8 +280,14 @@ export interface BotChatContext {
       pendingAttachments?: BotSessionPendingAttachment[]
       pendingDriveImports?: string[]
       fromSnapshotId?: string
+      uiAction?: GenUIAction
     }
   ) => Promise<boolean>
+  /**
+   * Fire a generative-UI action (`renderUI` surface): sends a user turn whose
+   * text is built from the action, carrying it as `uiAction`.
+   */
+  sendUIAction: (action: GenUIAction) => Promise<boolean>
   /**
    * Edit-and-resend: send `text` in place of user bubble `messageId`, as a
    * new turn from that bubble's parent snapshot. The old branch stays in the
@@ -1391,6 +1398,7 @@ export function useBotChat(options?: BotChatOptions): BotChatContext {
       pendingAttachments?: BotSessionPendingAttachment[]
       pendingDriveImports?: string[]
       fromSnapshotId?: string
+      uiAction?: GenUIAction
     }
   ): Promise<boolean> => {
     const trimmed = text.trim()
@@ -1419,6 +1427,7 @@ export function useBotChat(options?: BotChatOptions): BotChatContext {
         role: "user",
         content: trimmed,
         authorUid: currentUser.value?.uid,
+        ...(opts?.uiAction ? { uiAction: opts.uiAction } : {}),
         sentAt: new Date().toISOString(),
       })
     )
@@ -1492,6 +1501,7 @@ export function useBotChat(options?: BotChatOptions): BotChatContext {
           ...(opts?.fromSnapshotId
             ? { fromSnapshotId: opts.fromSnapshotId }
             : {}),
+          ...(opts?.uiAction ? { uiAction: opts.uiAction } : {}),
           activeAgentId: activeAgentId.value,
         },
         { signal: controller.signal }
@@ -1561,6 +1571,9 @@ export function useBotChat(options?: BotChatOptions): BotChatContext {
   // committed nothing leaves the head where it was, so restore the old view;
   // one that committed an error turn moved the head, and the transcript sync
   // below loads it.
+  const sendUIAction = (action: GenUIAction): Promise<boolean> =>
+    sendMessage(genUIActionText(action), { uiAction: action })
+
   const editAndResend = async (messageId: string, text: string) => {
     if (isSending.value || !sessionId.value || !canEditActive.value) return
     const at = messages.value.findIndex((m) => m.id === messageId)
@@ -2087,6 +2100,7 @@ export function useBotChat(options?: BotChatOptions): BotChatContext {
     canChangeVisibilityActive,
     canManageActive,
     sendMessage,
+    sendUIAction,
     editAndResend,
     continueFailedTurn,
     replyVersions,

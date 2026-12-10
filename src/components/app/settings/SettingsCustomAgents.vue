@@ -226,6 +226,8 @@ const DEFAULT_DRAFT: AgentDraft = {
     // team toggle + membership.
     manageContent: true,
     readContent: true,
+    renderUI: true,
+    suggestFollowUps: true,
     // Carried for type alignment with the team-level toggle schema —
     // ignored at the per-agent dispatch layer (see ITeamAgent JSDoc).
     customAgents: true,

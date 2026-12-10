@@ -373,8 +373,11 @@ const closeTab = (id: string) => {
     >
       <MainSidebar />
     </ResizablePanel>
+    <!-- Stay mounted (hide + disable instead of v-if): reka warns, and the
+         group's handle indices shift, when a handle unmounts. -->
     <LayoutResizeHandle
-      v-if="!effectiveSidebarPinned || sidebarOpen"
+      :visible="!effectiveSidebarPinned || sidebarOpen"
+      :disabled="effectiveSidebarPinned && !sidebarOpen"
       fade
       class="z-30"
       :collapsed="sidebarPanel?.isCollapsed"

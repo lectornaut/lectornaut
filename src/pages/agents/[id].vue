@@ -252,6 +252,8 @@ const AGENT_TOOL_KEYS = [
   "summarizeNode",
   "compareNodes",
   "findRelatedNodes",
+  "renderUI",
+  "suggestFollowUps",
   "manageContent",
   "readContent",
 ] as const

@@ -224,6 +224,54 @@ export function meteringMiddleware(
   }
 }
 
+/** Message metadata key carrying how long the model reasoned, in seconds. */
+export const THINKING_SECONDS_METADATA_KEY = "lectornautThinkingSeconds"
+
+/**
+ * Times the streamed reasoning run: first reasoning chunk to the first chunk
+ * that isn't reasoning (or the end of the call), stamped on the response
+ * message's metadata so it persists with the snapshot and the transcript can
+ * show "Thought for Ns". Streaming calls only; nothing is stamped otherwise.
+ */
+export const thinkingTimer: ModelMiddlewareWithOptions = async (
+  req,
+  options,
+  next
+) => {
+  const onChunk = options?.onChunk
+  if (!onChunk) return next(req, options)
+  let startedAt: number | null = null
+  let endedAt: number | null = null
+  const resp = await next(req, {
+    ...options,
+    onChunk: (chunk) => {
+      if (endedAt === null) {
+        const reasoning = chunk.content?.some((p) => !!p.reasoning)
+        if (reasoning) startedAt ??= Date.now()
+        else if (startedAt !== null && chunk.content?.length) {
+          endedAt = Date.now()
+        }
+      }
+      onChunk(chunk)
+    },
+  })
+  if (startedAt === null || !resp?.message) return resp
+  const seconds = Math.max(
+    1,
+    Math.round(((endedAt ?? Date.now()) - startedAt) / 1000)
+  )
+  return {
+    ...resp,
+    message: {
+      ...resp.message,
+      metadata: {
+        ...resp.message.metadata,
+        [THINKING_SECONDS_METADATA_KEY]: seconds,
+      },
+    },
+  }
+}
+
 /**
  * Mid-stream failure guard (innermost). `retry` / `fallback` re-run the model
  * call, but chunks an attempt already streamed have reached the client — a
@@ -319,6 +367,7 @@ export function aiMiddlewares(
       ? [fallback({ models: [opts.fallback], isolateConfig: true })]
       : []),
     transientRetry(),
+    thinkingTimer,
     streamedFailureGuard,
   ]
 }

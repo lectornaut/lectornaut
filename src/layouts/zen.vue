@@ -42,7 +42,7 @@ const preview = useMenuAwareHoverCard((v) => (previewOpen.value = v))
           @update:open="preview.onUpdateOpen"
         >
           <HoverCardTrigger as-child>
-            <SidebarTrigger v-motion-fade />
+            <AppSidebarTrigger v-motion-fade />
           </HoverCardTrigger>
           <HoverCardContent
             side="bottom"

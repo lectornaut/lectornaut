@@ -63,12 +63,15 @@ import {
 } from "@/composables/useBotChat"
 import { botToolIcon, botToolLabel } from "@/data/botTools"
 import {
+  IconArrowUpRight,
   IconAsterisk,
+  IconBot,
   IconCheck,
   IconCircleHelp,
   IconDices,
   IconFileText,
   IconFolder,
+  IconGlobe,
   IconSearch,
   IconTriangleAlert,
 } from "@/data/icons"
@@ -125,18 +128,33 @@ const { tools: customTools } = storeToRefs(customToolsStore)
 const teamAgentsStore = useTeamAgentsStore()
 const { allAgents } = storeToRefs(teamAgentsStore)
 
+// Sub-agent delegation (`agents()` middleware, functions/src/bot.ts): the
+// agent this `ask_<id>` call went to. `seed` is null for the default
+// assistant, which has no avatar.
+const delegation = computed<{ name: string; seed: string | null } | null>(
+  () => {
+    if (props.tool.name === delegateToolName(""))
+      return { name: t("ai.toolCall.defaultAgent"), seed: null }
+    const agent = allAgents.value.find(
+      (a) => delegateToolName(a.id) === props.tool.name
+    )
+    if (!agent) return null
+    return {
+      name: agent.name,
+      seed: agent.avatarSeed.trim() || agent.name.trim() || agent.id,
+    }
+  }
+)
+
 const displayName = computed<string>(() => {
   const builtIn = botToolLabel(props.tool.name)
   if (builtIn) return builtIn
-  // Sub-agent delegation (`agents()` middleware, functions/src/bot.ts).
-  if (props.tool.name === delegateToolName(""))
-    return t("ai.toolCall.askAgent", {
-      name: t("ai.toolCall.defaultAgent"),
-    })
-  const delegate = allAgents.value.find(
-    (a) => delegateToolName(a.id) === props.tool.name
-  )
-  if (delegate) return t("ai.toolCall.askAgent", { name: delegate.name })
+  if (delegation.value) {
+    const name = delegation.value.name
+    return props.tool.output === undefined
+      ? t("ai.toolCall.askingAgent", { name })
+      : t("ai.toolCall.askAgent", { name })
+  }
   const custom = customTools.value.find(
     (entry) => entry.name === props.tool.name
   )
@@ -438,75 +456,6 @@ const driveWriteDraft = computed<DriveWriteDraft | null>(() => {
   }
 })
 
-/** Drive-write outcome — same plumbing as `calendarWriteResult` below. */
-const driveWriteResult = computed<{
-  kind: "written" | "declined" | "failed" | "deciding"
-  link: string | null
-} | null>(() => {
-  if (!isDriveWrite.value || props.tool.output === undefined) return null
-  const raw = props.tool.output
-  if (!raw || typeof raw !== "object") return null
-  const obj = raw as Record<string, unknown>
-  if (typeof obj.ok === "boolean") {
-    const file =
-      obj.file && typeof obj.file === "object"
-        ? (obj.file as Record<string, unknown>)
-        : null
-    const outcome = obj.outcome
-    if (outcome !== "written" && outcome !== "declined" && outcome !== "failed")
-      return null
-    return {
-      kind: outcome,
-      link: file && typeof file.link === "string" ? file.link : null,
-    }
-  }
-  if (typeof obj.approved === "boolean") {
-    return { kind: "deciding", link: null }
-  }
-  return null
-})
-
-/**
- * A finished calendar write renders from its REAL tool output `{ ok,
- * outcome, event }`. The server's `message` is MODEL-directed prose ("Ask
- * them to reconnect…", "Do not retry…") — never shown verbatim; the card
- * uses its own i18n copy keyed off `outcome`, and the model relays the
- * detail in its chat reply. Between the optimistic flip (output =
- * `{ approved }`) and the streamed toolResult, an interim "deciding" state
- * keeps the card honest about what's still in flight.
- *
- * `failed` vs `declined` is the load-bearing distinction: a deliberate
- * Cancel is `ok: false` but NOT an error, so it must not wear the
- * destructive treatment a real Google API failure does.
- */
-const calendarWriteResult = computed<{
-  kind: "written" | "declined" | "failed" | "deciding"
-  link: string | null
-} | null>(() => {
-  if (!isCalendarWrite.value || props.tool.output === undefined) return null
-  const raw = props.tool.output
-  if (!raw || typeof raw !== "object") return null
-  const obj = raw as Record<string, unknown>
-  if (typeof obj.ok === "boolean") {
-    const event =
-      obj.event && typeof obj.event === "object"
-        ? (obj.event as Record<string, unknown>)
-        : null
-    const outcome = obj.outcome
-    if (outcome !== "written" && outcome !== "declined" && outcome !== "failed")
-      return null
-    return {
-      kind: outcome,
-      link: event && typeof event.link === "string" ? event.link : null,
-    }
-  }
-  if (typeof obj.approved === "boolean") {
-    // Optimistic interim — the resumed turn is executing (or cancelling).
-    return { kind: "deciding", link: null }
-  }
-  return null
-})
-
 // ── GitHub-write confirmation (connection tools, P2) ────────────────────────
 //
 // createGitHubIssue / addGitHubComment / updateGitHubIssue follow the
@@ -572,33 +521,6 @@ const gitHubWriteTitleKey = computed<string>(() => {
       : "ai.toolCall.gitHubWrite.updateTitle"
 })
 
-const gitHubWriteResult = computed<{
-  kind: "written" | "declined" | "failed" | "deciding"
-  link: string | null
-} | null>(() => {
-  if (!isGitHubWrite.value || props.tool.output === undefined) return null
-  const raw = props.tool.output
-  if (!raw || typeof raw !== "object") return null
-  const obj = raw as Record<string, unknown>
-  if (typeof obj.ok === "boolean") {
-    const item =
-      obj.item && typeof obj.item === "object"
-        ? (obj.item as Record<string, unknown>)
-        : null
-    const outcome = obj.outcome
-    if (outcome !== "written" && outcome !== "declined" && outcome !== "failed")
-      return null
-    return {
-      kind: outcome,
-      link: item && typeof item.url === "string" ? item.url : null,
-    }
-  }
-  if (typeof obj.approved === "boolean") {
-    return { kind: "deciding", link: null }
-  }
-  return null
-})
-
 // ── Gmail-send confirmation (connection tools) ──────────────────────────────
 //
 // `sendGmailMessage` follows the calendar/drive/GitHub pattern: the card
@@ -650,33 +572,238 @@ const gmailSendDraft = computed<GmailSendDraftView | null>(() => {
   }
 })
 
-/** Gmail-send outcome — same plumbing as the calendar/drive/GitHub results. */
-const gmailSendResult = computed<{
+// ── Connection-write confirmation view (one shape for all four) ────────────
+//
+// The four write families share ONE contract: a live interrupt asks for
+// Approve / Cancel, an abandoned one is read-only, and a finished one
+// renders its REAL tool output `{ ok, outcome, <payload> }`. The server's
+// `message` is MODEL-directed prose ("Ask them to reconnect…") — never shown
+// verbatim; copy comes from i18n keyed off `outcome`. Between the optimistic
+// flip (output = `{ approved }`) and the streamed toolResult, an interim
+// "deciding" state keeps the card honest about what's still in flight.
+//
+// `failed` vs `declined` is load-bearing: a deliberate Cancel is `ok: false`
+// but NOT an error, so it must not wear the destructive treatment.
+type WriteNamespace =
+  "calendarWrite" | "driveWrite" | "gitHubWrite" | "gmailSend"
+
+interface WriteResult {
   kind: "written" | "declined" | "failed" | "deciding"
   link: string | null
-} | null>(() => {
-  if (!isGmailWrite.value || props.tool.output === undefined) return null
-  const raw = props.tool.output
-  if (!raw || typeof raw !== "object") return null
-  const obj = raw as Record<string, unknown>
+}
+
+const parseWriteResult = (
+  output: unknown,
+  payloadKey: string,
+  linkKey: string
+): WriteResult | null => {
+  if (!output || typeof output !== "object") return null
+  const obj = output as Record<string, unknown>
   if (typeof obj.ok === "boolean") {
-    const email =
-      obj.email && typeof obj.email === "object"
-        ? (obj.email as Record<string, unknown>)
-        : null
     const outcome = obj.outcome
     if (outcome !== "written" && outcome !== "declined" && outcome !== "failed")
       return null
+    const payload = obj[payloadKey]
+    const link =
+      payload && typeof payload === "object"
+        ? (payload as Record<string, unknown>)[linkKey]
+        : null
+    return { kind: outcome, link: typeof link === "string" ? link : null }
+  }
+  if (typeof obj.approved === "boolean") return { kind: "deciding", link: null }
+  return null
+}
+
+interface WriteDetail {
+  text: string
+  tone: "lead" | "plain" | "muted" | "quote" | "meta"
+}
+
+interface WriteConfirmView {
+  ns: WriteNamespace
+  title: string
+  /** Short identifier for the read-only cards (event, file, repo, recipients). */
+  subject: string | null
+  details: WriteDetail[]
+  openLabel: string
+  result: WriteResult | null
+}
+
+const detail = (
+  text: string | null | undefined,
+  tone: WriteDetail["tone"]
+): WriteDetail[] => (text ? [{ text, tone }] : [])
+
+const writeConfirm = computed<WriteConfirmView | null>(() => {
+  const output = props.tool.output
+  const result = (payloadKey: string, linkKey = "link") =>
+    output === undefined ? null : parseWriteResult(output, payloadKey, linkKey)
+
+  if (isCalendarWrite.value) {
+    const d = calendarWriteDraft.value
     return {
-      kind: outcome,
-      link: email && typeof email.link === "string" ? email.link : null,
+      ns: "calendarWrite",
+      title: t(
+        d?.action === "update"
+          ? "ai.toolCall.calendarWrite.updateTitle"
+          : "ai.toolCall.calendarWrite.createTitle"
+      ),
+      subject: d?.summary ?? null,
+      details: d
+        ? [
+            ...detail(d.summary, "lead"),
+            ...detail(draftTimeRange.value, "muted"),
+            ...detail(d.location, "muted"),
+            ...detail(d.description, "muted"),
+            ...detail(
+              d.attendees.length > 0
+                ? `${t("ai.toolCall.calendarWrite.attendees", d.attendees.length)}: ${d.attendees.join(", ")}`
+                : null,
+              "muted"
+            ),
+            ...detail(
+              d.eventId
+                ? `${t("ai.toolCall.calendarWrite.eventId")}: ${d.eventId}`
+                : null,
+              "meta"
+            ),
+          ]
+        : [],
+      openLabel: t("ai.toolCall.calendarWrite.openEvent"),
+      result: result("event"),
     }
   }
-  if (typeof obj.approved === "boolean") {
-    return { kind: "deciding", link: null }
+
+  if (isDriveWrite.value) {
+    const d = driveWriteDraft.value
+    const kind = d
+      ? t(
+          d.kind === "document"
+            ? "ai.toolCall.driveWrite.kindDocument"
+            : "ai.toolCall.driveWrite.kindText"
+        )
+      : ""
+    return {
+      ns: "driveWrite",
+      title: t(
+        d?.action === "update"
+          ? "ai.toolCall.driveWrite.updateTitle"
+          : "ai.toolCall.driveWrite.createTitle"
+      ),
+      subject: d?.name ?? null,
+      details: d
+        ? [
+            ...detail(d.name, "lead"),
+            ...detail(
+              d.contentChars > 0
+                ? `${kind} · ${t("ai.toolCall.driveWrite.contentChars", d.contentChars)}`
+                : kind,
+              "muted"
+            ),
+            ...detail(d.contentPreview, "quote"),
+            ...detail(
+              d.folderId
+                ? `${t("ai.toolCall.driveWrite.folder")}: ${d.folderId}`
+                : null,
+              "meta"
+            ),
+            ...detail(
+              d.fileId
+                ? `${t("ai.toolCall.driveWrite.file")}: ${d.fileId}`
+                : null,
+              "meta"
+            ),
+          ]
+        : [],
+      openLabel: t("ai.toolCall.driveWrite.openFile"),
+      result: result("file"),
+    }
   }
+
+  if (isGitHubWrite.value) {
+    const d = gitHubWriteDraft.value
+    const repo = d?.repo
+      ? `${d.repo}${d.issueNumber ? `#${d.issueNumber}` : ""}`
+      : null
+    return {
+      ns: "gitHubWrite",
+      title: t(gitHubWriteTitleKey.value),
+      subject: repo,
+      details: d
+        ? [
+            ...detail(repo, "lead"),
+            ...detail(d.title, "plain"),
+            ...detail(d.bodyPreview, "quote"),
+            ...detail(
+              d.state
+                ? `${t("ai.toolCall.gitHubWrite.state")}: ${d.state}`
+                : null,
+              "meta"
+            ),
+            ...detail(
+              d.labels.length > 0
+                ? `${t("ai.toolCall.gitHubWrite.labels")}: ${d.labels.join(", ")}`
+                : null,
+              "meta"
+            ),
+          ]
+        : [],
+      openLabel: t("ai.toolCall.gitHubWrite.openItem"),
+      result: result("item", "url"),
+    }
+  }
+
+  if (isGmailWrite.value) {
+    const d = gmailSendDraft.value
+    const to = d && d.to.length > 0 ? d.to.join(", ") : null
+    return {
+      ns: "gmailSend",
+      title: t(
+        d?.replyToMessageId
+          ? "ai.toolCall.gmailSend.replyTitle"
+          : "ai.toolCall.gmailSend.sendTitle"
+      ),
+      subject: to,
+      details: d
+        ? [
+            ...detail(
+              to ? `${t("ai.toolCall.gmailSend.to")}: ${to}` : null,
+              "lead"
+            ),
+            ...detail(
+              d.cc.length > 0
+                ? `${t("ai.toolCall.gmailSend.cc")}: ${d.cc.join(", ")}`
+                : null,
+              "muted"
+            ),
+            // A reply without an explicit subject derives "Re: <original>"
+            // server-side — say so rather than showing an empty line.
+            ...detail(
+              d.subject ?? t("ai.toolCall.gmailSend.derivedSubject"),
+              "plain"
+            ),
+            ...detail(d.bodyPreview, "quote"),
+            ...detail(
+              t("ai.toolCall.gmailSend.bodyChars", d.bodyChars),
+              "meta"
+            ),
+          ]
+        : [],
+      openLabel: t("ai.toolCall.gmailSend.openItem"),
+      result: result("email"),
+    }
+  }
+
   return null
 })
+
+const WRITE_DETAIL_TONES: Record<WriteDetail["tone"], string> = {
+  lead: "text-foreground font-medium",
+  plain: "text-foreground",
+  muted: "text-muted-foreground",
+  quote: "text-muted-foreground border-l-2 pl-2 text-xs whitespace-pre-wrap",
+  meta: "text-muted-foreground/80 text-xs",
+}
 
 // ── Per-tool typed accessors ──────────────────────────────────────────────
 //
@@ -958,6 +1085,14 @@ const browseInternetInput = computed<string | null>(() => {
   return typeof obj.query === "string" && obj.query ? obj.query : null
 })
 
+const hostnameOf = (url: string) => {
+  try {
+    return new URL(url).hostname.replace(/^www\./, "")
+  } catch {
+    return url
+  }
+}
+
 const browseInternetOutput = computed<BrowseInternetOutput | null>(() => {
   if (props.tool.name !== "browseInternet") return null
   const raw = props.tool.output
@@ -972,12 +1107,41 @@ const browseInternetOutput = computed<BrowseInternetOutput | null>(() => {
       const e = entry as Record<string, unknown>
       const url = typeof e.url === "string" ? e.url : ""
       if (!url) continue
-      const title = typeof e.title === "string" && e.title ? e.title : url
+      // The server falls back to the URL when a grounding chunk has no
+      // title; a hostname reads better than a long redirect URL.
+      const title =
+        typeof e.title === "string" && e.title && e.title !== url
+          ? e.title
+          : hostnameOf(url)
       sources.push({ title, url })
     }
   }
   return { answer, sources }
 })
+
+// Delegation — input: { task, name? }, output: { response, status?, … }.
+// Genkit runs the sub-agent inside this one call and doesn't stream its
+// steps, so the card shows what was asked and what came back.
+const delegationTask = computed<string | null>(() => {
+  if (!delegation.value) return null
+  const raw = props.tool.input as Record<string, unknown> | null | undefined
+  return typeof raw?.task === "string" && raw.task.trim() ? raw.task : null
+})
+const delegationOutput = computed<{ response: string; failed: boolean } | null>(
+  () => {
+    if (!delegation.value) return null
+    const raw = props.tool.output as Record<string, unknown> | null | undefined
+    const response = typeof raw?.response === "string" ? raw.response : ""
+    if (!response) return null
+    // ponytail: store-less sub-agents report failure only as this response
+    // prefix (no `status`); switch to `status` if they ever get a store.
+    const failed =
+      raw?.status === "failed" ||
+      raw?.status === "aborted" ||
+      response.startsWith("Error calling agent")
+    return { response, failed }
+  }
+)
 
 // ── Per-tool helpers ───────────────────────────────────────────────────────
 
@@ -1157,6 +1321,7 @@ const outputLabel = computed(() =>
  */
 const hasCustomDoneRenderer = computed(() => {
   if (!isDone.value) return false
+  if (delegation.value) return delegationOutput.value !== null
   switch (props.tool.name) {
     case "rollDice":
       return diceOutput.value !== null
@@ -1174,20 +1339,8 @@ const hasCustomDoneRenderer = computed(() => {
     // user-declined case, which is `ok: false` but NOT an error (so this
     // also keeps `isErrorResult` from painting a deliberate Cancel as
     // "Failed").
-    case "createCalendarEvent":
-    case "updateCalendarEvent":
-      return calendarWriteResult.value !== null
-    case "createDriveFile":
-    case "updateDriveFile":
-      return driveWriteResult.value !== null
-    case "createGitHubIssue":
-    case "addGitHubComment":
-    case "updateGitHubIssue":
-      return gitHubWriteResult.value !== null
-    case "sendGmailMessage":
-      return gmailSendResult.value !== null
     default:
-      return false
+      return (writeConfirm.value?.result ?? null) !== null
   }
 })
 
@@ -1212,10 +1365,8 @@ const isErrorResult = computed<boolean>(() => {
   // a genuine FAILURE — and explicitly NOT on a deliberate decline (ok:false
   // but `declined`). Decided before the hasCustomDoneRenderer suppression
   // below precisely because that suppression would otherwise hide it.
-  if (isCalendarWrite.value) return calendarWriteResult.value?.kind === "failed"
-  if (isDriveWrite.value) return driveWriteResult.value?.kind === "failed"
-  if (isGitHubWrite.value) return gitHubWriteResult.value?.kind === "failed"
-  if (isGmailWrite.value) return gmailSendResult.value?.kind === "failed"
+  if (writeConfirm.value) return writeConfirm.value.result?.kind === "failed"
+  if (delegationOutput.value) return delegationOutput.value.failed
   // Tools with a dedicated card render their own success/failure story, so
   // we don't second-guess them — only probe the generic fallback path.
   if (hasCustomDoneRenderer.value) return false
@@ -1261,7 +1412,10 @@ const STATUS_BADGES: Record<
 
 const statusBadge = computed(() => STATUS_BADGES[status.value])
 const traceIcon = computed(
-  () => statusBadge.value.icon ?? botToolIcon(props.tool.name) ?? IconAsterisk
+  () =>
+    statusBadge.value.icon ??
+    botToolIcon(props.tool.name) ??
+    (delegation.value ? IconBot : IconAsterisk)
 )
 
 const traceStatus = computed<"pending" | "running" | "error" | undefined>(
@@ -1280,7 +1434,13 @@ const traceStatus = computed<"pending" | "running" | "error" | undefined>(
       <TraceCollapsibleTrigger>
         <TraceLine :status="traceStatus">
           <TraceIcon :title="t(statusBadge.tooltipKey)">
-            <Component :is="traceIcon" />
+            <AppAvatar
+              v-if="delegation?.seed && !statusBadge.icon"
+              variant="beam"
+              :name="delegation.seed"
+              class="size-4"
+            />
+            <Component :is="traceIcon" v-else />
           </TraceIcon>
           <TraceTitle>
             {{ displayName }}
@@ -1341,287 +1501,54 @@ const traceStatus = computed<"pending" | "running" | "error" | undefined>(
         </Card>
 
         <!-- ============================================================== -->
-        <!-- Live calendar-write confirmation: the event draft + Approve / -->
-        <!-- Cancel. Approval is stamped server-side onto the tool restart; -->
+        <!-- Live connection-write confirmation (AI Elements Confirmation  -->
+        <!-- pattern): the strict-validated draft + Cancel / Approve.      -->
+        <!-- Approval is stamped server-side onto the tool restart, so     -->
         <!-- nothing is written until the member clicks Approve.           -->
         <!-- ============================================================== -->
-        <Card v-else-if="isLiveInterrupt && calendarWriteDraft">
-          <CardHeader>
-            <CardTitle>
-              {{
-                t(
-                  calendarWriteDraft.action === "create"
-                    ? "ai.toolCall.calendarWrite.createTitle"
-                    : "ai.toolCall.calendarWrite.updateTitle"
-                )
-              }}
-            </CardTitle>
-            <CardDescription>
-              {{ t("ai.toolCall.calendarWrite.confirmHint") }}
-            </CardDescription>
-          </CardHeader>
-          <CardContent class="grid gap-1 text-sm">
-            <div v-if="calendarWriteDraft.summary" class="font-medium">
-              {{ calendarWriteDraft.summary }}
-            </div>
-            <div v-if="draftTimeRange" class="text-muted-foreground">
-              {{ draftTimeRange }}
-            </div>
+        <Item
+          v-else-if="isLiveInterrupt && writeConfirm"
+          variant="outline"
+          size="sm"
+        >
+          <ItemContent>
+            <ItemTitle>{{ writeConfirm.title }}</ItemTitle>
+            <ItemDescription>
+              {{ t(`ai.toolCall.${writeConfirm.ns}.confirmHint`) }}
+            </ItemDescription>
+          </ItemContent>
+          <div
+            v-if="writeConfirm.details.length > 0"
+            class="grid basis-full gap-1 text-sm"
+          >
             <div
-              v-if="calendarWriteDraft.location"
-              class="text-muted-foreground"
+              v-for="(line, index) in writeConfirm.details"
+              :key="index"
+              :class="WRITE_DETAIL_TONES[line.tone]"
             >
-              {{ calendarWriteDraft.location }}
+              {{ line.text }}
             </div>
-            <div
-              v-if="calendarWriteDraft.description"
-              class="text-muted-foreground"
-            >
-              {{ calendarWriteDraft.description }}
-            </div>
-            <div
-              v-if="calendarWriteDraft.attendees.length > 0"
-              class="text-muted-foreground"
-            >
-              {{
-                t(
-                  "ai.toolCall.calendarWrite.attendees",
-                  calendarWriteDraft.attendees.length
-                )
-              }}: {{ calendarWriteDraft.attendees.join(", ") }}
-            </div>
-            <div
-              v-if="calendarWriteDraft.eventId"
-              class="text-muted-foreground/80 text-xs"
-            >
-              {{ t("ai.toolCall.calendarWrite.eventId") }}:
-              {{ calendarWriteDraft.eventId }}
-            </div>
-          </CardContent>
-          <CardFooter class="gap-2">
-            <Button
-              :disabled="submittingDecision !== null"
-              @click="submitDecision(true)"
-            >
-              <Spinner v-if="submittingDecision === 'approve'" />
-              {{ t("ai.toolCall.calendarWrite.approve") }}
-            </Button>
-            <Button
-              variant="default"
-              :disabled="submittingDecision !== null"
-              @click="submitDecision(false)"
-            >
-              <Spinner v-if="submittingDecision === 'cancel'" />
-              {{ t("ai.toolCall.calendarWrite.cancel") }}
-            </Button>
-          </CardFooter>
-        </Card>
-
-        <!-- ============================================================== -->
-        <!-- Live Drive-write confirmation: the file draft + Approve /     -->
-        <!-- Cancel. Same contract as the calendar card above.             -->
-        <!-- ============================================================== -->
-        <Card v-else-if="isLiveInterrupt && driveWriteDraft">
-          <CardHeader>
-            <CardTitle>
-              {{
-                t(
-                  driveWriteDraft.action === "create"
-                    ? "ai.toolCall.driveWrite.createTitle"
-                    : "ai.toolCall.driveWrite.updateTitle"
-                )
-              }}
-            </CardTitle>
-            <CardDescription>
-              {{ t("ai.toolCall.driveWrite.confirmHint") }}
-            </CardDescription>
-          </CardHeader>
-          <CardContent class="grid gap-1 text-sm">
-            <div v-if="driveWriteDraft.name" class="font-medium">
-              {{ driveWriteDraft.name }}
-            </div>
-            <div class="text-muted-foreground">
-              {{
-                t(
-                  driveWriteDraft.kind === "document"
-                    ? "ai.toolCall.driveWrite.kindDocument"
-                    : "ai.toolCall.driveWrite.kindText"
-                )
-              }}
-              <template v-if="driveWriteDraft.contentChars > 0">
-                ·
-                {{
-                  t(
-                    "ai.toolCall.driveWrite.contentChars",
-                    driveWriteDraft.contentChars
-                  )
-                }}
-              </template>
-            </div>
-            <div
-              v-if="driveWriteDraft.contentPreview"
-              class="text-muted-foreground border-l-2 pl-2 text-xs whitespace-pre-wrap"
-            >
-              {{ driveWriteDraft.contentPreview }}
-            </div>
-            <div
-              v-if="driveWriteDraft.folderId"
-              class="text-muted-foreground/80 text-xs"
-            >
-              {{ t("ai.toolCall.driveWrite.folder") }}:
-              {{ driveWriteDraft.folderId }}
-            </div>
-            <div
-              v-if="driveWriteDraft.fileId"
-              class="text-muted-foreground/80 text-xs"
-            >
-              {{ t("ai.toolCall.driveWrite.file") }}:
-              {{ driveWriteDraft.fileId }}
-            </div>
-          </CardContent>
-          <CardFooter class="gap-2">
-            <Button
-              :disabled="submittingDecision !== null"
-              @click="submitDecision(true)"
-            >
-              <Spinner v-if="submittingDecision === 'approve'" />
-              {{ t("ai.toolCall.driveWrite.approve") }}
-            </Button>
-            <Button
-              variant="default"
-              :disabled="submittingDecision !== null"
-              @click="submitDecision(false)"
-            >
-              <Spinner v-if="submittingDecision === 'cancel'" />
-              {{ t("ai.toolCall.driveWrite.cancel") }}
-            </Button>
-          </CardFooter>
-        </Card>
-
-        <!-- GitHub-write confirm: same contract as the drive card. -->
-        <Card v-else-if="isLiveInterrupt && gitHubWriteDraft">
-          <CardHeader>
-            <CardTitle>{{ t(gitHubWriteTitleKey) }}</CardTitle>
-            <CardDescription>
-              {{ t("ai.toolCall.gitHubWrite.confirmHint") }}
-            </CardDescription>
-          </CardHeader>
-          <CardContent class="grid gap-1 text-sm">
-            <div v-if="gitHubWriteDraft.repo" class="font-medium">
-              {{ gitHubWriteDraft.repo
-              }}<template v-if="gitHubWriteDraft.issueNumber"
-                >#{{ gitHubWriteDraft.issueNumber }}</template
-              >
-            </div>
-            <div v-if="gitHubWriteDraft.title" class="text-foreground">
-              {{ gitHubWriteDraft.title }}
-            </div>
-            <div
-              v-if="gitHubWriteDraft.bodyPreview"
-              class="text-muted-foreground border-l-2 pl-2 text-xs whitespace-pre-wrap"
-            >
-              {{ gitHubWriteDraft.bodyPreview }}
-            </div>
-            <div
-              v-if="gitHubWriteDraft.state"
-              class="text-muted-foreground/80 text-xs"
-            >
-              {{ t("ai.toolCall.gitHubWrite.state") }}:
-              {{ gitHubWriteDraft.state }}
-            </div>
-            <div
-              v-if="gitHubWriteDraft.labels.length > 0"
-              class="text-muted-foreground/80 text-xs"
-            >
-              {{ t("ai.toolCall.gitHubWrite.labels") }}:
-              {{ gitHubWriteDraft.labels.join(", ") }}
-            </div>
-          </CardContent>
-          <CardFooter class="gap-2">
-            <Button
-              :disabled="submittingDecision !== null"
-              @click="submitDecision(true)"
-            >
-              <Spinner v-if="submittingDecision === 'approve'" />
-              {{ t("ai.toolCall.gitHubWrite.approve") }}
-            </Button>
-            <Button
-              variant="default"
-              :disabled="submittingDecision !== null"
-              @click="submitDecision(false)"
-            >
-              <Spinner v-if="submittingDecision === 'cancel'" />
-              {{ t("ai.toolCall.gitHubWrite.cancel") }}
-            </Button>
-          </CardFooter>
-        </Card>
-
-        <!-- Gmail-send confirm: same contract as the drive card. -->
-        <Card v-else-if="isLiveInterrupt && gmailSendDraft">
-          <CardHeader>
-            <CardTitle>
-              {{
-                t(
-                  gmailSendDraft.replyToMessageId
-                    ? "ai.toolCall.gmailSend.replyTitle"
-                    : "ai.toolCall.gmailSend.sendTitle"
-                )
-              }}
-            </CardTitle>
-            <CardDescription>
-              {{ t("ai.toolCall.gmailSend.confirmHint") }}
-            </CardDescription>
-          </CardHeader>
-          <CardContent class="grid gap-1 text-sm">
-            <div v-if="gmailSendDraft.to.length > 0" class="font-medium">
-              {{ t("ai.toolCall.gmailSend.to") }}:
-              {{ gmailSendDraft.to.join(", ") }}
-            </div>
-            <div
-              v-if="gmailSendDraft.cc.length > 0"
-              class="text-muted-foreground"
-            >
-              {{ t("ai.toolCall.gmailSend.cc") }}:
-              {{ gmailSendDraft.cc.join(", ") }}
-            </div>
-            <!-- A reply without an explicit subject derives "Re: <original>"
-             server-side — say so rather than showing an empty line. -->
-            <div class="text-foreground">
-              {{
-                gmailSendDraft.subject ??
-                t("ai.toolCall.gmailSend.derivedSubject")
-              }}
-            </div>
-            <div
-              v-if="gmailSendDraft.bodyPreview"
-              class="text-muted-foreground border-l-2 pl-2 text-xs whitespace-pre-wrap"
-            >
-              {{ gmailSendDraft.bodyPreview }}
-            </div>
-            <div class="text-muted-foreground/80 text-xs">
-              {{
-                t("ai.toolCall.gmailSend.bodyChars", gmailSendDraft.bodyChars)
-              }}
-            </div>
-          </CardContent>
-          <CardFooter class="gap-2">
-            <Button
-              :disabled="submittingDecision !== null"
-              @click="submitDecision(true)"
-            >
-              <Spinner v-if="submittingDecision === 'approve'" />
-              {{ t("ai.toolCall.gmailSend.approve") }}
-            </Button>
+          </div>
+          <ItemFooter class="justify-end">
             <Button
               variant="outline"
+              size="sm"
               :disabled="submittingDecision !== null"
               @click="submitDecision(false)"
             >
               <Spinner v-if="submittingDecision === 'cancel'" />
-              {{ t("ai.toolCall.gmailSend.cancel") }}
+              {{ t(`ai.toolCall.${writeConfirm.ns}.cancel`) }}
             </Button>
-          </CardFooter>
-        </Card>
+            <Button
+              size="sm"
+              :disabled="submittingDecision !== null"
+              @click="submitDecision(true)"
+            >
+              <Spinner v-if="submittingDecision === 'approve'" />
+              {{ t(`ai.toolCall.${writeConfirm.ns}.approve`) }}
+            </Button>
+          </ItemFooter>
+        </Item>
 
         <!-- ============================================================== -->
         <!-- Live interrupt with malformed payload — polite escape hatch. -->
@@ -1650,86 +1577,18 @@ const traceStatus = computed<"pending" | "running" | "error" | undefined>(
           </CardContent>
         </Card>
 
-        <!-- Abandoned calendar-write confirmation: the user moved on without -->
-        <!-- deciding, so nothing was written. Read-only historical card. -->
-        <Card v-else-if="isAbandonedInterrupt && calendarWriteDraft">
+        <!-- Abandoned connection write: the user moved on without deciding, -->
+        <!-- so nothing was written. Read-only historical card. -->
+        <Card v-else-if="isAbandonedInterrupt && writeConfirm">
           <CardHeader>
-            <CardTitle>
-              {{
-                t(
-                  calendarWriteDraft.action === "create"
-                    ? "ai.toolCall.calendarWrite.createTitle"
-                    : "ai.toolCall.calendarWrite.updateTitle"
-                )
-              }}
-            </CardTitle>
-            <CardDescription v-if="calendarWriteDraft.summary">
-              {{ calendarWriteDraft.summary }}
+            <CardTitle>{{ writeConfirm.title }}</CardTitle>
+            <CardDescription v-if="writeConfirm.subject">
+              {{ writeConfirm.subject }}
             </CardDescription>
           </CardHeader>
           <CardContent class="text-muted-foreground flex items-center gap-2">
             <IconCircleHelp />
-            <span>{{ t("ai.toolCall.calendarWrite.unconfirmed") }}</span>
-          </CardContent>
-        </Card>
-
-        <!-- Abandoned Drive-write confirmation: the user moved on without -->
-        <!-- deciding, so nothing was written. Read-only historical card. -->
-        <Card v-else-if="isAbandonedInterrupt && driveWriteDraft">
-          <CardHeader>
-            <CardTitle>
-              {{
-                t(
-                  driveWriteDraft.action === "create"
-                    ? "ai.toolCall.driveWrite.createTitle"
-                    : "ai.toolCall.driveWrite.updateTitle"
-                )
-              }}
-            </CardTitle>
-            <CardDescription v-if="driveWriteDraft.name">
-              {{ driveWriteDraft.name }}
-            </CardDescription>
-          </CardHeader>
-          <CardContent class="text-muted-foreground flex items-center gap-2">
-            <IconCircleHelp />
-            <span>{{ t("ai.toolCall.driveWrite.unconfirmed") }}</span>
-          </CardContent>
-        </Card>
-
-        <Card v-else-if="isAbandonedInterrupt && gitHubWriteDraft">
-          <CardHeader>
-            <CardTitle>{{ t(gitHubWriteTitleKey) }}</CardTitle>
-            <CardDescription v-if="gitHubWriteDraft.repo">
-              {{ gitHubWriteDraft.repo
-              }}<template v-if="gitHubWriteDraft.issueNumber"
-                >#{{ gitHubWriteDraft.issueNumber }}</template
-              >
-            </CardDescription>
-          </CardHeader>
-          <CardContent class="text-muted-foreground flex items-center gap-2">
-            <IconCircleHelp />
-            <span>{{ t("ai.toolCall.gitHubWrite.unconfirmed") }}</span>
-          </CardContent>
-        </Card>
-
-        <Card v-else-if="isAbandonedInterrupt && gmailSendDraft">
-          <CardHeader>
-            <CardTitle>
-              {{
-                t(
-                  gmailSendDraft.replyToMessageId
-                    ? "ai.toolCall.gmailSend.replyTitle"
-                    : "ai.toolCall.gmailSend.sendTitle"
-                )
-              }}
-            </CardTitle>
-            <CardDescription v-if="gmailSendDraft.to.length > 0">
-              {{ gmailSendDraft.to.join(", ") }}
-            </CardDescription>
-          </CardHeader>
-          <CardContent class="text-muted-foreground flex items-center gap-2">
-            <IconCircleHelp />
-            <span>{{ t("ai.toolCall.gmailSend.unconfirmed") }}</span>
+            <span>{{ t(`ai.toolCall.${writeConfirm.ns}.unconfirmed`) }}</span>
           </CardContent>
         </Card>
 
@@ -1751,178 +1610,46 @@ const traceStatus = computed<"pending" | "running" | "error" | undefined>(
         </Card>
 
         <!-- ============================================================== -->
-        <!-- Calendar-write outcome: the REAL write result (or the interim -->
-        <!-- "deciding" state between the optimistic flip and the streamed -->
-        <!-- toolResult). Owns the declined case too — a deliberate Cancel -->
-        <!-- is `ok: false` but not an error. -->
+        <!-- Connection-write outcome: the REAL write result (or the       -->
+        <!-- interim "deciding" state). Owns the declined case too — a     -->
+        <!-- deliberate Cancel is `ok: false` but not an error.            -->
         <!-- ============================================================== -->
-        <Card v-else-if="isCalendarWrite && calendarWriteResult">
-          <CardHeader v-if="calendarWriteDraft?.summary">
-            <CardTitle>{{ calendarWriteDraft.summary }}</CardTitle>
+        <Card v-else-if="writeConfirm?.result">
+          <CardHeader v-if="writeConfirm.subject">
+            <CardTitle>{{ writeConfirm.subject }}</CardTitle>
           </CardHeader>
           <CardContent class="flex items-center gap-2">
-            <template v-if="calendarWriteResult.kind === 'deciding'">
+            <template v-if="writeConfirm.result.kind === 'deciding'">
               <Spinner />
               <span class="text-muted-foreground">
-                {{ t("ai.toolCall.calendarWrite.executing") }}
+                {{ t(`ai.toolCall.${writeConfirm.ns}.executing`) }}
               </span>
             </template>
-            <template v-else-if="calendarWriteResult.kind === 'written'">
+            <template v-else-if="writeConfirm.result.kind === 'written'">
               <IconCheck class="text-muted-foreground" />
               <span class="text-foreground">
-                {{ t("ai.toolCall.calendarWrite.written") }}
+                {{ t(`ai.toolCall.${writeConfirm.ns}.written`) }}
                 <a
-                  v-if="calendarWriteResult.link"
-                  :href="calendarWriteResult.link"
+                  v-if="writeConfirm.result.link"
+                  :href="writeConfirm.result.link"
                   target="_blank"
                   rel="noopener noreferrer"
                   class="text-primary underline-offset-2 hover:underline"
                 >
-                  {{ t("ai.toolCall.calendarWrite.openEvent") }}
+                  {{ writeConfirm.openLabel }}
                 </a>
               </span>
             </template>
-            <template v-else-if="calendarWriteResult.kind === 'declined'">
+            <template v-else-if="writeConfirm.result.kind === 'declined'">
               <IconCircleHelp class="text-muted-foreground" />
               <span class="text-muted-foreground">
-                {{ t("ai.toolCall.calendarWrite.declined") }}
+                {{ t(`ai.toolCall.${writeConfirm.ns}.declined`) }}
               </span>
             </template>
             <template v-else>
               <IconTriangleAlert class="text-destructive" />
               <span class="text-destructive">
-                {{ t("ai.toolCall.calendarWrite.failed") }}
-              </span>
-            </template>
-          </CardContent>
-        </Card>
-
-        <!-- Drive-write outcome: same contract as the calendar outcome card. -->
-        <Card v-else-if="isDriveWrite && driveWriteResult">
-          <CardHeader v-if="driveWriteDraft?.name">
-            <CardTitle>{{ driveWriteDraft.name }}</CardTitle>
-          </CardHeader>
-          <CardContent class="flex items-center gap-2">
-            <template v-if="driveWriteResult.kind === 'deciding'">
-              <Spinner />
-              <span class="text-muted-foreground">
-                {{ t("ai.toolCall.driveWrite.executing") }}
-              </span>
-            </template>
-            <template v-else-if="driveWriteResult.kind === 'written'">
-              <IconCheck class="text-muted-foreground" />
-              <span class="text-foreground">
-                {{ t("ai.toolCall.driveWrite.written") }}
-                <a
-                  v-if="driveWriteResult.link"
-                  :href="driveWriteResult.link"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  class="text-primary underline-offset-2 hover:underline"
-                >
-                  {{ t("ai.toolCall.driveWrite.openFile") }}
-                </a>
-              </span>
-            </template>
-            <template v-else-if="driveWriteResult.kind === 'declined'">
-              <IconCircleHelp class="text-muted-foreground" />
-              <span class="text-muted-foreground">
-                {{ t("ai.toolCall.driveWrite.declined") }}
-              </span>
-            </template>
-            <template v-else>
-              <IconTriangleAlert class="text-destructive" />
-              <span class="text-destructive">
-                {{ t("ai.toolCall.driveWrite.failed") }}
-              </span>
-            </template>
-          </CardContent>
-        </Card>
-
-        <!-- GitHub-write outcome: same contract as the calendar/drive cards. -->
-        <Card v-else-if="isGitHubWrite && gitHubWriteResult">
-          <CardHeader v-if="gitHubWriteDraft?.repo">
-            <CardTitle>
-              {{ gitHubWriteDraft.repo
-              }}<template v-if="gitHubWriteDraft.issueNumber"
-                >#{{ gitHubWriteDraft.issueNumber }}</template
-              >
-            </CardTitle>
-          </CardHeader>
-          <CardContent class="flex items-center gap-2">
-            <template v-if="gitHubWriteResult.kind === 'deciding'">
-              <Spinner />
-              <span class="text-muted-foreground">
-                {{ t("ai.toolCall.gitHubWrite.executing") }}
-              </span>
-            </template>
-            <template v-else-if="gitHubWriteResult.kind === 'written'">
-              <IconCheck class="text-muted-foreground" />
-              <span class="text-foreground">
-                {{ t("ai.toolCall.gitHubWrite.written") }}
-                <a
-                  v-if="gitHubWriteResult.link"
-                  :href="gitHubWriteResult.link"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  class="text-primary underline-offset-2 hover:underline"
-                >
-                  {{ t("ai.toolCall.gitHubWrite.openItem") }}
-                </a>
-              </span>
-            </template>
-            <template v-else-if="gitHubWriteResult.kind === 'declined'">
-              <IconCircleHelp class="text-muted-foreground" />
-              <span class="text-muted-foreground">
-                {{ t("ai.toolCall.gitHubWrite.declined") }}
-              </span>
-            </template>
-            <template v-else>
-              <IconTriangleAlert class="text-destructive" />
-              <span class="text-destructive">
-                {{ t("ai.toolCall.gitHubWrite.failed") }}
-              </span>
-            </template>
-          </CardContent>
-        </Card>
-
-        <!-- Gmail-send outcome: same contract as the calendar/drive cards. -->
-        <Card v-else-if="isGmailWrite && gmailSendResult">
-          <CardHeader v-if="gmailSendDraft && gmailSendDraft.to.length > 0">
-            <CardTitle>{{ gmailSendDraft.to.join(", ") }}</CardTitle>
-          </CardHeader>
-          <CardContent class="flex items-center gap-2">
-            <template v-if="gmailSendResult.kind === 'deciding'">
-              <Spinner />
-              <span class="text-muted-foreground">
-                {{ t("ai.toolCall.gmailSend.executing") }}
-              </span>
-            </template>
-            <template v-else-if="gmailSendResult.kind === 'written'">
-              <IconCheck class="text-muted-foreground" />
-              <span class="text-foreground">
-                {{ t("ai.toolCall.gmailSend.written") }}
-                <a
-                  v-if="gmailSendResult.link"
-                  :href="gmailSendResult.link"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  class="text-primary underline-offset-2 hover:underline"
-                >
-                  {{ t("ai.toolCall.gmailSend.openItem") }}
-                </a>
-              </span>
-            </template>
-            <template v-else-if="gmailSendResult.kind === 'declined'">
-              <IconCircleHelp class="text-muted-foreground" />
-              <span class="text-muted-foreground">
-                {{ t("ai.toolCall.gmailSend.declined") }}
-              </span>
-            </template>
-            <template v-else>
-              <IconTriangleAlert class="text-destructive" />
-              <span class="text-destructive">
-                {{ t("ai.toolCall.gmailSend.failed") }}
+                {{ t(`ai.toolCall.${writeConfirm.ns}.failed`) }}
               </span>
             </template>
           </CardContent>
@@ -1934,12 +1661,41 @@ const traceStatus = computed<"pending" | "running" | "error" | undefined>(
         <!-- arrives — only the inner content swaps. The trigger's -->
         <!-- spinner carries the progress signal at the row level. -->
         <!-- ============================================================== -->
+        <!-- Delegation in flight: what the sub-agent was asked. The row's
+             "Asking {name}..." shimmer carries the progress. -->
+        <Card v-else-if="isRunning && delegationTask">
+          <CardContent>
+            <AppMarkdown surface="chat" :content="delegationTask" />
+          </CardContent>
+        </Card>
         <Card v-else-if="isRunning">
           <CardContent class="flex items-center gap-2">
             <Spinner />
             <span class="text-muted-foreground">
               {{ t("ai.toolCall.waitingForReturn") }}
             </span>
+          </CardContent>
+        </Card>
+
+        <!-- ============================================================== -->
+        <!-- Delegation (Subagent pattern): the task as the header, then the -->
+        <!-- sub-agent's reply, or why it couldn't give one. -->
+        <!-- ============================================================== -->
+        <Card v-else-if="delegationOutput">
+          <CardHeader v-if="delegationTask">
+            <CardDescription class="line-clamp-3">
+              {{ delegationTask }}
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <p v-if="delegationOutput.failed" class="text-destructive">
+              {{ delegationOutput.response }}
+            </p>
+            <AppMarkdown
+              v-else
+              surface="chat"
+              :content="delegationOutput.response"
+            />
           </CardContent>
         </Card>
 
@@ -2265,31 +2021,41 @@ const traceStatus = computed<"pending" | "running" | "error" | undefined>(
               surface="chat"
               :content="browseInternetOutput.answer"
             />
-            <div
-              v-if="browseInternetOutput.sources.length > 0"
-              class="flex flex-col gap-2"
-            >
-              <span class="text-muted-foreground text-xs font-medium uppercase">
-                {{ t("ai.toolCall.browse.sources") }}
-              </span>
-              <ul
-                class="text-foreground marker:text-muted list-inside list-disc space-y-1"
-              >
-                <li
-                  v-for="source in browseInternetOutput.sources"
-                  :key="source.url"
-                >
+            <!-- Sources pattern: a collapsed "Used N sources" trace, so the
+                 answer stays the focus and the links are one click away. -->
+            <Trace v-if="browseInternetOutput.sources.length > 0">
+              <TraceCollapsible>
+                <TraceCollapsibleTrigger>
+                  <TraceLine>
+                    <TraceIcon><IconGlobe /></TraceIcon>
+                    <TraceTitle>
+                      {{
+                        t(
+                          "ai.toolCall.browse.usedSources",
+                          browseInternetOutput.sources.length
+                        )
+                      }}
+                    </TraceTitle>
+                  </TraceLine>
+                </TraceCollapsibleTrigger>
+                <TraceCollapsibleContent class="flex flex-col gap-1.5">
                   <a
+                    v-for="source in browseInternetOutput.sources"
+                    :key="source.url"
                     :href="source.url"
+                    :title="source.url"
                     target="_blank"
                     rel="noopener noreferrer"
-                    class="text-destructive hover:text-destructive break-all hover:underline"
+                    class="hover:text-foreground group/source flex w-fit max-w-full min-w-0 items-center gap-1.5 text-sm transition-colors"
                   >
-                    {{ source.title }}
+                    <span class="truncate">{{ source.title }}</span>
+                    <IconArrowUpRight
+                      class="size-3 shrink-0 transition-transform group-hover/source:translate-x-px group-hover/source:-translate-y-px"
+                    />
                   </a>
-                </li>
-              </ul>
-            </div>
+                </TraceCollapsibleContent>
+              </TraceCollapsible>
+            </Trace>
           </CardContent>
         </Card>
 

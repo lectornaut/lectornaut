@@ -52,7 +52,7 @@ export const useNavigationStore = defineStore("navigation", () => {
   // ==========================================================================
 
   // Navigation lane (Firestore-authoritative, hydrated per user).
-  const activeNavItems = ref<NavItem[]>([])
+  const activeNavItems = shallowRef<NavItem[]>([]) // shallow: items hold icon components, which must not be made reactive
 
   // Single-flight guard: while a nav-items mutation is in flight, inbound
   // snapshots are ignored so the optimistic edit survives.

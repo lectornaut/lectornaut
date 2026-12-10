@@ -99,7 +99,10 @@ const handleClick = () => {
             >
               {{ notification.title }}
             </ItemTitle>
-            <ItemDescription class="text-xs">
+            <ItemDescription
+              class="line-clamp-1 text-xs"
+              :title="notification.description"
+            >
               {{ notification.description }}
             </ItemDescription>
           </ItemContent>

@@ -24,6 +24,7 @@
  * default `<a href="...">` opens in the same tab, replacing the app.
  * SafeLink turns that into a contained UX.
  */
+import { IconArrowUpRight } from "@/data/icons"
 import type { LinkNodeProps } from "markstream-vue"
 
 const props = defineProps<LinkNodeProps>()
@@ -57,6 +58,13 @@ const linkMode = computed<"router" | "external" | "plain" | "text">(() => {
 })
 
 const title = computed(() => props.node.title || props.node.href)
+
+// Inline citation: an external link whose whole text is a small number, the
+// `[n](url "title")` markers web search grounds its answers with. Rendered
+// as a superscript numeral; the tooltip names the source.
+const isCitation = computed(
+  () => linkMode.value === "external" && /^\d{1,2}$/.test(props.node.text ?? "")
+)
 </script>
 
 <template>
@@ -68,6 +76,28 @@ const title = computed(() => props.node.title || props.node.href)
   >
     <slot>{{ node.text }}</slot>
   </RouterLink>
+  <!-- Own provider: links also render on surfaces outside the app layout
+       (the public changelog page), where no TooltipProvider exists. -->
+  <TooltipProvider v-else-if="isCitation">
+    <Tooltip>
+      <TooltipTrigger as-child>
+        <a
+          :href="href"
+          :aria-label="node.title || node.href"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="text-muted-foreground hover:text-foreground ml-[0.3em] align-super text-[0.7em] leading-none font-medium tabular-nums transition-colors"
+        >
+          <!-- An element child opts out of the global external-link ↗. -->
+          <span>{{ node.text }}</span>
+        </a>
+      </TooltipTrigger>
+      <TooltipContent class="flex max-w-64 items-center gap-1">
+        <span class="truncate">{{ node.title || node.href }}</span>
+        <IconArrowUpRight class="size-3 shrink-0" />
+      </TooltipContent>
+    </Tooltip>
+  </TooltipProvider>
   <a
     v-else-if="linkMode === 'external'"
     :href="href"

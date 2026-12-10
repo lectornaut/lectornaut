@@ -6,12 +6,7 @@ import {
   sidebarPreviewTargetId,
   useSidebarPreview,
 } from "@/composables/useSidebarSlots"
-import {
-  IconPanelLeft,
-  IconPanelLeftClose,
-  IconPanelRight,
-  IconPanelRightClose,
-} from "@/data/icons"
+import { IconPanelLeft, IconPanelRight } from "@/data/icons"
 import { emitter } from "@/modules/mitt"
 import { useUiPreferencesStore } from "@/stores/uiPreferencesStore"
 import { storeToRefs } from "pinia"
@@ -27,12 +22,6 @@ const { leftPanelCollapsed, rightPanelCollapsed } =
 const isCollapsed = computed(() =>
   props.side === "left" ? leftPanelCollapsed.value : rightPanelCollapsed.value
 )
-
-const icon = computed(() => {
-  if (props.side === "left")
-    return isCollapsed.value ? IconPanelLeft : IconPanelLeftClose
-  return isCollapsed.value ? IconPanelRight : IconPanelRightClose
-})
 
 const tooltipLabel = computed(() =>
   props.side === "left"
@@ -121,7 +110,11 @@ watch(canPreview, (ok) => {
         size="icon"
         @click="toggle"
       >
-        <slot><Component :is="icon" /></slot>
+        <slot
+          ><Component
+            :is="side === 'left' ? IconPanelLeft : IconPanelRight"
+            :weight="isCollapsed ? 'regular' : 'duotone'"
+        /></slot>
       </Button>
     </HoverCardTrigger>
     <!-- Reach the main content's bottom edge: reka's available height
@@ -154,7 +147,11 @@ watch(canPreview, (ok) => {
         size="icon"
         @click="toggle"
       >
-        <slot><Component :is="icon" /></slot>
+        <slot
+          ><Component
+            :is="side === 'left' ? IconPanelLeft : IconPanelRight"
+            :weight="isCollapsed ? 'regular' : 'duotone'"
+        /></slot>
       </Button>
     </TooltipTrigger>
     <TooltipContent class="flex items-center gap-2 pr-2">

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useCreateActions } from "@/composables/useCreateActions"
-import { IconChevronUp, IconPlus } from "@/data/icons"
+import { IconChevronUp, IconCirclePlus } from "@/data/icons"
 
 const { t } = useI18n()
 const { groups } = useCreateActions()
@@ -15,11 +15,7 @@ const { groups } = useCreateActions()
             :tooltip="t('mainSidebar.createNew')"
             class="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
           >
-            <div
-              class="bg-sidebar-primary text-sidebar-primary-foreground rounded-control flex aspect-square items-center justify-center"
-            >
-              <IconPlus />
-            </div>
+            <IconCirclePlus weight="duotone" />
             {{ t("mainSidebar.createNew") }}
             <SidebarMenuBadge>
               <IconChevronUp />

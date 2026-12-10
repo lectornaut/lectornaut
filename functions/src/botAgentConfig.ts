@@ -222,6 +222,8 @@ export const CHAT_TOOL_NAMES = [
   "summarizeNode",
   "compareNodes",
   "findRelatedNodes",
+  "renderUI",
+  "suggestFollowUps",
 ] as const
 export type ChatToolName = (typeof CHAT_TOOL_NAMES)[number]
 

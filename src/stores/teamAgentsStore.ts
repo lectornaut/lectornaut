@@ -59,6 +59,8 @@ const DEFAULT_TOOL_TOGGLES: ITeamAgent["tools"] = {
   findRelatedNodes: true,
   manageContent: true,
   readContent: true,
+  renderUI: true,
+  suggestFollowUps: true,
   customAgents: true,
   customWorkflows: true,
   customTools: true,

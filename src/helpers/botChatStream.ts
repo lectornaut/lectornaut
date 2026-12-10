@@ -26,6 +26,7 @@
 
 import type { SendBotMessageStreamChunk } from "@/composables/useFunctions"
 import { splitUploadedFileLabels } from "@lectornaut/shared/domain"
+import type { GenUIAction } from "@lectornaut/shared/genui"
 
 export type BotChatRole = "user" | "agent"
 
@@ -98,6 +99,8 @@ export interface BotChatMessage {
    * with the next transcript load), so those can't be edited yet.
    */
   parentSnapshotId?: string
+  /** User-role only: this turn was fired from a generative-UI surface. */
+  uiAction?: GenUIAction
   /**
    * ISO time the message was sent (user) or finished (agent). Live bubbles
    * are stamped locally; the transcript reconcile swaps in the server's.
@@ -145,6 +148,7 @@ export const createMessage = (m: {
   segments?: BotChatSegment[]
   authorUid?: string
   parentSnapshotId?: string
+  uiAction?: GenUIAction
   sentAt: string
 }): BotChatMessage => ({
   id: crypto.randomUUID(),
@@ -154,6 +158,7 @@ export const createMessage = (m: {
   resumable: m.resumable,
   authorUid: m.authorUid,
   parentSnapshotId: m.parentSnapshotId,
+  uiAction: m.uiAction,
   sentAt: m.sentAt,
   segments: m.segments
     ? m.segments.map((s) =>

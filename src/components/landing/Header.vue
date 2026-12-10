@@ -348,7 +348,7 @@ watch(
             </RouterLink>
           </Button>
           <EnterTrigger v-else>
-            <Button variant="destructive" as-child>
+            <Button as-child>
               <RouterLink to="/enter">
                 {{ t("landing.header.getStarted") }}
               </RouterLink>

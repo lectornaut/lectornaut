@@ -138,6 +138,20 @@ const BUILTIN_TOOL_DISPLAY: Record<string, ToolDisplay> = {
       "surface related nodes.",
     avatarSeed: "find-related",
   },
+  renderUI: {
+    name: "Render UI",
+    description:
+      "Show interactive cards (stats, tables, charts, pickers, forms) in " +
+      "the chat and take the user's input from them.",
+    avatarSeed: "render-ui",
+  },
+  suggestFollowUps: {
+    name: "Suggest follow-ups",
+    description:
+      "Offer two or three short next steps under the latest reply, one " +
+      "click to send.",
+    avatarSeed: "suggest-follow-ups",
+  },
 }
 
 /**

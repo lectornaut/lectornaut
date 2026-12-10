@@ -32,6 +32,12 @@ import { cacheControl } from "@genkit-ai/anthropic"
 import { FirestoreSessionStore } from "@genkit-ai/firebase/beta"
 import { agents } from "@genkit-ai/middleware"
 import { getConnectionResourceProvider } from "@lectornaut/shared/connectionResources"
+import {
+  GENUI_ACTION_METADATA_KEY,
+  genUIActionSchema,
+  genUIActionText,
+  type GenUIAction,
+} from "@lectornaut/shared/genui"
 import { FieldPath, FieldValue, Timestamp } from "firebase-admin/firestore"
 import * as logger from "firebase-functions/logger"
 import {
@@ -79,7 +85,9 @@ import {
   BOT_CHAT_MODES,
   browseInternetTool,
   INTERRUPT_TOOL_NAMES,
+  renderUITool,
   rollDiceTool,
+  suggestFollowUpsTool,
   transferToAgentTool,
   type BotActionContext,
   type BotChatMode,
@@ -182,7 +190,11 @@ import {
   isAiModelProviderConfigured,
   resolveModel,
 } from "./genkitClient.js"
-import { aiMiddlewares, type TurnUsage } from "./genkitMiddleware.js"
+import {
+  aiMiddlewares,
+  THINKING_SECONDS_METADATA_KEY,
+  type TurnUsage,
+} from "./genkitMiddleware.js"
 import {
   addGitHubCommentTool,
   createGitHubIssueTool,
@@ -348,6 +360,8 @@ export interface ChatMessage {
    * or when an agent bubble's last model/tool message was committed.
    */
   sentAt?: string
+  /** User-role only: this turn was fired from a generative-UI surface. */
+  uiAction?: GenUIAction
 }
 
 interface ToolRequestLike {
@@ -412,14 +426,22 @@ function stripThinkingBlocks(text: string): string {
  * streaming, or `appendText` into the persisted bubble during
  * reconstruction.
  */
-function createThinkingFolder(emit: (text: string) => void) {
+function createThinkingFolder(
+  emit: (text: string) => void,
+  /** How long the model reasoned, when known (a saved turn, not a live one). */
+  seconds?: number
+) {
+  const openTag =
+    typeof seconds === "number" && seconds > 0
+      ? `<thinking seconds="${Math.round(seconds)}">`
+      : "<thinking>"
   let open = false
   return {
     /** Feed a `reasoning` part; opens the tag on the first non-empty run. */
     reasoning(text: string): void {
       if (!text) return
       if (!open) {
-        emit("<thinking>")
+        emit(openTag)
         open = true
       }
       // Keep streamed model text from closing or nesting the wrapper tag.
@@ -468,6 +490,17 @@ function userBubbleText(content: unknown): string {
         : ""
     )
     .join("")
+}
+
+/** The `uiAction` a user turn was stamped with (JSON in its metadata). */
+function parseStoredUIAction(raw: unknown): GenUIAction | undefined {
+  if (typeof raw !== "string") return undefined
+  try {
+    const parsed = genUIActionSchema.safeParse(JSON.parse(raw))
+    return parsed.success ? parsed.data : undefined
+  } catch {
+    return undefined
+  }
 }
 
 export function extractChatMessages(
@@ -520,12 +553,16 @@ export function extractChatMessages(
         const author = raw.metadata?.[AUTHOR_METADATA_KEY]
         const parent = raw.metadata?.[PARENT_SNAPSHOT_METADATA_KEY]
         const sentAt = raw.metadata?.[SENT_AT_METADATA_KEY]
+        const uiAction = parseStoredUIAction(
+          raw.metadata?.[GENUI_ACTION_METADATA_KEY]
+        )
         messages.push({
           role: "user",
           content: text,
           ...(typeof author === "string" ? { authorUid: author } : {}),
           ...(typeof parent === "string" ? { parentSnapshotId: parent } : {}),
           ...(typeof sentAt === "string" ? { sentAt } : {}),
+          ...(uiAction ? { uiAction } : {}),
         })
       }
       continue
@@ -555,7 +592,11 @@ export function extractChatMessages(
         raw.metadata?.[TURN_ERROR_METADATA_KEY] !== "connection" &&
         thread[index - 1]?.role === "tool"
     }
-    const thinking = createThinkingFolder((text) => appendText(agent, text))
+    const thinkingSeconds = raw.metadata?.[THINKING_SECONDS_METADATA_KEY]
+    const thinking = createThinkingFolder(
+      (text) => appendText(agent, text),
+      typeof thinkingSeconds === "number" ? thinkingSeconds : undefined
+    )
     for (const part of content) {
       // Gemini reasoning parts (thinkingConfig.includeThoughts) arrive
       // before the answer — fold a contiguous run into one <thinking>
@@ -1369,6 +1410,8 @@ const ALL_AGENT_TOOLS_ENABLED: TeamAgentDoc["tools"] = {
   findRelatedNodes: true,
   manageContent: true,
   readContent: true,
+  renderUI: true,
+  suggestFollowUps: true,
 }
 
 /** Hydrate an agent integration into the canonical `TeamAgentDoc`. */
@@ -1490,6 +1533,17 @@ function pickChatTools(
     agentAllows("askQuestion")
   )
     tools.push(askQuestionTool)
+  // Generative UI needs a person to see and act on it, so it's withheld
+  // alongside the interrupt tools in headless runs and sub-agent delegations.
+  if (allowInterrupts && toolEnabled("renderUI") && agentAllows("renderUI"))
+    tools.push(renderUITool)
+  // Chips need a human to click them: interactive turns only, like renderUI.
+  if (
+    allowInterrupts &&
+    toolEnabled("suggestFollowUps") &&
+    agentAllows("suggestFollowUps")
+  )
+    tools.push(suggestFollowUpsTool)
   if (
     toolEnabled("searchWorkspaceNodes") &&
     googleSecretConfigured &&
@@ -2352,6 +2406,13 @@ const SendBotMessageInput = z.object({
    * no connection tools. Ignored in the sender's own chats.
    */
   useMyConnections: z.boolean().optional(),
+  /**
+   * This turn was fired from a generative-UI surface (`renderUI`). Validated
+   * against the shared `genUIActionSchema` in the flow (it's zod 4; Genkit's
+   * `z` is zod 3), and the turn's text is rebuilt from it server-side.
+   * Untrusted user input, exactly like `message`.
+   */
+  uiAction: z.unknown().optional(),
   /**
    * Set only when creating a new session, to bind it to a specific
    * workspace node. Enables `findBotSessionByPinnedNode` to resume the
@@ -3245,6 +3306,8 @@ async function prepareChatTurn(opts: {
   connectionsActsAsUid?: string
   /** See `SendBotMessageInput.useMyConnections`. */
   useMyConnections?: boolean
+  /** See `SendBotMessageInput.uiAction` (already validated). */
+  uiAction?: GenUIAction
   /**
    * Start from this snapshot instead of the chat's head (edit / regenerate,
    * and the handoff seed). Checked to belong to this chat.
@@ -3996,6 +4059,8 @@ async function prepareChatTurn(opts: {
     // registered this turn — see `nodeWriteEnabled` / `nodeReadEnabled`.
     canManageNodes: nodeWriteEnabled,
     canReadNodes: nodeReadEnabled,
+    canRenderUI: chatTools.includes(renderUITool),
+    canSuggestFollowUps: chatTools.includes(suggestFollowUpsTool),
     // Same EFFECTIVE-flag discipline: headless runs withhold `askQuestion`
     // (allowInterrupts=false), so the prompt must stop steering toward it.
     allowInterrupts,
@@ -4093,6 +4158,9 @@ async function prepareChatTurn(opts: {
       [AUTHOR_METADATA_KEY]: actingId,
       [PARENT_SNAPSHOT_METADATA_KEY]: startSnapshotId,
       [SENT_AT_METADATA_KEY]: new Date().toISOString(),
+      ...(opts.uiAction
+        ? { [GENUI_ACTION_METADATA_KEY]: JSON.stringify(opts.uiAction) }
+        : {}),
     },
     // Sub-agents rebuild a persona from these inputs. One-shot fields
     // (uploads, imports, pin) were consumed by this turn; a brand-new
@@ -4195,6 +4263,8 @@ interface RunAgentTurnOptions {
   connectionsActsAsUid?: string
   /** See `SendBotMessageInput.useMyConnections`. */
   useMyConnections?: boolean
+  /** See `SendBotMessageInput.uiAction` (already validated). */
+  uiAction?: GenUIAction
 }
 
 /**
@@ -4302,6 +4372,7 @@ async function runAgentTurn(
       disableTransfer: continuing || opts.disableTransfer,
       connectionsActsAsUid: opts.connectionsActsAsUid,
       useMyConnections: opts.useMyConnections,
+      uiAction: opts.uiAction,
     })
 
     lock ??= await acquireSessionTurnLock(
@@ -4585,7 +4656,14 @@ const sendBotMessageFlow = ai.defineFlow(
       throw new HttpsError("unauthenticated", "Sign-in required.")
     }
 
-    const message = input.message.trim()
+    let uiAction: GenUIAction | undefined
+    if (input.uiAction !== undefined) {
+      const parsed = genUIActionSchema.safeParse(input.uiAction)
+      if (!parsed.success)
+        throw new HttpsError("invalid-argument", "uiAction is invalid.")
+      uiAction = parsed.data
+    }
+    const message = uiAction ? genUIActionText(uiAction) : input.message.trim()
     if (!message && !input.continueFailedTurn) {
       throw new HttpsError("invalid-argument", "message cannot be empty.")
     }
@@ -4609,6 +4687,7 @@ const sendBotMessageFlow = ai.defineFlow(
       pendingDriveImports: input.pendingDriveImports,
       fromSnapshotId: input.fromSnapshotId,
       useMyConnections: input.useMyConnections,
+      uiAction,
       sendChunk,
       abortSignal,
       archivedSessionMessage:

@@ -101,6 +101,8 @@ interface ToolToggles {
   findRelatedNodes: boolean
   manageContent: boolean
   readContent: boolean
+  renderUI: boolean
+  suggestFollowUps: boolean
 }
 
 export interface AgentSpec {
@@ -209,6 +211,8 @@ const toolTogglesPatchSchema = z
     findRelatedNodes: z.boolean(),
     manageContent: z.boolean(),
     readContent: z.boolean(),
+    renderUI: z.boolean(),
+    suggestFollowUps: z.boolean(),
   })
   .partial()
 
@@ -352,6 +356,8 @@ const DEFAULT_TOOL_TOGGLES: ToolToggles = {
   findRelatedNodes: true,
   manageContent: true,
   readContent: true,
+  renderUI: true,
+  suggestFollowUps: true,
 }
 
 function normalizeToolToggles(raw: unknown): ToolToggles {
@@ -369,6 +375,8 @@ function normalizeToolToggles(raw: unknown): ToolToggles {
     findRelatedNodes: pick("findRelatedNodes"),
     manageContent: pick("manageContent"),
     readContent: pick("readContent"),
+    renderUI: pick("renderUI"),
+    suggestFollowUps: pick("suggestFollowUps"),
   }
 }
 

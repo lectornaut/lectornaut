@@ -190,6 +190,10 @@ export function buildAgentSystemPrompt(args: {
    * Defaults to interactive (`true`) when omitted.
    */
   allowInterrupts?: boolean
+  /** `renderUI` is registered this turn → steer input collection to forms. */
+  canRenderUI?: boolean
+  /** `suggestFollowUps` is registered this turn. */
+  canSuggestFollowUps?: boolean
 }): string {
   const { agent, teamBaseSystem, teamModeSuffix, mode, otherAgents } = args
 
@@ -231,6 +235,8 @@ export function buildAgentSystemPrompt(args: {
     // Autonomous run with no human to answer — append AFTER the mode suffix
     // so it overrides any "ask via askQuestion" steer the persona carries.
     args.allowInterrupts === false ? buildHeadlessDirective() : "",
+    args.canRenderUI ? GENUI_DIRECTIVE : "",
+    args.canSuggestFollowUps ? FOLLOW_UPS_DIRECTIVE : "",
   ].filter(Boolean)
 
   return [base, ...directives].join("\n\n")
@@ -449,6 +455,29 @@ export function buildNodeEditingDirective(canReadNodes: boolean): string {
     "save it with `createNode` rather than leaving it only in chat."
   )
 }
+
+/**
+ * Appended when `renderUI` is wired this turn. Without it the mode suffixes'
+ * "ask via `askQuestion`" steer wins and multi-detail requests ("schedule a
+ * meeting with Ribi") come back as a markdown list of numbered questions —
+ * askQuestion only fits ONE choice.
+ */
+/** Appended when `suggestFollowUps` is wired: optional tools go unused otherwise. */
+export const FOLLOW_UPS_DIRECTIVE =
+  "After a substantive answer, finish by calling `suggestFollowUps` with " +
+  "2-3 short next messages the user is likely to send. Don't mention the " +
+  "suggestions in your text."
+
+export const GENUI_DIRECTIVE =
+  "You can show interactive cards with `renderUI`. When you need several " +
+  "details from the user before acting (who, when, how long, which one), " +
+  "render ONE form instead of listing questions in prose: prefill every " +
+  "field with your best guess (a sensible title, the next free-looking " +
+  "slot, a 30-minute default, attendees you already found), and end with a single button named " +
+  'for the action ("Create event", "Send"). The submitted values ' +
+  "arrive as the user's next message; then call the action tool with them " +
+  "right away. Use `askQuestion` only for a single choice. Also prefer a " +
+  "card for results the user will compare or act on."
 
 /**
  * Always-appended guardrail against prompt injection via untrusted

@@ -22,6 +22,17 @@
     @apply border-border outline-ring/50;
   }
 
+  /*
+    Phosphor duotone hardcodes its back layer at opacity="0.2", which vanishes
+    at size-4 on our dark surfaces. A presentation attribute loses to any CSS
+    rule, so this sets the house duotone strength for every weight="duotone".
+    Scoped to Phosphor's exact render shape (256 viewBox + root `fill` +
+    svg > g > path) so ~icons/* logos sharing that viewBox are untouched.
+  */
+  svg[viewBox="0 0 256 256"][fill] > g > path[opacity="0.2"] {
+    opacity: 0.4;
+  }
+
   body {
     @apply size-full;
     @apply bg-linear-to-b;
@@ -214,6 +225,36 @@
   --text-size: var(--size);
   --animate-accordion-down: accordion-down 0.2s ease-out;
   --animate-accordion-up: accordion-up 0.2s ease-out;
+
+  /* Tailwind's default shadows, re-inked from pure black to --shadow-ink */
+  --shadow-xs: 0 1px 2px 0
+    color-mix(in oklab, var(--shadow-ink) 5%, transparent);
+  --shadow-sm:
+    0 1px 3px 0 color-mix(in oklab, var(--shadow-ink) 10%, transparent),
+    0 1px 2px -1px color-mix(in oklab, var(--shadow-ink) 10%, transparent);
+  --shadow-md:
+    0 4px 6px -1px color-mix(in oklab, var(--shadow-ink) 10%, transparent),
+    0 2px 4px -2px color-mix(in oklab, var(--shadow-ink) 10%, transparent);
+  --shadow-lg:
+    0 10px 15px -3px color-mix(in oklab, var(--shadow-ink) 10%, transparent),
+    0 4px 6px -4px color-mix(in oklab, var(--shadow-ink) 10%, transparent);
+  --shadow-xl:
+    0 20px 25px -5px color-mix(in oklab, var(--shadow-ink) 10%, transparent),
+    0 8px 10px -6px color-mix(in oklab, var(--shadow-ink) 10%, transparent);
+}
+
+/*
+  Shadow ink
+  - Shadows pick up the surface's own hue instead of pure black: light mode
+    borrows the (family-tinted) card text color; dark mode stays black, where
+    a tinted shadow would read as a glow.
+*/
+:root {
+  --shadow-ink: var(--card-foreground);
+}
+
+:root[data-theme="dark"] {
+  --shadow-ink: var(--color-black);
 }
 
 /*
@@ -641,9 +682,7 @@
   (or the pinned column's divider). Wider inset keeps head and cell text
   aligned while giving the pill room. Unlayered so it beats the layered `px-3`.
 */
-:is([data-slot="table-head"], [data-slot="table-cell"]):has(
-    [role="checkbox"]
-  )
+:is([data-slot="table-head"], [data-slot="table-cell"]):has([role="checkbox"])
   + :is([data-slot="table-head"], [data-slot="table-cell"]) {
   @apply ps-6;
 }
@@ -676,6 +715,11 @@
   transition-property: --pinned-overlay;
   transition-duration: var(--default-transition-duration);
   transition-timing-function: var(--default-transition-timing-function);
+}
+
+/* The mobile sidebar is a sheet over the page: same opaque rule as pinned cells. */
+[data-slot="sidebar"][data-mobile="true"] {
+  background-color: oklch(from var(--sidebar) l c h / 100%);
 }
 
 :is([data-slot="table-head"], [data-slot="table-cell"])[data-pinned="start"] {

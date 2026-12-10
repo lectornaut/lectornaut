@@ -15,6 +15,7 @@ import {
   WORKFLOW_RUN_STATUSES,
   WORKFLOW_UPDATE_MODES,
 } from "@lectornaut/shared/domain"
+import { genUIActionSchema } from "@lectornaut/shared/genui"
 import { z } from "zod"
 import {
   timestampHydratedSchema,
@@ -325,6 +326,8 @@ export const botSessionMessageSchema = z.object({
    * regenerate resend from it (`fromSnapshotId`).
    */
   parentSnapshotId: z.string().optional(),
+  /** User-role only: this turn was fired from a generative-UI surface. */
+  uiAction: genUIActionSchema.optional(),
   /** ISO time the message was sent (user) or finished (agent). */
   sentAt: z.string(),
 })
@@ -467,6 +470,9 @@ export const botAgentToolTogglesSchema = z.object({
    * intersected with the READ_WORKSPACE membership at dispatch.
    */
   readContent: z.boolean(),
+  /** Generative UI surfaces in the chat (shared/genui.ts). */
+  renderUI: z.boolean(),
+  suggestFollowUps: z.boolean(),
   /**
    * Team-wide gate for the entire custom-agents feature. When false:
    *   - Pickers (sidebar + composer agent row) hide entirely.

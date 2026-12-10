@@ -2,6 +2,8 @@ import {
   ACCENT_FAMILIES,
   ANCHOR_FAMILY,
   BASE_FAMILIES,
+  DESTRUCTIVE_FAMILY,
+  DESTRUCTIVE_SHADE,
   paletteVar,
   type AccentFamily,
   type BaseFamily,
@@ -35,13 +37,11 @@ const SIZE_TOKENS = {
 
 const LIGHT_ACCENT_SHADES = {
   primary: 300,
-  destructive: 400,
   ring: 400,
   charts: [500, 600, 700, 800, 900],
 } as const
 const DARK_ACCENT_SHADES = {
   primary: 700,
-  destructive: 600,
   ring: 600,
   charts: [500, 400, 300, 200, 100],
 } as const
@@ -50,7 +50,7 @@ type ThemeTokens = Record<string, string>
 
 export const BACKGROUND_ALPHA_DEFAULTS = {
   "--bg-alpha": "50%",
-  "--card-alpha": "50%",
+  "--card-alpha": "100%",
   "--popover-alpha": "100%",
   "--secondary-alpha": "100%",
   "--muted-alpha": "100%",
@@ -85,7 +85,7 @@ export const BACKGROUND_ALPHA_DEFAULTS = {
 
 // Per-source-token palette shades for the two base renderers. Both expand
 // through the shared `buildBaseTokens` graph, so only the source values (and,
-// for presets, the white/black background) differ between them.
+// for presets, the white/near-black background) differ between them.
 const PRESET_SOURCE_SHADES = {
   light: {
     foreground: 800,
@@ -97,7 +97,7 @@ const PRESET_SOURCE_SHADES = {
   },
   dark: {
     foreground: 200,
-    card: 950,
+    card: 900,
     "card-foreground": 100,
     secondary: 900,
     muted: 800,
@@ -129,7 +129,11 @@ const ACCENT_BASE_SOURCE_SHADES = {
   },
 } satisfies Record<ThemeMode, Record<BaseSourceToken, number>>
 
-// Preset base: the active base family's shades on white/black surfaces.
+// Preset base: the active base family's shades on a white (light) or
+// near-black (dark) surface. Dark never sits on pure black (a lighter card on a
+// tinted floor gives depth), but the floor is family-950 cut 50/50 with
+// neutral-950: cool families (slate, gray) otherwise read as stock
+// blue-charcoal. Half the chroma keeps the family's cast without the blue.
 export function buildPresetBaseTokens(
   family: BaseFamily,
   mode: ThemeMode
@@ -141,7 +145,7 @@ export function buildPresetBaseTokens(
       token === "background"
         ? mode === LIGHT_MODE
           ? "var(--color-white)"
-          : "var(--color-black)"
+          : `color-mix(in oklab, ${paletteVar(family, 950)} 50%, ${paletteVar(ANCHOR_FAMILY, 950)})`
         : paletteVar(family, shades[token]),
     (target) => `var(--${target})`
   )
@@ -167,12 +171,12 @@ export function buildAccentTokens(
 ): ThemeTokens {
   const shades = mode === LIGHT_MODE ? LIGHT_ACCENT_SHADES : DARK_ACCENT_SHADES
   const primary = paletteColor(family, shades.primary)
-  const destructive = paletteColor(family, shades.destructive)
+  const destructive = paletteColor(DESTRUCTIVE_FAMILY, DESTRUCTIVE_SHADE[mode])
 
   return {
     "--primary": paletteVar(family, shades.primary),
     "--primary-foreground": pickContrastVar(primary),
-    "--destructive": paletteVar(family, shades.destructive),
+    "--destructive": paletteVar(DESTRUCTIVE_FAMILY, DESTRUCTIVE_SHADE[mode]),
     "--destructive-foreground": pickContrastVar(destructive),
     "--ring": paletteVar(family, shades.ring),
     "--sidebar-ring": paletteVar(family, shades.ring),

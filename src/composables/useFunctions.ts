@@ -33,6 +33,7 @@ import type {
   MemoryCategory,
   MemoryVisibility,
 } from "@lectornaut/shared/domain"
+import type { GenUIAction } from "@lectornaut/shared/genui"
 import {
   httpsCallable,
   type HttpsCallable,
@@ -882,6 +883,11 @@ export interface SendBotMessageRequest {
    * own. Without it the server offers such a turn no connection tools.
    */
   useMyConnections?: boolean
+  /**
+   * Fired from a generative-UI surface. The server validates it and rebuilds
+   * the turn's text from it (`genUIActionText`).
+   */
+  uiAction?: GenUIAction
 }
 
 export interface SendBotMessageResponse {
@@ -925,6 +931,8 @@ export interface BotChatHistoryMessage {
   authorUid?: string
   /** User-role only: the snapshot its turn started from. */
   parentSnapshotId?: string
+  /** User-role only: this turn was fired from a generative-UI surface. */
+  uiAction?: GenUIAction
   /** ISO time the message was sent (user) or finished (agent). */
   sentAt: string
 }

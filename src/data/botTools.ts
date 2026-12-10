@@ -49,11 +49,13 @@ import {
   IconGlobe,
   IconHardDrive,
   IconHelpCircle,
+  IconLayoutGrid,
   IconLink,
   IconList,
   IconLogosGithubIcon,
   IconMail,
   IconMessageCircleMore,
+  IconMessagesSquare,
   IconPencil,
   IconRotateCcw,
   IconSearch,
@@ -168,6 +170,21 @@ const CATALOG_BY_NAME: Record<BotToolName, BotToolDescriptor> = {
     // resolves the ref (from attached context or a search). The
     // server tool reuses the stored embedding so this is cheap.
     example: "Find workspace docs related to ",
+  },
+  renderUI: {
+    name: "renderUI",
+    label: "Render UI",
+    description:
+      "Show an interactive card with stats, tables, charts or pickers.",
+    icon: IconLayoutGrid,
+    example: "Show me as an interactive card: ",
+  },
+  suggestFollowUps: {
+    name: "suggestFollowUps",
+    label: "Suggest follow-ups",
+    description: "Next steps under the latest reply, one click to send.",
+    icon: IconMessagesSquare,
+    example: "What should I ask next about ",
   },
 }
 

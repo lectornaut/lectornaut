@@ -1355,7 +1355,7 @@ const scrollToTableOfContentsItem = (id: string) => {
         <Button
           variant="outline"
           size="icon"
-          class="sticky top-2 left-2 z-10"
+          class="bg-popover dark:bg-popover sticky top-2 left-2 z-10"
           :aria-label="t('components.textEditor.statsLabel')"
         >
           <IconInfo />
@@ -1426,7 +1426,10 @@ const scrollToTableOfContentsItem = (id: string) => {
           class="aspect-square px-0"
           @click="editor?.chain().focus().toggleMark(mark.name).run()"
         >
-          <component :is="mark.icon" />
+          <component
+            :is="mark.icon"
+            :weight="editor?.isActive(mark.name) ? 'duotone' : 'regular'"
+          />
         </Toggle>
 
         <Separator orientation="vertical" class="my-2" />
@@ -1663,7 +1666,14 @@ const scrollToTableOfContentsItem = (id: string) => {
           class="aspect-square px-0"
           @click="applyImageAttrs({ align: align.value })"
         >
-          <component :is="align.icon" />
+          <component
+            :is="align.icon"
+            :weight="
+              (editor.getAttributes('image').align ?? 'center') === align.value
+                ? 'duotone'
+                : 'regular'
+            "
+          />
         </Toggle>
         <Select
           :model-value="String(editor.getAttributes('image').width || '100%')"

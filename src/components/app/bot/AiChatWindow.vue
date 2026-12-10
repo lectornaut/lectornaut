@@ -168,12 +168,13 @@ useResizeObserver(draggableEl, (entries) => {
                             height: `${observedSize.height}px`,
                           }
                   "
-                  class="bg-background rounded-surface pointer-events-auto flex min-w-0 flex-col"
+                  class="rounded-surface pointer-events-auto flex min-w-0 flex-col"
                   :class="
                     isDocked
-                      ? 'size-full overflow-clip'
+                      ? 'bg-background size-full overflow-clip'
                       : [
-                          'absolute min-w-64 border shadow-lg backdrop-blur-2xl will-change-transform',
+                          // Floats over live content: solid, like every popover.
+                          'bg-popover absolute min-w-64 border shadow-lg will-change-transform',
                           isPoppedOutMinimized
                             ? 'overflow-clip'
                             : // `resize` needs a scroll container; `overflow: clip` isn't one

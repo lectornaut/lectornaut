@@ -20,6 +20,8 @@ interface TeamAgentToolToggles {
   findRelatedNodes: boolean
   manageContent: boolean
   readContent: boolean
+  renderUI: boolean
+  suggestFollowUps: boolean
 }
 
 interface TeamAgentPromptSuffixes {

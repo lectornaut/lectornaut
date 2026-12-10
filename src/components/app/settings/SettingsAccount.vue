@@ -1557,7 +1557,7 @@ const getDeviceIcon = (deviceType: string) => {
               <ItemActions>
                 <div class="flex items-center gap-2">
                   <template v-if="session.isCurrent">
-                    <Badge variant="destructive">
+                    <Badge variant="secondary">
                       <IconCircleDot class="-ml-1" />
                       {{ t("settings.account.devices.thisDevice") }}
                     </Badge>

@@ -1,10 +1,12 @@
 import { mix } from "@/utils/theme/color"
+import { DESTRUCTIVE_FAMILY, DESTRUCTIVE_SHADE } from "@/utils/theme/families"
 import {
   ACCENT_TOKEN_NAMES,
   BASE_TOKEN_NAMES,
   buildBaseTokens,
   DARK_SURFACE_COLOR,
   LIGHT_SURFACE_COLOR,
+  paletteColor,
   pickContrastVar,
   THEME_COLOR_ALPHA_TOKENS,
   type BaseSourceToken,
@@ -21,14 +23,11 @@ export const CUSTOM_ACCENT_TOKEN_NAMES = ACCENT_TOKEN_NAMES
 // How far to blend the user's color toward the mode surface to derive the accent base
 const ACCENT_BLEND = { light: 0.6, dark: 0.4 } as const
 
-// Single step distance from primary for destructive (toward surface) and ring (away from surface)
+// Single step distance from primary for ring (away from surface)
 const ACCENT_STEP = 0.18
 
 // Chart spread: progressive steps away from surface (chart-1 = primary, no offset)
 const CHART_SPREAD = [0.18, 0.3, 0.45, 0.6] as const
-
-// Bias toward light foreground so mid-tone accents don't get an overly dark foreground
-const LIGHT_FG_BIAS = 2
 
 export function normalizeHexColor(value: unknown, fallback: string): string {
   const normalizedFallback = String(fallback).toLowerCase()
@@ -49,14 +48,15 @@ export function buildCustomAccentTokens(
     mode === "light" ? DARK_SURFACE_COLOR : LIGHT_SURFACE_COLOR
 
   const primary = mix(color, surfaceTarget, ACCENT_BLEND[mode])
-  const destructive = mix(primary, surfaceTarget, ACCENT_STEP)
+  // Errors stay red regardless of the picked color (same shade as presets).
+  const destructive = paletteColor(DESTRUCTIVE_FAMILY, DESTRUCTIVE_SHADE[mode])
   const ring = mix(primary, contrastTarget, ACCENT_STEP)
 
   return applyThemeAlpha({
     "--primary": primary,
-    "--primary-foreground": pickContrastVar(primary, LIGHT_FG_BIAS),
+    "--primary-foreground": pickContrastVar(primary),
     "--destructive": destructive,
-    "--destructive-foreground": pickContrastVar(destructive, LIGHT_FG_BIAS),
+    "--destructive-foreground": pickContrastVar(destructive),
     "--ring": ring,
     "--sidebar-ring": ring,
     "--chart-1": primary,

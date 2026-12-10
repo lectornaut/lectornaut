@@ -141,6 +141,8 @@ const BUILT_IN_TOOL_NAMES = [
   "askQuestion",
   "searchWorkspaceNodes",
   "summarizeNode",
+  "renderUI",
+  "suggestFollowUps",
 ] as const
 const hasBuiltInTools = computed(() =>
   BUILT_IN_TOOL_NAMES.some((name) => isToolInstalled(name))
@@ -334,6 +336,47 @@ const handleRemoveConfirmed = () =>
             :disabled="!canEdit"
             @update:model-value="
               (v) => handleToggleBuiltInTool('summarizeNode', Boolean(v))
+            "
+          />
+        </Field>
+
+        <Field v-if="isToolInstalled('renderUI')" orientation="horizontal">
+          <FieldContent>
+            <FieldLabel for="agent-tool-render-ui">
+              {{ t("settings.agents.tools.renderUI.label") }}
+            </FieldLabel>
+            <FieldDescription>
+              {{ t("settings.agents.tools.renderUI.description") }}
+            </FieldDescription>
+          </FieldContent>
+          <Switch
+            id="agent-tool-render-ui"
+            :model-value="isBuiltInToolEnabled('renderUI')"
+            :disabled="!canEdit"
+            @update:model-value="
+              (v) => handleToggleBuiltInTool('renderUI', Boolean(v))
+            "
+          />
+        </Field>
+
+        <Field
+          v-if="isToolInstalled('suggestFollowUps')"
+          orientation="horizontal"
+        >
+          <FieldContent>
+            <FieldLabel for="agent-tool-suggest-follow-ups">
+              {{ t("settings.agents.tools.suggestFollowUps.label") }}
+            </FieldLabel>
+            <FieldDescription>
+              {{ t("settings.agents.tools.suggestFollowUps.description") }}
+            </FieldDescription>
+          </FieldContent>
+          <Switch
+            id="agent-tool-suggest-follow-ups"
+            :model-value="isBuiltInToolEnabled('suggestFollowUps')"
+            :disabled="!canEdit"
+            @update:model-value="
+              (v) => handleToggleBuiltInTool('suggestFollowUps', Boolean(v))
             "
           />
         </Field>

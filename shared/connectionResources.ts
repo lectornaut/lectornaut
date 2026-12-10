@@ -29,6 +29,8 @@ export interface ConnectionAgent extends ConnectionResource {
       findRelatedNodes: boolean
       manageContent: boolean
       readContent: boolean
+      renderUI: boolean
+      suggestFollowUps: boolean
       customAgents: boolean
       customWorkflows: boolean
       customTools: boolean
@@ -106,6 +108,8 @@ function readOnlyAgent(
         findRelatedNodes: true,
         manageContent: false,
         readContent: true,
+        renderUI: true,
+        suggestFollowUps: true,
         customAgents: true,
         customWorkflows: true,
         customTools: true,

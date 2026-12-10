@@ -20,7 +20,7 @@ import { useUiPreferencesStore } from "@/stores/uiPreferencesStore"
 import { isAgentMembership } from "@/types/membership"
 import { useSortable } from "@vueuse/integrations/useSortable"
 import { storeToRefs } from "pinia"
-import { computed, nextTick, ref, watch, type Ref } from "vue"
+import { computed, nextTick, ref, shallowRef, watch, type Ref } from "vue"
 import { useI18n } from "vue-i18n"
 
 /**
@@ -107,7 +107,7 @@ export function useNavigation(
   // (drag) and visibility (checkbox). Rebuilt each open so it starts from the
   // persisted state.
   const editOpen = ref(false)
-  const rosterItems = ref<NavItem[]>([])
+  const rosterItems = shallowRef<NavItem[]>([])
 
   const isItemActive = (id: string) =>
     activeNavItems.value.some((item) => item.id === id)

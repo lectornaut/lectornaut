@@ -95,7 +95,7 @@ function togglePinned() {
             <TooltipProvider v-if="!props.preview">
               <Tooltip>
                 <TooltipTrigger as-child>
-                  <SidebarTrigger v-motion-fade />
+                  <AppSidebarTrigger v-motion-fade />
                 </TooltipTrigger>
                 <TooltipContent class="flex items-center gap-2 pr-2">
                   {{ t("components.ui.toggleSidebar") }}

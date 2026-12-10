@@ -690,7 +690,9 @@ export const createCalendarEventTool = ai.defineTool(
       "writing, according to the user's Permissions setting (Ask, " +
       "Automatic, or Allow). Do not call it again after permission is " +
       "declined unless they ask you to. No invitation emails are sent to " +
-      "attendees.",
+      "attendees. If the title, date or time is missing, don't ask in prose: " +
+      "collect them in one step (a prefilled `renderUI` form when that " +
+      "tool is available) using sensible defaults.",
     inputSchema: createCalendarEventInputSchema,
     outputSchema: calendarWriteOutputSchema,
   },

@@ -24,6 +24,13 @@ import {
 import { messagePlainText } from "@/helpers/botChatStream"
 import { resolveAttachmentIcon } from "@/helpers/node-attachments"
 import { splitUploadedFileLabels } from "@lectornaut/shared/domain"
+import {
+  describeGenUIAction,
+  GENUI_TOOL_NAME,
+  parseGenUISpec,
+  type GenUISpec,
+  type GenUIValue,
+} from "@lectornaut/shared/genui"
 import { TOAST_DURATION, toast } from "@/helpers/toast"
 import { useAuthStore } from "@/stores/authStore"
 import { useMembershipStore } from "@/stores/membershipStore"
@@ -33,6 +40,16 @@ import { inject } from "vue"
 import { formatTimeAgo, useIntervalFn, useNow } from "@vueuse/core"
 
 const { t } = useI18n()
+
+// Starter prompts for an empty chat. A trailing space marks an open-ended
+// prompt the member finishes ("Search the web for ") before sending.
+const SUGGESTION_KEYS = ["workspace", "recent", "findNotes", "web"] as const
+const suggestions = computed(() =>
+  SUGGESTION_KEYS.map((key) => t(`ai.suggestions.${key}`))
+)
+const useSuggestion = (text: string) => {
+  if (botChat) botChat.composerDraft.value = text
+}
 
 const botChat = inject(BotChatContextKey)
 const messages = computed(() => botChat?.messages.value ?? [])
@@ -431,6 +448,84 @@ interface ToolBlock {
 }
 type RenderedBlock = TextBlock | ToolBlock
 
+// `renderUI` calls render as live surfaces; a rejected spec (`ok: false`, the
+// model retries) falls through to the generic tool card with its errors.
+const isLiveSurface = (
+  tool: Extract<BotChatSegment, { kind: "tool" }>["tool"]
+): boolean =>
+  tool.name === GENUI_TOOL_NAME &&
+  (tool.output as { ok?: boolean } | undefined)?.ok !== false
+
+const formatActionValue = (v: GenUIValue): string => {
+  if (v === null) return t("ai.genui.none")
+  if (typeof v === "boolean") return v ? t("ai.genui.on") : t("ai.genui.off")
+  if (Array.isArray(v)) return v.join(", ")
+  if (typeof v === "object")
+    return t("ai.genui.range", { start: v.start, end: v.end })
+  return String(v)
+}
+// The surface as it stood when the action fired: the last valid render of
+// that surfaceId before the action's message.
+const surfaceBefore = (
+  messageId: string,
+  surfaceId: string
+): GenUISpec | undefined => {
+  let found: GenUISpec | undefined
+  for (const m of displayMessages.value) {
+    if (m.id === messageId) break
+    for (const s of m.segments ?? []) {
+      if (s.kind !== "tool" || s.tool.name !== GENUI_TOOL_NAME) continue
+      const input = (s.tool.input ?? {}) as Record<string, unknown>
+      const parsed = parseGenUISpec({
+        surfaceId: input.surfaceId,
+        title: input.title,
+        spec: input.spec,
+      })
+      if (parsed.ok && parsed.spec.surfaceId === surfaceId) found = parsed.spec
+    }
+  }
+  return found
+}
+
+// What the user did, in the card's own words: one value alone ("Dublin,
+// Ireland"), several as "Label: value" lines, nothing filled → the button.
+const uiActionText = (message: BotChatMessage): string => {
+  const action = message.uiAction!
+  const root = surfaceBefore(message.id, action.surfaceId)?.root
+  const { trigger, fields } = describeGenUIAction(
+    root ?? { type: "stack", children: [] },
+    action
+  )
+  const shown = fields.map(
+    (f) => f.optionLabels?.join(", ") ?? formatActionValue(f.value)
+  )
+  if (shown.length === 1) return shown[0]
+  if (shown.length > 1)
+    return fields.map((f, i) => `${f.label}: ${shown[i]}`).join("\n")
+  return trigger ?? action.actionId
+}
+
+// Follow-up chips: the last `suggestFollowUps` call on the LATEST reply,
+// hidden while a turn runs or when the viewer can't send in this chat.
+const FOLLOW_UPS_TOOL = "suggestFollowUps"
+const followUps = computed(() => {
+  const last = displayMessages.value.at(-1)
+  if (!last || last.role !== "agent" || isSending.value) return null
+  if (!botChat?.canEditActive.value) return null
+  const call = last.segments
+    ?.filter((s) => s.kind === "tool" && s.tool.name === FOLLOW_UPS_TOOL)
+    .at(-1)
+  const raw =
+    call?.kind === "tool"
+      ? (call.tool.input as { suggestions?: unknown } | undefined)?.suggestions
+      : undefined
+  const items = Array.isArray(raw)
+    ? raw.filter((s): s is string => typeof s === "string" && !!s.trim())
+    : []
+  return items.length ? { messageId: last.id, items: items.slice(0, 3) } : null
+})
+const sendFollowUp = (text: string) => void botChat?.sendMessage(text)
+
 const renderedMessages = computed(() =>
   displayMessages.value.map((message, messageIndex) => {
     const isLastMessage = messageIndex === displayMessages.value.length - 1
@@ -459,6 +554,9 @@ const renderedMessages = computed(() =>
         }
       }
       message.segments.forEach((segment, segIndex) => {
+        // Follow-up chips render under the reply, not as a step.
+        if (segment.kind === "tool" && segment.tool.name === FOLLOW_UPS_TOOL)
+          return
         if (segment.kind === "text") {
           const isStreamingTail =
             isSending.value && isLastMessage && segIndex === lastTextIndex
@@ -518,6 +616,21 @@ const renderedMessages = computed(() =>
       </EmptyMedia>
       <EmptyTitle>{{ t("ai.chatEmpty") }}</EmptyTitle>
     </EmptyHeader>
+    <!-- Suggestion pattern. A click prefills the composer (through the same
+         one-shot draft seam branching uses) instead of sending, so the member
+         can finish an open-ended prompt and the composer's send path (agent,
+         attachments, mode) stays the only one. -->
+    <EmptyContent class="flex-row flex-wrap justify-center gap-2">
+      <Button
+        v-for="suggestion in suggestions"
+        :key="suggestion"
+        variant="outline"
+        size="sm"
+        @click="useSuggestion(suggestion)"
+      >
+        {{ suggestion.trim() }}
+      </Button>
+    </EmptyContent>
   </Empty>
   <!-- `MessageScroller` owns all scroll behavior: lands at the end on
        mount, follows the streamed tail only while the reader is pinned
@@ -545,7 +658,19 @@ const renderedMessages = computed(() =>
             :message-id="message.id"
             :scroll-anchor="message.role === 'user'"
           >
-            <ContextMenu>
+            <!-- A turn fired from a generative-UI surface: the user's own
+                 bubble with what they picked, no edit/copy menu (it isn't
+                 typed text to edit). -->
+            <Message v-if="message.uiAction" align="end">
+              <MessageContent>
+                <Bubble variant="tinted">
+                  <BubbleContent class="whitespace-pre-line">
+                    {{ uiActionText(message) }}
+                  </BubbleContent>
+                </Bubble>
+              </MessageContent>
+            </Message>
+            <ContextMenu v-else>
               <ContextMenuTrigger class="group relative block">
                 <Message :align="isOwnMessage(message) ? 'end' : 'start'">
                   <template
@@ -635,6 +760,10 @@ const renderedMessages = computed(() =>
                             :content="block.text"
                             :final="block.final"
                             class="flex flex-col gap-2 select-auto"
+                          />
+                          <GenUISurface
+                            v-else-if="isLiveSurface(block.segment.tool)"
+                            :tool="block.segment.tool"
                           />
                           <BotChatToolCall
                             v-else
@@ -918,6 +1047,22 @@ const renderedMessages = computed(() =>
                         </Tooltip>
                       </TooltipProvider>
                     </MessageFooter>
+                    <div
+                      v-if="followUps?.messageId === message.id"
+                      role="group"
+                      :aria-label="t('ai.followUps')"
+                      class="flex flex-wrap gap-2"
+                    >
+                      <Button
+                        v-for="text in followUps.items"
+                        :key="text"
+                        variant="outline"
+                        size="sm"
+                        @click="sendFollowUp(text)"
+                      >
+                        {{ text }}
+                      </Button>
+                    </div>
                   </MessageContent>
                 </Message>
               </ContextMenuTrigger>

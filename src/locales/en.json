@@ -1,6 +1,14 @@
 {
   "hello": "Hello",
   "ai": {
+    "genui": {
+      "updatedBelow": "Card updated below",
+      "updatedBelowTitled": "{title}: updated below",
+      "on": "on",
+      "off": "off",
+      "none": "none",
+      "range": "{start} to {end}"
+    },
     "placeholder": "Ask, search, or chat...",
     "mode": "Mode",
     "model": "Model",
@@ -107,7 +115,14 @@
       "groupCustom": "Custom"
     },
     "chatEmpty": "Ask anything to get started.",
+    "suggestions": {
+      "workspace": "What's in this workspace?",
+      "recent": "Summarize my most recent document",
+      "findNotes": "Find notes about ",
+      "web": "Search the web for "
+    },
     "thinking": "Thinking...",
+    "thoughtFor": "Thought for {count} second | Thought for {count} seconds",
     "reasoning": "Reasoning",
     "reply": "Reply",
     "replyingTo": "Replying to",
@@ -220,6 +235,7 @@
     "toolCall": {
       "usedAccount": "with {name}'s account",
       "askAgent": "Ask {name}",
+      "askingAgent": "Asking {name}...",
       "defaultAgent": "Default Assistant",
       "needsInput": "Needs your input",
       "running": "Running...",
@@ -327,7 +343,7 @@
         "errorTitle": "Couldn't summarize"
       },
       "browse": {
-        "sources": "Sources"
+        "usedSources": "Used {count} source | Used {count} sources"
       },
       "compare": {
         "agreements": "Agreements",
@@ -342,7 +358,8 @@
         "truncated": "(more available)",
         "empty": "No related nodes found."
       }
-    }
+    },
+    "followUps": "Suggested follow-ups"
   },
   "time": {
     "today": "Today",
@@ -2021,6 +2038,10 @@
           "label": "Browse the internet",
           "description": "Searches the web for recent information."
         },
+        "renderUI": {
+          "label": "Render UI",
+          "description": "Shows interactive cards in the chat (stats, tables, charts, pickers) and takes input from them."
+        },
         "askQuestion": {
           "label": "Ask user (clarify)",
           "description": "Pauses the chat to ask a clarifying question with choices."
@@ -2083,6 +2104,10 @@
         "findRelatedNodes": {
           "label": "Find related nodes",
           "description": "Surface content related to a workspace node."
+        },
+        "suggestFollowUps": {
+          "label": "Suggest follow-ups",
+          "description": "Offers two or three next steps under the latest reply."
         }
       },
       "custom": {

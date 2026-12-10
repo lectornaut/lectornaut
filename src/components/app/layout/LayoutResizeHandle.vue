@@ -34,6 +34,15 @@ const props = withDefaults(
 )
 
 const { t } = useI18n()
+
+// Never disable mid-drag: reka unregisters a disabled handle, so the mouseup
+// that ends the drag is lost and the group stays in drag mode with
+// `pointer-events: none` on every panel (dead UI). Callers flip `disabled`
+// off the collapse the drag itself causes (pinned sidebar), so hold it until
+// the drag ends.
+const dragging = ref(false)
+const isDisabled = computed(() => props.disabled && !dragging.value)
+
 const isVertical = computed(() => props.direction === "vertical")
 const expandIcon = computed(() =>
   isVertical.value
@@ -75,12 +84,13 @@ const collapseLabel = computed(() =>
           :initial="{ opacity: fade ? 0 : 1 }"
           :enter="{ opacity: 1 }"
           v-bind="$attrs"
-          :disabled="disabled"
+          :disabled="isDisabled"
           :data-collapsed="collapsed ? '' : undefined"
           :class="[
             'layout-resize-handle z-20 bg-transparent after:rounded-full focus-visible:ring-0 focus-visible:ring-offset-0 focus-visible:outline-none',
             props.class,
           ]"
+          @dragging="dragging = $event"
         />
       </TooltipTrigger>
       <TooltipContent :side="side" class="p-1!">

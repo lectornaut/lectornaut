@@ -51,11 +51,10 @@ export const DARK_SURFACE_COLOR = paletteColor(
 )
 
 // The single contrast picker. Returns whichever surface var reads better
-// against `color`. `bias` (> 1) nudges toward the light surface — the custom
-// path passes it so mid-tone accents don't get an overly dark foreground; the
-// preset path leaves it at 1, its shades being pre-tuned.
-export function pickContrastVar(color: string, bias = 1): string {
-  return getContrastRatio(color, LIGHT_SURFACE_COLOR) * bias >=
+// against `color`, by plain WCAG ratio. Every button fill (preset or custom,
+// primary or destructive) goes through this one rule: no per-path bias.
+export function pickContrastVar(color: string): string {
+  return getContrastRatio(color, LIGHT_SURFACE_COLOR) >=
     getContrastRatio(color, DARK_SURFACE_COLOR)
     ? LIGHT_SURFACE_VAR
     : DARK_SURFACE_VAR

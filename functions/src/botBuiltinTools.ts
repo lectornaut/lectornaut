@@ -38,10 +38,16 @@
  */
 
 import { googleAI } from "@genkit-ai/google-genai"
+import {
+  GENUI_CATALOG_DOC,
+  GENUI_TOOL_NAME,
+  parseGenUISpec,
+} from "@lectornaut/shared/genui"
 import { z } from "genkit/beta"
 import { resolveTransferOutcome } from "./botTurn.js"
 import { ai, isAiModelProviderConfigured } from "./genkitClient.js"
 import { aiMiddlewares, type TurnUsage } from "./genkitMiddleware.js"
+import { citeGroundedAnswer } from "./webCitations.js"
 // Type-only imports (erased at runtime — no import cycle with botNodeTools).
 import type { CapturedNodeChange } from "./botNodeTools.js"
 import type { ToolPermissionEvaluator } from "./botToolPermissions.js"
@@ -272,7 +278,8 @@ const browseInternetOutputSchema = z.object({
    * explanation the model should relay, and `sources` is empty.
    */
   ok: z.boolean(),
-  /** Synthesized answer when `ok`; an explanation of why not otherwise. */
+  /** Synthesized answer when `ok`, with inline `[n](url "title")` citations
+   *  numbered into `sources`; an explanation of why not otherwise. */
   answer: z.string(),
   /** Web pages the answer was grounded on. Empty when `ok` is false. */
   sources: z.array(browseInternetSourceSchema),
@@ -280,47 +287,6 @@ const browseInternetOutputSchema = z.object({
    *  fresh the information is. */
   retrievedAt: z.string(),
 })
-
-/**
- * Shape we read off the raw Gemini response (`GenerateResponse.custom`,
- * which the Google plugin sets to the provider's `GenerateContentResponse`).
- * Typed loosely + read defensively: grounding metadata is best-effort, so
- * a shape mismatch degrades to "no sources", never a throw.
- */
-interface GeminiGroundingShape {
-  candidates?: Array<{
-    groundingMetadata?: {
-      groundingChunks?: Array<{
-        web?: { uri?: string; title?: string }
-      }>
-    }
-  }>
-}
-
-function extractGroundingSources(
-  custom: unknown
-): Array<z.infer<typeof browseInternetSourceSchema>> {
-  const candidates = (custom as GeminiGroundingShape | undefined)?.candidates
-  const chunks = candidates?.[0]?.groundingMetadata?.groundingChunks ?? []
-  const sources: Array<z.infer<typeof browseInternetSourceSchema>> = []
-  const seen = new Set<string>()
-  for (const chunk of chunks) {
-    const url = chunk.web?.uri
-    if (typeof url !== "string" || url.length === 0) continue
-    if (seen.has(url)) continue
-    seen.add(url)
-    // Title can be missing on a chunk; fall back to the URL so the
-    // output schema's required `title` is always a non-empty string
-    // (and never `undefined`, which would crash the session-doc write).
-    const title =
-      typeof chunk.web?.title === "string" && chunk.web.title.length > 0
-        ? chunk.web.title
-        : url
-    sources.push({ title, url })
-    if (sources.length >= MAX_WEB_SOURCES) break
-  }
-  return sources
-}
 
 export const browseInternetTool = ai.defineTool(
   {
@@ -333,7 +299,10 @@ export const browseInternetTool = ai.defineTool(
       "anything past your training cutoff — OR whenever the user " +
       "explicitly asks you to search the web or look something up online. " +
       "Prefer a single focused query. Returns a synthesized answer plus " +
-      "the source URLs it grounded on; cite those sources in your reply " +
+      "the source URLs it grounded on. The answer carries numbered " +
+      'citation links like [1](url "title") after the claims they ' +
+      "support: copy them beside the same claims in your reply, and " +
+      "never invent one; " +
       "and tell the user when the information was retrieved. Read-only — " +
       "it fetches information, it never takes actions.",
     inputSchema: browseInternetInputSchema,
@@ -390,8 +359,12 @@ export const browseInternetTool = ai.defineTool(
         }),
       })
 
-      const answer = response.text.trim()
-      const sources = extractGroundingSources(response.custom)
+      // Untrimmed text: grounding offsets index the raw response part.
+      const { answer, sources } = citeGroundedAnswer(
+        response.text,
+        response.custom,
+        MAX_WEB_SOURCES
+      )
 
       if (!answer) {
         return {
@@ -615,3 +588,81 @@ export const askQuestionTool = defineInterruptTool({
   inputSchema: askQuestionInputSchema,
   outputSchema: askQuestionOutputSchema,
 })
+
+// ===========================================================================
+// renderUI — generative UI surfaces in the chat
+// ===========================================================================
+//
+// A normal (non-interrupt) tool: the turn doesn't pause. The model passes a
+// declarative component tree as a JSON string (`spec`; see shared/genui.ts for
+// why a string), the handler validates it and RETURNS issues on failure — a
+// throw would be turn-fatal, an `{ ok: false, errors }` output lets the model
+// fix the tree and call again. The client renders the validated tree from the
+// persisted tool INPUT, so there's nothing to store here. User interactions
+// come back as ordinary user turns carrying `uiAction` (see sendBotMessage).
+
+export const renderUITool = ai.defineTool(
+  {
+    name: GENUI_TOOL_NAME,
+    description:
+      "Render a small interactive UI surface (a card with stats, tables, " +
+      "charts, pickers or form fields) inline in the chat. Use it when the " +
+      "answer is data the user will scan or act on (comparisons, metrics, " +
+      "schedules), and to COLLECT input before an action: when a request " +
+      "needs several details (date, time, duration, attendees, title), " +
+      "render one prefilled form with a submit button instead of asking " +
+      "numbered questions in prose. Use plain prose for explanations; " +
+      "never wrap a one-sentence answer in a card. Keep it to one compact " +
+      "card with real data only (no placeholders). Inputs can fire an action " +
+      "(`onChange` or a button's `action`); the user's values then arrive as " +
+      "their next message, tagged [UI action]. Answer those by rendering the " +
+      "SAME surfaceId again with updated data — that replaces the surface in " +
+      "place. After rendering, add at most one short line of prose. If the " +
+      "output has ok:false, fix the listed errors and call again.",
+    inputSchema: z.object({
+      surfaceId: z
+        .string()
+        .describe(
+          "Stable id for this surface, e.g. 'trip-budget'. Reuse it to " +
+            "update the surface; use a new id for a different surface."
+        ),
+      title: z.string().optional().describe("Optional short title."),
+      spec: z.string().describe(GENUI_CATALOG_DOC),
+    }),
+    outputSchema: z.object({
+      ok: z.boolean(),
+      errors: z.array(z.string()).optional(),
+    }),
+  },
+  async (input) => {
+    const result = parseGenUISpec(input)
+    return result.ok ? { ok: true } : { ok: false, errors: result.errors }
+  }
+)
+
+// ===========================================================================
+// suggestFollowUps — next-step chips under the latest reply
+// ===========================================================================
+//
+// Rides the SAME turn (a few output tokens) instead of a second generation
+// after every reply. The client reads the chips from the persisted tool
+// INPUT on the last agent message; nothing is stored here.
+
+export const suggestFollowUpsTool = ai.defineTool(
+  {
+    name: "suggestFollowUps",
+    description:
+      "Offer the user 2-3 likely next messages, shown as one-click chips " +
+      "under your reply. Call it once, as the LAST step of a reply, only " +
+      "when there are genuinely useful next steps. Write each in the " +
+      "user's voice as something they'd send you (\"Move it to Thursday\", " +
+      '"Compare with last quarter"), at most 8 words, no emoji, never ' +
+      "repeating something already done. Skip it for small talk, for a " +
+      "question you just asked them, or right after rendering a form.",
+    inputSchema: z.object({
+      suggestions: z.array(z.string().min(1).max(80)).min(1).max(3),
+    }),
+    outputSchema: z.object({ ok: z.boolean() }),
+  },
+  async () => ({ ok: true })
+)

@@ -83,6 +83,8 @@ const ALL_TOOLS_ENABLED: ITeamAgent["tools"] = {
   // `readContent` → readNode.
   manageContent: true,
   readContent: true,
+  renderUI: true,
+  suggestFollowUps: true,
   // Per-agent value is ignored by dispatch (team-level toggle is canonical),
   // but the field is required on the schema. Same convention used by
   // `teamAgentsStore.DEFAULT_TOOL_TOGGLES`.
