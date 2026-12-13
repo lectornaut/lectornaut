@@ -144,30 +144,37 @@ const openShortcutsDemo = () => {
 </script>
 
 <template>
-  <div class="p-4">
-    <div class="mb-4 border p-3">
-      <div class="flex items-center justify-between gap-3">
-        <p class="text-sm font-medium">
+  <div>
+    <div class="mb-8">
+      <div class="mb-2 flex items-baseline justify-between gap-3 text-sm">
+        <p class="font-medium">
           {{ t("pages.welcome.onboarding.appFlow.header") }}
         </p>
-        <Badge variant="secondary">{{
-          t("pages.welcome.onboarding.appFlow.progress", {
-            count: completionCount,
-          })
-        }}</Badge>
+        <span class="text-muted-foreground shrink-0 tabular-nums">
+          {{
+            t("pages.welcome.onboarding.appFlow.progress", {
+              count: completionCount,
+            })
+          }}
+        </span>
       </div>
-      <p v-if="lastDemoAction" class="text-muted-foreground mt-2 text-xs">
+      <Progress :model-value="(completionCount / 3) * 100" class="h-1.5" />
+      <p class="text-muted-foreground mt-2 min-h-5 text-sm" aria-live="polite">
         {{ lastDemoAction }}
       </p>
     </div>
 
     <FieldGroup>
       <FieldSet>
-        <Field orientation="horizontal">
+        <Field orientation="responsive">
           <FieldContent>
-            <FieldLabel>{{
-              t("pages.welcome.onboarding.appFlow.commandLabel")
-            }}</FieldLabel>
+            <FieldLabel>
+              {{ t("pages.welcome.onboarding.appFlow.commandLabel") }}
+              <IconCheck
+                v-if="completed.command"
+                class="text-foreground size-4"
+              />
+            </FieldLabel>
             <FieldDescription>
               <i18n-t
                 keypath="pages.welcome.onboarding.appFlow.commandDescription"
@@ -232,11 +239,15 @@ const openShortcutsDemo = () => {
           </div>
         </Field>
 
-        <Field orientation="horizontal">
+        <Field orientation="responsive">
           <FieldContent>
-            <FieldLabel>{{
-              t("pages.welcome.onboarding.appFlow.workspaceLabel")
-            }}</FieldLabel>
+            <FieldLabel>
+              {{ t("pages.welcome.onboarding.appFlow.workspaceLabel") }}
+              <IconCheck
+                v-if="completed.workspace"
+                class="text-foreground size-4"
+              />
+            </FieldLabel>
             <FieldDescription>
               <i18n-t
                 keypath="pages.welcome.onboarding.appFlow.workspaceDescription"
@@ -296,11 +307,15 @@ const openShortcutsDemo = () => {
           </div>
         </Field>
 
-        <Field orientation="horizontal">
+        <Field orientation="responsive">
           <FieldContent>
-            <FieldLabel>{{
-              t("pages.welcome.onboarding.appFlow.shortcutsLabel")
-            }}</FieldLabel>
+            <FieldLabel>
+              {{ t("pages.welcome.onboarding.appFlow.shortcutsLabel") }}
+              <IconCheck
+                v-if="completed.shortcuts"
+                class="text-foreground size-4"
+              />
+            </FieldLabel>
             <FieldDescription>
               <i18n-t
                 keypath="pages.welcome.onboarding.appFlow.shortcutsDescription"
@@ -337,8 +352,10 @@ const openShortcutsDemo = () => {
                     }}
                   </DialogDescription>
                 </DialogHeader>
-                <div class="space-y-2">
-                  <div class="flex items-center justify-between border p-2">
+                <ItemGroup class="gap-2">
+                  <div
+                    class="flex items-center justify-between rounded-xl border px-3 py-2"
+                  >
                     <span class="text-sm">{{
                       t("pages.welcome.onboarding.appFlow.shortcutCommands")
                     }}</span>
@@ -347,7 +364,9 @@ const openShortcutsDemo = () => {
                       <Kbd>K</Kbd>
                     </KbdGroup>
                   </div>
-                  <div class="flex items-center justify-between border p-2">
+                  <div
+                    class="flex items-center justify-between rounded-xl border px-3 py-2"
+                  >
                     <span class="text-sm">{{
                       t(
                         "pages.welcome.onboarding.appFlow.shortcutWorkspacePrevious"
@@ -359,7 +378,9 @@ const openShortcutsDemo = () => {
                       <Kbd>↑</Kbd>
                     </KbdGroup>
                   </div>
-                  <div class="flex items-center justify-between border p-2">
+                  <div
+                    class="flex items-center justify-between rounded-xl border px-3 py-2"
+                  >
                     <span class="text-sm">{{
                       t(
                         "pages.welcome.onboarding.appFlow.shortcutWorkspaceNext"
@@ -371,7 +392,7 @@ const openShortcutsDemo = () => {
                       <Kbd>↓</Kbd>
                     </KbdGroup>
                   </div>
-                </div>
+                </ItemGroup>
               </DialogContent>
             </Dialog>
           </div>

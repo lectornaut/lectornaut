@@ -30,16 +30,16 @@ import {
   type TeamUsageDoc,
 } from "@/composables/useTeamUsage"
 import { IconGauge } from "@/data/icons"
-import { firestore } from "@/modules/firebase"
 import { emitter } from "@/modules/mitt"
 import { useAuthStore } from "@/stores/authStore"
+import { getTeamUsageCollection } from "@/utils/firebase/firebase-helpers"
 import { useCollectionQuery } from "@/utils/firebase/firebase-query"
 import {
   MONTHLY_COST_CAP_MIN_CENTS,
   MONTHLY_TOKEN_CAP_MIN,
 } from "@lectornaut/shared/domain"
 import { VisAxis, VisStackedBar, VisXYContainer } from "@unovis/vue"
-import { collection, documentId, query, where } from "firebase/firestore"
+import { documentId, query, where } from "firebase/firestore"
 import { storeToRefs } from "pinia"
 
 const { t, n, locale } = useI18n()
@@ -84,6 +84,29 @@ const formatUsd = (value: number): string =>
     maximumFractionDigits: 2,
   }).format(value)
 
+// Token and cost meters render from one shape so the two cards stay identical
+// in structure whether or not a limit applies.
+const meters = computed(() => [
+  {
+    id: "tokens",
+    title: t("settings.usage.thisMonth.progress.label"),
+    hint: t("settings.usage.thisMonth.progress.hint"),
+    limited: !isUnlimited.value,
+    percent: percentUsed.value,
+    used: n(used.value),
+    limit: n(effectiveLimit.value),
+  },
+  {
+    id: "cost",
+    title: t("settings.usage.costUsage.label"),
+    hint: t("settings.usage.costUsage.description"),
+    limited: isCostLimited.value,
+    percent: costPercentUsed.value,
+    used: formatUsd(estimatedCostUsd.value),
+    limit: formatUsd(costAllowanceUsd.value),
+  },
+])
+
 // "Upgrade plan" sits next to every limit we show; enterprise is the top plan.
 const canUpgrade = computed(
   () => canManageBilling.value && planKey.value !== "enterprise"
@@ -115,13 +138,10 @@ const oldestMonthKey = toUsageMonthKey(historyMonths[0]!)
 const historySource = computed(() => {
   const id = currentTeamId.value
   if (!id) return null
-  const path = `teams/${id}/usage`
+  const usage = getTeamUsageCollection(id)
   return {
-    query: query(
-      collection(firestore, path),
-      where(documentId(), ">=", oldestMonthKey)
-    ),
-    path,
+    query: query(usage, where(documentId(), ">=", oldestMonthKey)),
+    path: usage.path,
     params: { since: oldestMonthKey },
   }
 })
@@ -175,13 +195,19 @@ const monthLongLabels = new Map(
 // ── Team cap (staged free-text) ──────────────────────────────────────────────
 const toInput = (cap: number | null): string =>
   cap === null ? "" : String(cap)
-const capInput = ref(toInput(config.value.monthlyTokenCap))
+// `type="number"` makes Vue's v-model hand back a NUMBER once the user types
+// (an emptied field stays ""), so the drafts hold either; read them through
+// String() before trimming. `.trim()` on a number threw inside isDirty, which
+// is why typing never raised the unsaved bar.
+const capInput = ref<string | number>(toInput(config.value.monthlyTokenCap))
 const toCostInput = (capCents: number | null): string =>
   capCents === null ? "" : String(capCents / 100).replace(/\.00$/, "")
-const costCapInput = ref(toCostInput(config.value.monthlyCostCapCents))
+const costCapInput = ref<string | number>(
+  toCostInput(config.value.monthlyCostCapCents)
+)
 
 const draftCap = computed<number | null>(() => {
-  const trimmed = capInput.value.trim()
+  const trimmed = String(capInput.value).trim()
   if (!trimmed) return null
   const parsed = Number(trimmed)
   return Number.isFinite(parsed) ? Math.floor(parsed) : Number.NaN
@@ -192,7 +218,7 @@ const isCapInvalid = computed(
     (Number.isNaN(draftCap.value) || draftCap.value < MONTHLY_TOKEN_CAP_MIN)
 )
 const draftCostCapCents = computed<number | null>(() => {
-  const trimmed = costCapInput.value.trim()
+  const trimmed = String(costCapInput.value).trim()
   if (!trimmed) return null
   const parsed = Number(trimmed)
   return Number.isFinite(parsed) ? Math.round(parsed * 100) : Number.NaN
@@ -375,69 +401,45 @@ const handleDiscard = (): void => {
                     </CardContent>
                   </Card>
                 </div>
-                <Card v-if="!isUnlimited" class="shadow-none">
-                  <CardHeader class="pb-3">
-                    <CardTitle>
-                      {{ t("settings.usage.thisMonth.progress.label") }}
-                    </CardTitle>
-                    <CardDescription class="tabular-nums">
-                      {{
-                        t("settings.usage.thisMonth.progress.description", {
-                          used: n(used),
-                          limit: n(effectiveLimit),
-                        })
-                      }}
-                    </CardDescription>
-                  </CardHeader>
-                  <CardContent class="pt-0">
-                    <Progress :model-value="percentUsed" />
-                  </CardContent>
-                </Card>
-                <Card class="shadow-none">
-                  <CardHeader class="pb-3">
-                    <CardTitle>
-                      {{ t("settings.usage.costUsage.label") }}
-                    </CardTitle>
-                    <CardDescription>
-                      {{ t("settings.usage.costUsage.description") }}
-                    </CardDescription>
-                  </CardHeader>
-                  <CardContent class="pt-0">
-                    <div
-                      v-if="isCostLimited"
-                      class="flex items-center gap-4 text-sm tabular-nums"
+                <!-- Token + cost meters share ONE layout, limit or not:
+                     title, one-line hint, then a fixed-height meter row
+                     pinned to the card's bottom (bar + "used of limit", or
+                     "No limit set" + "used"). Side by side they line up. -->
+                <div class="grid gap-2 @3xl:grid-cols-2">
+                  <Card
+                    v-for="meter in meters"
+                    :key="meter.id"
+                    class="shadow-none"
+                  >
+                    <CardHeader class="pb-3">
+                      <CardTitle>{{ meter.title }}</CardTitle>
+                      <CardDescription>{{ meter.hint }}</CardDescription>
+                    </CardHeader>
+                    <CardContent
+                      class="mt-auto flex min-h-5 items-center gap-4 pt-0 text-sm tabular-nums"
                     >
-                      <Progress :model-value="costPercentUsed" class="grow" />
-                      <span class="text-muted-foreground">
+                      <Progress
+                        v-if="meter.limited"
+                        :model-value="meter.percent"
+                        class="grow"
+                      />
+                      <span v-else class="text-muted-foreground grow">
+                        {{ t("settings.usage.meter.noLimit") }}
+                      </span>
+                      <span class="text-muted-foreground shrink-0">
                         {{
-                          t("settings.usage.costUsage.ofLimit", {
-                            used: formatUsd(estimatedCostUsd),
-                            limit: formatUsd(costAllowanceUsd),
-                          })
+                          meter.limited
+                            ? t("settings.usage.meter.ofLimit", {
+                                used: meter.used,
+                                limit: meter.limit,
+                              })
+                            : t("settings.usage.meter.used", {
+                                used: meter.used,
+                              })
                         }}
                       </span>
-                    </div>
-                    <div
-                      v-else
-                      class="text-muted-foreground text-sm tabular-nums"
-                    >
-                      {{
-                        t("settings.usage.costUsage.noLimit", {
-                          used: formatUsd(estimatedCostUsd),
-                        })
-                      }}
-                    </div>
-                  </CardContent>
-                </Card>
-                <div
-                  v-if="isUnlimited"
-                  class="text-muted-foreground text-sm tabular-nums"
-                >
-                  {{
-                    t("settings.usage.thisMonth.unlimited", {
-                      used: n(used),
-                    })
-                  }}
+                    </CardContent>
+                  </Card>
                 </div>
                 <FieldError v-if="isExhausted">
                   {{ t("settings.usage.thisMonth.exhausted") }}
@@ -543,7 +545,7 @@ const handleDiscard = (): void => {
                   :placeholder="t('settings.usage.teamCap.placeholder')"
                   :disabled="isSaving"
                   :aria-invalid="isCapInvalid"
-                  class="w-28"
+                  class="w-32 shrink-0"
                 />
               </div>
             </Field>
@@ -578,18 +580,22 @@ const handleDiscard = (): void => {
                   }}
                 </FieldDescription>
               </FieldContent>
-              <Input
-                id="usage-cost-cap"
-                v-model="costCapInput"
-                type="number"
-                inputmode="decimal"
-                :min="MONTHLY_COST_CAP_MIN_CENTS / 100"
-                step="0.01"
-                :placeholder="t('settings.usage.costCap.placeholder')"
-                :disabled="isSaving"
-                :aria-invalid="isCostCapInvalid"
-                class="w-40"
-              />
+              <!-- Same w-72 control column + w-32 input as the token cap above,
+                   so the two limit inputs line up. -->
+              <div class="flex w-72 items-center justify-end gap-3">
+                <Input
+                  id="usage-cost-cap"
+                  v-model="costCapInput"
+                  type="number"
+                  inputmode="decimal"
+                  :min="MONTHLY_COST_CAP_MIN_CENTS / 100"
+                  step="0.01"
+                  :placeholder="t('settings.usage.costCap.placeholder')"
+                  :disabled="isSaving"
+                  :aria-invalid="isCostCapInvalid"
+                  class="w-32 shrink-0"
+                />
+              </div>
             </Field>
 
             <FieldSeparator />

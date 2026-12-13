@@ -36,14 +36,13 @@ import {
 import { BOT_TOOL_CATALOG } from "@/data/botTools"
 import { BUILT_IN_AGENTS } from "@/data/builtInAgents"
 import { firestore } from "@/modules/firebase"
-import { queryClient } from "@/modules/queryClient"
 import { useAuthStore } from "@/stores/authStore"
 import type {
   IAgentIntegrationSpec,
   IToolIntegrationSpec,
 } from "@/types/domain"
+import { patchQueryData, useRunWrite } from "@/utils/firebase/firebase-mutation"
 import {
-  holdOptimistic,
   useCollectionQuery,
   type CollectionQuerySource,
 } from "@/utils/firebase/firebase-query"
@@ -53,6 +52,7 @@ import {
   Timestamp,
   type FirestoreDataConverter,
   type QueryDocumentSnapshot,
+  type SnapshotOptions,
 } from "firebase/firestore"
 import { defineStore, storeToRefs } from "pinia"
 import { computed } from "vue"
@@ -131,9 +131,10 @@ function builtInAgentSpec(id: string): IAgentIntegrationSpec | null {
 
 /** Normalize a raw integration doc; returns null for non-agent/tool docs. */
 function snapshotToStored(
-  snap: QueryDocumentSnapshot
+  snap: QueryDocumentSnapshot,
+  options?: SnapshotOptions
 ): StoredIntegration | null {
-  const data = snap.data() ?? {}
+  const data = snap.data(options) ?? {}
   const type =
     data.type === "agent" ? "agent" : data.type === "tool" ? "tool" : null
   if (!type) return null // defensive — this collection holds only agent|tool
@@ -328,7 +329,7 @@ export const useIntegrationsStore = defineStore("integrations", () => {
 
   const converter: FirestoreDataConverter<StoredIntegration | null> = {
     toFirestore: () => ({}),
-    fromFirestore: (snapshot) => snapshotToStored(snapshot),
+    fromFirestore: (snapshot, options) => snapshotToStored(snapshot, options),
   }
 
   const query = useCollectionQuery<StoredIntegration | null>(
@@ -468,36 +469,25 @@ export const useIntegrationsStore = defineStore("integrations", () => {
 
   // ── Optimistic writes (cache patch + hold + rollback; callable-applied) ───
   //
-  // These wrap the unified `integration*` callables with the same hold-the-key
-  // pattern the attachment composables use: apply the change to THIS store's
+  // These wrap the unified `integration*` callables in the shared `runWrite`
+  // seam: apply the change to THIS store's
   // `teams/{teamId}/integrations` cache synchronously, hold the key so the live
   // listener can't echo pre-apply state, run the callable, then reconcile on
   // the held snapshot's release (or roll back on failure). The `integrations`
   // overlay re-derives downstream, so every facade reflects the change at once.
 
-  const runIntegrationWrite = async <T>(
+  const runWrite = useRunWrite("integrations")
+
+  /** The optimistic plan over the stored docs (null rows dropped). */
+  const patchIntegrations = (
     teamId: string,
-    applyOptimistic: (current: StoredIntegration[]) => StoredIntegration[],
-    run: () => Promise<T>
-  ): Promise<T> => {
-    const key = integrationsCacheKey(teamId)
-    const previous = queryClient.getQueryData<(StoredIntegration | null)[]>(key)
-    const release = holdOptimistic(key)
-    queryClient.setQueryData<(StoredIntegration | null)[]>(
-      key,
-      applyOptimistic(
-        (previous ?? []).filter((d): d is StoredIntegration => !!d)
-      )
+    update: (current: StoredIntegration[]) => StoredIntegration[]
+  ) =>
+    patchQueryData<(StoredIntegration | null)[]>(
+      [integrationsCacheKey(teamId)],
+      (current = []) =>
+        update(current.filter((d): d is StoredIntegration => !!d))
     )
-    try {
-      return await run()
-    } catch (error) {
-      queryClient.setQueryData(key, previous)
-      throw error
-    } finally {
-      setTimeout(() => release(), 120)
-    }
-  }
 
   const requireTeamId = (): string => {
     const teamId = currentTeamId.value
@@ -511,15 +501,15 @@ export const useIntegrationsStore = defineStore("integrations", () => {
     enabled: boolean
   ): Promise<IntegrationMutationResponse> => {
     const teamId = requireTeamId()
-    return runIntegrationWrite(
-      teamId,
-      (current) =>
-        applyOptimisticIntegrationPatch(current, teamId, target, { enabled }),
-      () =>
+    return runWrite({
+      ...patchIntegrations(teamId, (current) =>
+        applyOptimisticIntegrationPatch(current, teamId, target, { enabled })
+      ),
+      fn: () =>
         setIntegrationEnabledFn({ teamId, ...target, enabled }).then(
           (r) => r.data
-        )
-    )
+        ),
+    })
   }
 
   /** Install / restore (un-archive). Built-in via key, custom via id. */
@@ -527,14 +517,14 @@ export const useIntegrationsStore = defineStore("integrations", () => {
     target: IntegrationTarget
   ): Promise<IntegrationMutationResponse> => {
     const teamId = requireTeamId()
-    return runIntegrationWrite(
-      teamId,
-      (current) =>
+    return runWrite({
+      ...patchIntegrations(teamId, (current) =>
         applyOptimisticIntegrationPatch(current, teamId, target, {
           archivedAt: null,
-        }),
-      () => installIntegrationFn({ teamId, ...target }).then((r) => r.data)
-    )
+        })
+      ),
+      fn: () => installIntegrationFn({ teamId, ...target }).then((r) => r.data),
+    })
   }
 
   /** Uninstall / archive (soft). Built-in via key, custom via id. */
@@ -542,14 +532,15 @@ export const useIntegrationsStore = defineStore("integrations", () => {
     target: IntegrationTarget
   ): Promise<IntegrationMutationResponse> => {
     const teamId = requireTeamId()
-    return runIntegrationWrite(
-      teamId,
-      (current) =>
+    return runWrite({
+      ...patchIntegrations(teamId, (current) =>
         applyOptimisticIntegrationPatch(current, teamId, target, {
           archivedAt: Timestamp.now(),
-        }),
-      () => uninstallIntegrationFn({ teamId, ...target }).then((r) => r.data)
-    )
+        })
+      ),
+      fn: () =>
+        uninstallIntegrationFn({ teamId, ...target }).then((r) => r.data),
+    })
   }
 
   /** Hard-delete a custom integration (drops the row). */
@@ -557,11 +548,13 @@ export const useIntegrationsStore = defineStore("integrations", () => {
     integrationId: string
   ): Promise<DeleteIntegrationResponse> => {
     const teamId = requireTeamId()
-    return runIntegrationWrite(
-      teamId,
-      (current) => current.filter((d) => d.id !== integrationId),
-      () => deleteIntegrationFn({ teamId, integrationId }).then((r) => r.data)
-    )
+    return runWrite({
+      ...patchIntegrations(teamId, (current) =>
+        current.filter((d) => d.id !== integrationId)
+      ),
+      fn: () =>
+        deleteIntegrationFn({ teamId, integrationId }).then((r) => r.data),
+    })
   }
 
   return {

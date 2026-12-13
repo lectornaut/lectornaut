@@ -119,17 +119,17 @@ const stashedReconcilers = new Map<string, (cached: unknown) => unknown>()
 export const OPTIMISTIC_HOLD_TIMEOUT_MS = 30_000
 
 export interface OptimisticHold {
-  /** Idempotent, ref-counted release — the same fn `holdOptimistic` returns. */
+  /** Idempotent, ref-counted release. */
   release: () => void
   /** True once the hold self-released via `OPTIMISTIC_HOLD_TIMEOUT_MS`. */
   expired: () => boolean
 }
 
 /**
- * `holdOptimistic` plus visibility into the hold's timeout state. The mutation
- * seam (`useFirestoreMutation`) needs `expired` to decide whether a late
- * REJECT may still roll the cache back; plain callers that only ever release
- * can keep using `holdOptimistic`.
+ * Hold a key against live-listener clobber, with visibility into the hold's
+ * timeout state. Only the mutation seam (`useFirestoreMutation`) calls this:
+ * it needs `expired` to decide whether a late REJECT may still roll the cache
+ * back. Every optimistic write goes through `runWrite`.
  */
 export function acquireOptimisticHold(
   queryKey: FirestoreQueryKey
@@ -166,35 +166,6 @@ export function acquireOptimisticHold(
   }, OPTIMISTIC_HOLD_TIMEOUT_MS)
 
   return { release, expired: () => expired }
-}
-
-/**
- * Hold a query's cached value against live-listener overwrites until the
- * returned release fn runs (wire it to `useMutation`'s onError/onSettled). On
- * the final release the stashed reconciler runs, reconciling the cache to server
- * truth — e.g. an optimistic temp row is replaced by the real row the server
- * created. The release fn is idempotent and ref-counted, and the hold
- * self-releases after `OPTIMISTIC_HOLD_TIMEOUT_MS` so a never-settling write
- * cannot freeze reconciliation (a late release is then a no-op).
- *
- * A release that arrives AFTER the hold expired additionally invalidates the
- * key. Direct callers of this wrapper roll back with a pre-mutation snapshot
- * unconditionally on failure; past the expiry that snapshot is stale (live
- * emissions may have landed since the hold lifted), and with the app's
- * `staleTime: Infinity` / no focus-or-reconnect refetch, a stale rollback
- * would otherwise stick until an unrelated server change. The forced refetch
- * restores server truth either way; expiry-aware callers use
- * `acquireOptimisticHold` and handle it themselves.
- */
-export function holdOptimistic(queryKey: FirestoreQueryKey): () => void {
-  const hold = acquireOptimisticHold(queryKey)
-  return () => {
-    const expiredBeforeRelease = hold.expired()
-    hold.release()
-    if (expiredBeforeRelease) {
-      void queryClient.invalidateQueries({ queryKey })
-    }
-  }
 }
 
 /**
@@ -274,15 +245,21 @@ export const streamIntoCache = <T, V = T>(
       (error) => {
         teardownListener(queryHash)
         if (hydrated) {
-          // Post-hydration failure (e.g. permission revoked mid-session). Evict
-          // the query so a future observer re-subscribes cleanly rather than
-          // silently serving stale data behind a dead listener. Also drop any
-          // optimistic hold + stashed reconciler for this key: otherwise a later
-          // `holdOptimistic` release would run the reconciler and resurrect the
-          // query we just evicted, behind this now-dead listener.
+          // Post-hydration failure (a token blip on reconnect, or access
+          // genuinely revoked). Invalidate — never `removeQueries`: removal
+          // detaches the query from its live observers, which keep rendering
+          // stale "success" data forever (QueryObserver isn't told about
+          // removal), and puts it out of reach of the errored-query refetch.
+          // Invalidation re-runs queryFn for active observers, re-opening the
+          // listener through the normal retry policy: a blip heals; a real
+          // denial ends in a visible `error` state that `refetchErrored`
+          // (queryClient.ts) retries on the next fresh token. Inactive entries
+          // stay invalidated and re-subscribe on their next observer. Drop any
+          // optimistic hold + stashed reconciler: they belong to the dead
+          // listener.
           optimisticHolds.delete(queryHash)
           stashedReconcilers.delete(queryHash)
-          queryClient.removeQueries({ queryKey, exact: true })
+          void queryClient.invalidateQueries({ queryKey, exact: true })
           return
         }
         // Pre-hydration failure surfaces as the query's error (the retry

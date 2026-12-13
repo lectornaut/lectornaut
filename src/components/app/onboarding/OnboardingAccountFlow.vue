@@ -1,18 +1,17 @@
 <script lang="ts" setup>
 import { useProfilePhoto } from "@/composables/useProfilePhoto"
-import { IconAtSign, IconCheck, IconPencil } from "@/data/icons"
+import { IconAtSign, IconCheck, IconPencil, IconX } from "@/data/icons"
 import {
   USERNAME_MAX_LENGTH,
   USERNAME_MIN_LENGTH,
   usernamesMatch,
   validateUsername,
 } from "@/helpers/username"
-import { firestore } from "@/modules/firebase"
 import { checkUsernameAvailability, claimUsername } from "@/queries/username"
 import { updateCurrentUserProfileVisibility } from "@/queries/userSettings"
 import { useAuthStore } from "@/stores/authStore"
-import { collection, doc } from "firebase/firestore"
 import { toast } from "@/helpers/toast"
+import { getUserRef } from "@/utils/firebase/firebase-helpers"
 import { useDocumentQuery } from "@/utils/firebase/firebase-query"
 import { useCurrentUser } from "vuefire"
 
@@ -23,7 +22,7 @@ const authStore = useAuthStore()
 
 const userDocRef = computed(() => {
   if (!user.value?.uid) return null
-  return doc(collection(firestore, "users"), user.value.uid)
+  return getUserRef(user.value.uid)
 })
 
 const { data: userData } = useDocumentQuery(userDocRef)
@@ -121,14 +120,16 @@ const handleUsernameInput = () => {
   debouncedCheckUsername()
 }
 
-const saveAccountDetails = async () => {
+// Called by the welcome page before it leaves this step (Next, Back or the
+// step rail). Resolves false when something failed, so the page stays put.
+const saveAccountDetails = async (): Promise<boolean> => {
+  if (!hasPendingChanges.value) return true
+  if (isSaving.value) return false
   isSaving.value = true
   const errors: string[] = []
-  let changesMade = false
 
   try {
     if (localDisplayName.value !== (user.value?.displayName ?? "")) {
-      changesMade = true
       try {
         await authStore.updateUserProfile({
           displayName: localDisplayName.value,
@@ -144,7 +145,6 @@ const saveAccountDetails = async () => {
       if (!validation.valid) {
         errors.push(`Username: ${validation.error}`)
       } else {
-        changesMade = true
         const previousOptimisticUsername = optimisticUsername.value
         optimisticUsername.value = validation.normalized ?? usernameInput
         try {
@@ -163,13 +163,8 @@ const saveAccountDetails = async () => {
       toast.error("Some changes could not be saved", {
         description: errors.join(", "),
       })
-    } else {
-      toast.success("Account details saved", {
-        description: changesMade
-          ? "Your onboarding account details are up to date."
-          : "No changes to save.",
-      })
     }
+    return errors.length === 0
   } finally {
     isSaving.value = false
   }
@@ -209,15 +204,17 @@ const toggleIsPublic = async (value: boolean) => {
   }
 }
 
+defineExpose({ save: saveAccountDetails })
+
 const { displayPhotoURL, isBusy, uploadProfilePhoto, removeProfilePhoto } =
   useProfilePhoto()
 </script>
 
 <template>
-  <div class="p-4">
+  <div>
     <FieldGroup>
       <FieldSet>
-        <Field orientation="horizontal">
+        <Field orientation="responsive">
           <FieldContent>
             <FieldLabel for="profile-picture">
               {{ t("settings.account.profilePicture.label") }}
@@ -236,7 +233,7 @@ const { displayPhotoURL, isBusy, uploadProfilePhoto, removeProfilePhoto } =
           />
         </Field>
 
-        <Field orientation="horizontal">
+        <Field orientation="responsive">
           <FieldContent>
             <FieldLabel for="onboarding-preferred-name">
               {{ t("settings.account.preferredName.label") }}
@@ -273,7 +270,7 @@ const { displayPhotoURL, isBusy, uploadProfilePhoto, removeProfilePhoto } =
       <FieldSeparator />
 
       <FieldSet>
-        <Field orientation="horizontal">
+        <Field orientation="responsive">
           <FieldContent>
             <FieldLabel for="onboarding-username">
               {{ t("settings.account.username.label") }}
@@ -311,7 +308,7 @@ const { displayPhotoURL, isBusy, uploadProfilePhoto, removeProfilePhoto } =
                   </Tooltip>
                   <Tooltip v-else-if="usernameAvailable === false">
                     <TooltipTrigger as-child>
-                      <IconX class="text-red-500" />
+                      <IconX class="text-destructive" />
                     </TooltipTrigger>
                     <TooltipContent>
                       {{ usernameError }}
@@ -331,7 +328,7 @@ const { displayPhotoURL, isBusy, uploadProfilePhoto, removeProfilePhoto } =
           </div>
         </Field>
 
-        <Field orientation="horizontal">
+        <Field orientation="responsive">
           <FieldContent>
             <FieldLabel for="onboarding-is-public">
               {{ t("settings.account.publicProfile.label") }}
@@ -368,15 +365,5 @@ const { displayPhotoURL, isBusy, uploadProfilePhoto, removeProfilePhoto } =
         </Field>
       </FieldSet>
     </FieldGroup>
-
-    <div class="mt-4 flex justify-end">
-      <Button
-        :disabled="isSaving || !hasPendingChanges"
-        @click="saveAccountDetails"
-      >
-        <Spinner v-if="isSaving" />
-        {{ t("common.save") }}
-      </Button>
-    </div>
   </div>
 </template>

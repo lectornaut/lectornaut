@@ -5,6 +5,7 @@ import {
   authenticateOAuth,
   handleSsoRedirectResult,
 } from "@/modules/auth"
+import { resolveRedirect } from "@/modules/router"
 import { useCurrentUser } from "vuefire"
 
 definePage({
@@ -28,11 +29,7 @@ watch(
   user,
   (current) => {
     if (!current) return
-    const redirect =
-      typeof route.query?.redirect === "string"
-        ? route.query.redirect
-        : "/start"
-    router.replace(redirect)
+    router.replace(resolveRedirect(route.query.redirect))
   },
   { immediate: true }
 )

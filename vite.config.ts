@@ -1,3 +1,4 @@
+/// <reference types="vitest/config" />
 import VueI18nPlugin from "@intlify/unplugin-vue-i18n/vite"
 import tailwindcss from "@tailwindcss/vite"
 import { unheadVueComposablesImports } from "@unhead/vue"
@@ -235,20 +236,26 @@ export default defineConfig({
     }),
     Unhead(),
     Sitemap(),
-    checker({
-      typescript: true,
-      vueTsc: true,
-      eslint: {
-        lintCommand: "eslint './src/**/*.{js,ts,cjs,mjs,vue}'",
-        watchPath: "./src",
-      },
-      stylelint: {
-        lintCommand: "stylelint './src/**/*.css'",
-        watchPath: "./src",
-      },
-      // overlay: false,
-      enableBuild: false,
-    }),
+    // Dev-server-only: under vitest the checker's ESLint worker crashes
+    // loading eslint.config.mjs and floods the run with stack traces.
+    !process.env.VITEST &&
+      checker({
+        // vue-tsc already type-checks .ts AND .vue; `typescript: true` ran a
+        // second full TS program alongside it, and together they pushed
+        // dev-server startup past Node's ~4 GB heap (OOM under `tauri dev`).
+        // typescript: true,
+        vueTsc: true,
+        eslint: {
+          lintCommand: "eslint './src/**/*.{js,ts,cjs,mjs,vue}'",
+          watchPath: "./src",
+        },
+        stylelint: {
+          lintCommand: "stylelint './src/**/*.css'",
+          watchPath: "./src",
+        },
+        // overlay: false,
+        enableBuild: false,
+      }),
     TurboConsole({
       highlight: {
         themeDetect: true,
@@ -258,6 +265,12 @@ export default defineConfig({
       inspector: false,
     }),
   ],
+  test: {
+    // Client unit tests only. `functions/` has its own `node --test` suite
+    // (`pnpm --dir functions test`); vitest picking up its *.test.mjs is what
+    // failed every run with "No test suite found".
+    include: ["src/**/*.test.ts", "shared/**/*.test.ts"],
+  },
   resolve: {
     alias: {
       "@": fileURLToPath(new URL("./src", import.meta.url)),

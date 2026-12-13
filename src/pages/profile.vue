@@ -7,9 +7,8 @@ import {
   IconSettings,
   IconUsers,
 } from "@/data/icons"
-import { firestore } from "@/modules/firebase"
 import { emitter } from "@/modules/mitt"
-import { doc } from "firebase/firestore"
+import { getUserRef } from "@/utils/firebase/firebase-helpers"
 import { useDocumentQuery } from "@/utils/firebase/firebase-query"
 import { useCurrentUser } from "vuefire"
 
@@ -26,7 +25,7 @@ const { t } = useI18n()
 
 const user = useCurrentUser()
 const userDocRef = computed(() =>
-  user.value ? doc(firestore, "users", user.value.uid) : null
+  user.value ? getUserRef(user.value.uid) : null
 )
 const { data: userData } = useDocumentQuery(userDocRef)
 const isPublic = computed(() => userData.value?.isPublic ?? false)

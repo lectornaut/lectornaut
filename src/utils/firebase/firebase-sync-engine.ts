@@ -1,3 +1,4 @@
+import { isMainTauriWindow, isTauri } from "@/composables/usePlatform"
 import { generateId } from "@/helpers/utilities"
 import { auth, firestore, functions } from "@/modules/firebase"
 import { lookupSchema } from "@/schemas/_registry"
@@ -66,6 +67,8 @@ const OUTBOX_MAX_PENDING_PER_USER = 2_000
 // per-operation retry policy, which lives in `firebase-sync-queue.ts`
 // (`OUTBOX_RETRY_BASE_DELAY_MS` / `OUTBOX_MAX_ATTEMPTS`).
 const ACK_LISTENER_RETRY_DELAY_MS = 1_000
+// Consecutive ack-listener failures tolerated silently before logging.
+const ACK_LISTENER_LOG_AFTER_ATTEMPTS = 3
 // Cap on TOTAL in-flight sends (per-op tracking, not a per-pass batch).
 // Distinct-path heads are independent (per-path FIFO is enforced at selection
 // time), and dispatch is per-op: a new distinct-path enqueue goes out
@@ -1192,7 +1195,23 @@ const ensureAckListener = (userId: string) => {
       ) {
         return
       }
-      console.error("[syncEngine] Failed to listen for operation acks:", error)
+      // Same-user permission-denied is almost always a stale/unwarmed auth or
+      // App Check token on stream (re)connect (wake, reload, HMR) — the rules
+      // here are pure `isSelf`. Force a fresh token on the first failure of a
+      // burst so the re-attach below carries it, and only log once the
+      // backoff has failed a few times (a real, persistent problem).
+      if (
+        ackRetryAttempts === 0 &&
+        hasFirebaseErrorCode(error, FirestoreErrorCodes.PERMISSION_DENIED)
+      ) {
+        void auth.currentUser?.getIdToken(true).catch(() => undefined)
+      }
+      if (ackRetryAttempts >= ACK_LISTENER_LOG_AFTER_ATTEMPTS) {
+        console.error(
+          "[syncEngine] Failed to listen for operation acks:",
+          error
+        )
+      }
       // `onSnapshot` tears the listener down on error, so without an explicit
       // re-attach acks would never arrive again — the send loop keeps running
       // but nothing settles, so every op rides the retry ladder into a
@@ -1799,6 +1818,16 @@ const ensureLeadership = (userId: string): void => {
   // Switching the user we lead for: drop the previous user's lock first.
   releaseLeadership()
   leaderUserId = userId
+
+  // Tauri pop-outs (`ask-*`) never lead. They share the main window's
+  // localStorage outbox, so a pop-out leader sends for every window — and a
+  // hidden pop-out is suspended by WKWebView, stalling ALL sends. It used to
+  // win the lock whenever the main window reloaded (reload/HMR/crash frees
+  // it), leaving main queued as a follower. Pop-outs stay followers: they
+  // enqueue into the shared outbox and receive acks via their listener; the
+  // main window sends. ponytail: no leader while only pop-outs are alive —
+  // ops wait for the main window, which owns the app's lifetime anyway.
+  if (isTauri.value && !isMainTauriWindow.value) return
 
   const locks =
     hasWindow() && typeof navigator !== "undefined"

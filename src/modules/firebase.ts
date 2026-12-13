@@ -1,3 +1,4 @@
+import { isMainTauriWindow, isTauri } from "@/composables/usePlatform"
 import { getAnalytics } from "firebase/analytics"
 import { initializeApp } from "firebase/app"
 import {
@@ -8,6 +9,7 @@ import {
 } from "firebase/auth"
 import {
   initializeFirestore,
+  memoryLocalCache,
   persistentLocalCache,
   persistentMultipleTabManager,
 } from "firebase/firestore"
@@ -52,13 +54,14 @@ console.error = (...data: unknown[]): void => {
  *    where stale data is OK. DO NOT use for authorization, dedup, or
  *    precondition checks — use plain `getDoc`/`getDocs` instead.
  *
- * L2 `firebase-hydration.ts` (`useLocalHydration`)
- *    Synchronous localStorage hydration for store setup. Fills the cold-start
- *    gap before the async IndexedDB cache resolves. Call from Pinia store setup.
+ * L2 `firebase-hydration.ts` (`readHydrationCache` / `writeHydrationCache`)
+ *    Per-team localStorage seed for membership preferences only, so a team
+ *    switch after the read cache gc'd paints instantly. Everything else
+ *    cold-starts from the persisted TanStack cache (`queryPersister.ts`).
  *
  * L3 `firebase-mutation.ts` (`useRunWrite` / `runWrite`)
  *    The one optimistic-write seam: cache-based optimistic apply + rollback held
- *    against the live listener (`holdOptimistic` in `firebase-query.ts`) over
+ *    against the live listener (`acquireOptimisticHold` in `firebase-query.ts`) over
  *    TanStack Query. `firebase-optimistic.ts` retains the shared cloud-sync
  *    telemetry (drives `SyncIndicator.vue`), pending-id sets, the collection
  *    merge helper, and `createDebouncedCloudSync`.
@@ -81,10 +84,21 @@ export const firebaseConfig = {
 
 export const firebaseApp = initializeApp(firebaseConfig)
 export const analytics = getAnalytics(firebaseApp)
+// Tauri pop-out windows (`ask-*`) get a memory cache — their own connection
+// with their own auth token. Every webview shares one IndexedDB origin, and
+// under the multi-tab manager only the lease-holding "primary" client talks
+// to the backend, with ITS token. A hidden/suspended pop-out holding that lease
+// can't refresh its token, so on reconnect every window's listeners — acks,
+// memberships, tabs — got permission-denied and sync stalled until a full
+// relaunch. The main window stays the only persistent client, so it is always
+// primary. ponytail: pop-outs lose offline cache; they're short-lived.
+const isTauriPopout = isTauri.value && !isMainTauriWindow.value
 export const firestore = initializeFirestore(firebaseApp, {
-  localCache: persistentLocalCache({
-    tabManager: persistentMultipleTabManager(),
-  }),
+  localCache: isTauriPopout
+    ? memoryLocalCache()
+    : persistentLocalCache({
+        tabManager: persistentMultipleTabManager(),
+      }),
 })
 export const auth = getAuth(firebaseApp)
 export const functions = getFunctions(firebaseApp)

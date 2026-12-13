@@ -41,8 +41,9 @@ import {
   defaultFileDropOverlayShortcutKeys,
 } from "@/helpers/defaults"
 import { TOAST_DURATION, toast } from "@/helpers/toast"
-import { firestore } from "@/modules/firebase"
+import type { IUserPreferences } from "@/types/domain"
 import { getErrorMessage } from "@/utils/firebase/firebase-errors"
+import { getUserPreferencesRef } from "@/utils/firebase/firebase-helpers"
 import { useDocumentQuery } from "@/utils/firebase/firebase-query"
 import { mutateSetDocument } from "@/utils/firebase/firebase-sync-engine"
 import { invoke } from "@tauri-apps/api/core"
@@ -54,19 +55,15 @@ import {
   unregister as unregisterGlobalShortcut,
 } from "@tauri-apps/plugin-global-shortcut"
 import { useStorage } from "@vueuse/core"
-import { doc } from "firebase/firestore"
 import { defineStore } from "pinia"
 import { useCurrentUser } from "vuefire"
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === "object" && value !== null
 
 export const useAppPreferencesStore = defineStore("appPreferences", () => {
   const user = useCurrentUser()
 
   const preferencesDocRef = computed(() => {
     if (!user.value?.uid) return null
-    return doc(firestore, "users", user.value.uid, "settings", "preferences")
+    return getUserPreferencesRef(user.value.uid)
   })
 
   const { data: preferencesDocData, isLoading: preferencesPending } =
@@ -113,44 +110,30 @@ export const useAppPreferencesStore = defineStore("appPreferences", () => {
   // in flight: the snapshot still carries the pre-write value until the op
   // settles (and unrelated writers like `currentTeamId` share this doc), so
   // copying it would visibly revert the optimistic toggle mid-flight.
-  const applyDocField = <T extends boolean | string>(
-    docData: Record<string, unknown>,
-    key: string,
-    type: "boolean" | "string",
-    target: { value: T }
+  const applyDocField = <K extends keyof IUserPreferences>(
+    docData: IUserPreferences,
+    key: K,
+    target: { value: NonNullable<IUserPreferences[K]> }
   ) => {
     if (isUpdatingPreferences.value === key) return
     const value = docData[key]
-    if (typeof value === type) {
-      target.value = value as T
-    }
+    if (value !== undefined && value !== null) target.value = value
   }
 
   watch(
     preferencesDocData,
     (docData) => {
-      if (!isRecord(docData)) return
-      applyDocField(docData, "badgeCount", "boolean", badgeCount)
-      applyDocField(
-        docData,
-        "fileDropOverlayDragDrop",
-        "boolean",
-        fileDropOverlayDragDrop
-      )
-      applyDocField(
-        docData,
-        "fileDropOverlayShortcut",
-        "boolean",
-        fileDropOverlayShortcut
-      )
+      if (!docData) return
+      applyDocField(docData, "badgeCount", badgeCount)
+      applyDocField(docData, "fileDropOverlayDragDrop", fileDropOverlayDragDrop)
+      applyDocField(docData, "fileDropOverlayShortcut", fileDropOverlayShortcut)
       applyDocField(
         docData,
         "fileDropOverlayShortcutKeys",
-        "string",
         fileDropOverlayShortcutKeys
       )
-      applyDocField(docData, "readAloudEnabled", "boolean", readAloudEnabled)
-      applyDocField(docData, "dictationEnabled", "boolean", dictationEnabled)
+      applyDocField(docData, "readAloudEnabled", readAloudEnabled)
+      applyDocField(docData, "dictationEnabled", dictationEnabled)
     },
     { immediate: true }
   )

@@ -283,6 +283,21 @@ export const useTabsStore = defineStore("tabs", () => {
     }
   }
 
+  // Hydration gate (hoisted: also re-run by the team/workspace reset watcher).
+  function syncHydrationGate() {
+    const tabsRef = tabsDocRef.value
+    const snapshot = tabsDocData.value
+    const hydrated = shouldMarkHydrated({
+      hasRef: Boolean(tabsRef),
+      hasData: snapshot !== undefined && snapshot !== null,
+      confirmedAbsent: snapshot === null,
+      isError: tabsReadFailed.value,
+      isPending: tabsPending.value,
+    })
+    isHydrated.value = hydrated
+    if (hydrated && tabsRef) confirmedReadPath.value = tabsRef.path
+  }
+
   function persistTabs(): Promise<boolean> {
     // Structural guard at the one whole-doc write seam: this payload replaces
     // the saved `tabs`/`recentlyClosed` arrays wholesale (merge:true only
@@ -376,42 +391,65 @@ export const useTabsStore = defineStore("tabs", () => {
       // outgoing workspace is abandoned (same semantics as a rollback).
       cancelPersistRetry()
       persistedBaseline = currentPersistShape()
+      // Re-latch from the live read state. On a cache-warm switch the gate
+      // watcher can flush BEFORE this one (it hangs off `tabsDocRef`, a
+      // computed subscribed earlier) — it latches the new path, the wipe above
+      // nulls it, and no gate input changes again, so every persist would be
+      // refused for the rest of the session ("Failed to persist tab").
+      syncHydrationGate()
     }
   )
 
   // Tabs doc → local tab state.
+  //
+  // A snapshot that lands while an optimistic tab op is pending is skipped (the
+  // op owns local state), so remember that one was skipped and apply the
+  // LATEST doc once pending drains. Without this a remote change from another
+  // device arriving in that window was never applied, the baseline went
+  // stale, and the next lane persist wrote the whole strip over it.
+  let skippedSnapshotWhilePending = false
   watch(
-    tabsDocData,
-    (snapshot) => {
-      // An in-flight optimistic tab op owns the local state right now.
-      if (pendingTabIds.value.size > 0) return
-      // No valid ref yet (user/team/workspace not resolved) — nothing to apply.
-      if (!tabsDocRef.value) return
-      // `undefined` is the loading window; only `null` means confirmed-absent.
-      if (snapshot === undefined) return
-
-      if (!snapshot) {
-        // Confirmed empty: a workspace with no saved tabs. Reset everything.
-        tabs.value = []
-        activeTabId.value = ""
-        recentlyClosed.value = []
-        tabIndicators.value = {}
-        persistedBaseline = currentPersistShape()
-        return
-      }
-
-      const tabsDoc = asTabsDoc(snapshot)
-      tabs.value = normalizeTabs(tabsDoc?.tabs ?? [])
-      activeTabId.value = tabsDoc?.active ?? ""
-      recentlyClosed.value = normalizeTabHistory(tabsDoc?.recentlyClosed ?? [])
-      pruneTabIndicators(tabs.value)
-      // The applied snapshot IS the server state — refresh the lane baseline
-      // so the persistence watchers this application triggers classify `none`
-      // instead of echoing the identical doc back out.
-      persistedBaseline = currentPersistShape()
-    },
-    { immediate: true }
+    () => pendingTabIds.value.size,
+    (size) => {
+      if (size > 0 || !skippedSnapshotWhilePending) return
+      skippedSnapshotWhilePending = false
+      applyTabsSnapshot(tabsDocData.value)
+    }
   )
+
+  watch(tabsDocData, applyTabsSnapshot, { immediate: true })
+
+  function applyTabsSnapshot(snapshot: typeof tabsDocData.value) {
+    // An in-flight optimistic tab op owns the local state right now.
+    if (pendingTabIds.value.size > 0) {
+      skippedSnapshotWhilePending = true
+      return
+    }
+    // No valid ref yet (user/team/workspace not resolved) — nothing to apply.
+    if (!tabsDocRef.value) return
+    // `undefined` is the loading window; only `null` means confirmed-absent.
+    if (snapshot === undefined) return
+
+    if (!snapshot) {
+      // Confirmed empty: a workspace with no saved tabs. Reset everything.
+      tabs.value = []
+      activeTabId.value = ""
+      recentlyClosed.value = []
+      tabIndicators.value = {}
+      persistedBaseline = currentPersistShape()
+      return
+    }
+
+    const tabsDoc = asTabsDoc(snapshot)
+    tabs.value = normalizeTabs(tabsDoc?.tabs ?? [])
+    activeTabId.value = tabsDoc?.active ?? ""
+    recentlyClosed.value = normalizeTabHistory(tabsDoc?.recentlyClosed ?? [])
+    pruneTabIndicators(tabs.value)
+    // The applied snapshot IS the server state — refresh the lane baseline
+    // so the persistence watchers this application triggers classify `none`
+    // instead of echoing the identical doc back out.
+    persistedBaseline = currentPersistShape()
+  }
 
   // Hydration gate: hydrated only after a SUCCESSFUL read for the current tabs
   // ref — the doc's data landed, or the listener confirmed it absent. A
@@ -422,17 +460,7 @@ export const useTabsStore = defineStore("tabs", () => {
   // windows.
   watch(
     [tabsDocRef, tabsDocData, tabsPending, tabsReadFailed],
-    ([tabsRef, snapshot, tp, readFailed]) => {
-      const hydrated = shouldMarkHydrated({
-        hasRef: Boolean(tabsRef),
-        hasData: snapshot !== undefined && snapshot !== null,
-        confirmedAbsent: snapshot === null,
-        isError: readFailed,
-        isPending: tp,
-      })
-      isHydrated.value = hydrated
-      if (hydrated && tabsRef) confirmedReadPath.value = tabsRef.path
-    },
+    syncHydrationGate,
     { immediate: true }
   )
 

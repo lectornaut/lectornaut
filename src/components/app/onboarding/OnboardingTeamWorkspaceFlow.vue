@@ -70,10 +70,10 @@ const handleCreateWorkspace = async () => {
 </script>
 
 <template>
-  <div class="p-4">
+  <div>
     <FieldGroup>
       <FieldSet>
-        <Field orientation="horizontal">
+        <Field orientation="responsive">
           <FieldContent>
             <FieldLabel for="onboarding-team-name">{{
               t("pages.welcome.onboarding.teamWorkspaceFlow.createTeam")
@@ -122,7 +122,7 @@ const handleCreateWorkspace = async () => {
           </TooltipProvider>
         </Field>
 
-        <Field orientation="horizontal">
+        <Field orientation="responsive">
           <FieldContent>
             <FieldLabel>{{
               t("pages.welcome.onboarding.teamWorkspaceFlow.switchTeam")
@@ -136,48 +136,68 @@ const handleCreateWorkspace = async () => {
             </FieldDescription>
 
             <LoadingState v-if="isTeamLoading" />
-            <div v-else class="mt-3 space-y-2">
-              <div
+            <ItemGroup v-else class="mt-3 gap-2">
+              <Item
                 v-for="membership in memberships"
                 :key="membership.teamId"
-                class="flex items-center justify-between border px-3 py-2"
+                variant="outline"
+                size="sm"
+                class="bg-secondary/50 flex-nowrap"
               >
-                <div class="min-w-0">
-                  <p class="truncate text-sm font-medium">
+                <ItemMedia>
+                  <AppAvatar
+                    :src="membership.team?.photoURL"
+                    :name="membership.team?.name"
+                    class="size-8"
+                  />
+                </ItemMedia>
+                <ItemContent class="min-w-0">
+                  <ItemTitle class="truncate">
                     {{
                       membership.team?.name ||
                       t(
                         "pages.welcome.onboarding.teamWorkspaceFlow.untitledTeam"
                       )
                     }}
-                  </p>
-                  <p class="text-muted-foreground text-xs capitalize">
+                  </ItemTitle>
+                  <ItemDescription class="capitalize">
                     {{ membership.role }}
-                  </p>
-                </div>
-                <Button
-                  v-if="currentTeam?.id !== membership.team?.id"
-                  variant="outline"
-                  :disabled="
-                    !membership.team?.id ||
-                    teamLoading.team.isLoading(membership.team.id)
-                  "
-                  @click="membership.team?.id && switchTeam(membership.team.id)"
-                >
-                  <Spinner
-                    v-if="teamLoading.team.isLoading(membership.team?.id)"
-                  />
-                  <template v-else>
-                    <IconSwitchHorizontal />
+                  </ItemDescription>
+                </ItemContent>
+                <ItemActions>
+                  <Badge
+                    v-if="currentTeam?.id === membership.team?.id"
+                    variant="secondary"
+                  >
+                    <IconCheck />
+                    {{
+                      t("pages.welcome.onboarding.teamWorkspaceFlow.current")
+                    }}
+                  </Badge>
+                  <Button
+                    v-else
+                    variant="outline"
+                    size="sm"
+                    :disabled="
+                      !membership.team?.id ||
+                      teamLoading.team.isLoading(membership.team.id)
+                    "
+                    @click="
+                      membership.team?.id && switchTeam(membership.team.id)
+                    "
+                  >
+                    <Spinner
+                      v-if="teamLoading.team.isLoading(membership.team?.id)"
+                    />
+                    <IconSwitchHorizontal v-else />
                     {{ t("pages.welcome.onboarding.teamWorkspaceFlow.switch") }}
-                  </template>
-                </Button>
-                <Button v-else variant="outline" disabled>
-                  <IconCheck />
-                  {{ t("pages.welcome.onboarding.teamWorkspaceFlow.current") }}
-                </Button>
-              </div>
-              <Empty v-if="memberships.length === 0" class="rounded border p-6">
+                  </Button>
+                </ItemActions>
+              </Item>
+              <Empty
+                v-if="memberships.length === 0"
+                class="bg-secondary/50 rounded-2xl border p-6"
+              >
                 <EmptyHeader>
                   <EmptyMedia variant="icon">
                     <IconUsers />
@@ -189,7 +209,7 @@ const handleCreateWorkspace = async () => {
                   </EmptyTitle>
                 </EmptyHeader>
               </Empty>
-            </div>
+            </ItemGroup>
           </FieldContent>
         </Field>
       </FieldSet>
@@ -197,7 +217,7 @@ const handleCreateWorkspace = async () => {
       <FieldSeparator />
 
       <FieldSet>
-        <Field orientation="horizontal">
+        <Field orientation="responsive">
           <FieldContent>
             <FieldLabel for="onboarding-workspace-name">
               {{
@@ -259,7 +279,7 @@ const handleCreateWorkspace = async () => {
           </TooltipProvider>
         </Field>
 
-        <Field orientation="horizontal">
+        <Field orientation="responsive">
           <FieldContent>
             <FieldLabel>{{
               t("pages.welcome.onboarding.teamWorkspaceFlow.switchWorkspace")
@@ -273,43 +293,55 @@ const handleCreateWorkspace = async () => {
             </FieldDescription>
 
             <LoadingState v-if="isWorkspaceLoading" />
-            <div v-else class="mt-3 space-y-2">
-              <div
+            <ItemGroup v-else class="mt-3 gap-2">
+              <Item
                 v-for="workspace in workspaces"
                 :key="workspace.id"
-                class="flex items-center justify-between border px-3 py-2"
+                variant="outline"
+                size="sm"
+                class="bg-secondary/50 flex-nowrap"
               >
-                <div class="min-w-0">
-                  <p class="truncate text-sm font-medium">
-                    {{ workspace.name }}
-                  </p>
-                  <p class="text-muted-foreground truncate text-xs">
+                <ItemMedia>
+                  <AppAvatar :name="workspace.name" class="size-8" />
+                </ItemMedia>
+                <ItemContent class="min-w-0">
+                  <ItemTitle class="truncate">{{ workspace.name }}</ItemTitle>
+                  <ItemDescription class="truncate">
                     {{
                       workspace.description ||
                       t(
                         "pages.welcome.onboarding.teamWorkspaceFlow.noDescription"
                       )
                     }}
-                  </p>
-                </div>
-                <Button
-                  v-if="currentWorkspace?.id !== workspace.id"
-                  variant="outline"
-                  :disabled="workspaceLoading.isLoading(workspace.id)"
-                  @click="switchWorkspace(workspace.id)"
-                >
-                  <Spinner v-if="workspaceLoading.isLoading(workspace.id)" />
-                  <template v-else>
-                    <IconSwitchHorizontal />
+                  </ItemDescription>
+                </ItemContent>
+                <ItemActions>
+                  <Badge
+                    v-if="currentWorkspace?.id === workspace.id"
+                    variant="secondary"
+                  >
+                    <IconCheck />
+                    {{
+                      t("pages.welcome.onboarding.teamWorkspaceFlow.current")
+                    }}
+                  </Badge>
+                  <Button
+                    v-else
+                    variant="outline"
+                    size="sm"
+                    :disabled="workspaceLoading.isLoading(workspace.id)"
+                    @click="switchWorkspace(workspace.id)"
+                  >
+                    <Spinner v-if="workspaceLoading.isLoading(workspace.id)" />
+                    <IconSwitchHorizontal v-else />
                     {{ t("pages.welcome.onboarding.teamWorkspaceFlow.switch") }}
-                  </template>
-                </Button>
-                <Button v-else variant="outline" disabled>
-                  <IconCheck />
-                  {{ t("pages.welcome.onboarding.teamWorkspaceFlow.current") }}
-                </Button>
-              </div>
-              <Empty v-if="workspaces.length === 0" class="rounded border p-6">
+                  </Button>
+                </ItemActions>
+              </Item>
+              <Empty
+                v-if="workspaces.length === 0"
+                class="bg-secondary/50 rounded-2xl border p-6"
+              >
                 <EmptyHeader>
                   <EmptyMedia variant="icon">
                     <IconBriefcase />
@@ -323,7 +355,7 @@ const handleCreateWorkspace = async () => {
                   </EmptyTitle>
                 </EmptyHeader>
               </Empty>
-            </div>
+            </ItemGroup>
           </FieldContent>
         </Field>
       </FieldSet>

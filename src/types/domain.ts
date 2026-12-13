@@ -29,6 +29,7 @@ import type {
   teamBillingSchema,
   teamCustomToolSchema,
   teamSchema,
+  teamUsageSchema,
   toolIntegrationDraftSchema,
   toolIntegrationPatchSchema,
   toolIntegrationSpecSchema,
@@ -61,6 +62,7 @@ export type BillingInterval = z.infer<typeof billingIntervalSchema>
 export type ITeamBilling = z.infer<typeof teamBillingSchema>
 
 export type ITeam = z.infer<typeof teamSchema>
+export type ITeamUsage = z.infer<typeof teamUsageSchema>
 export type IWorkspace = z.infer<typeof workspaceSchema>
 export type IGroup = z.infer<typeof groupSchema>
 

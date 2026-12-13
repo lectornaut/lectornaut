@@ -6,8 +6,8 @@
  * On boot we restore the cache so the UI paints last-session data immediately,
  * then the realtime listeners reconnect and reconcile.
  *
- * This replaces the cold-start role of `firebase-hydration.ts`'s
- * `useLocalHydration`, including its Firestore `Timestamp` revival: Timestamps
+ * This is THE cold-start path (the retired `useLocalHydration` L2 seed is gone;
+ * only the per-team membership-prefs seed remains), including Firestore `Timestamp` revival: Timestamps
  * don't survive a JSON round-trip (they'd come back as plain
  * `{ seconds, nanoseconds }` objects, breaking `.toDate()` and sort
  * comparators), so we tag instances on the way out and revive them on the way
@@ -16,6 +16,7 @@
  * by the deep clone and crash sort comparators on the restored entry.
  */
 
+import { isMainTauriWindow, isTauri } from "@/composables/usePlatform"
 import { queryClient } from "@/modules/queryClient"
 import { FIRESTORE_QUERY_ROOT } from "@/utils/firebase/firebase-query-keys"
 import { createAsyncStoragePersister } from "@tanstack/query-async-storage-persister"
@@ -212,6 +213,11 @@ export async function restoreQueryCache(): Promise<void> {
 
 /** Begin persisting read-cache changes back to localStorage. Call once at boot. */
 export function startQueryCachePersistence(): () => void {
+  // Tauri pop-outs (`ask-*`) restore the cache for an instant paint but never
+  // save it: every window shares one localStorage key, and a pop-out's small
+  // working set flushed on hide would replace the main window's, turning its
+  // next cold start into cache misses. The main window owns the snapshot.
+  if (isTauri.value && !isMainTauriWindow.value) return () => {}
   // `maxAge` is a restore-time concern (see restoreQueryCache); the save path
   // only needs the buster + dehydrate filter.
   const unsubscribe = persistQueryClientSubscribe({

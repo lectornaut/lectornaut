@@ -19,10 +19,7 @@ import { toast } from "@/helpers/toast"
 import { queryClient } from "@/modules/queryClient"
 import { clearPersistedQueryCache } from "@/modules/queryPersister"
 import { syncCurrentUserAccountProfile } from "@/queries/userSettings"
-import {
-  membershipPreferencesHydrationSchema,
-  userPreferencesHydrationSchema,
-} from "@/schemas/domain"
+import { membershipPreferencesHydrationSchema } from "@/schemas/domain"
 import { useMembershipStore } from "@/stores/membershipStore"
 import { useTeamStore } from "@/stores/teamStore"
 import type {
@@ -41,7 +38,6 @@ import {
 import {
   clearHydrationCache,
   readHydrationCache,
-  useLocalHydration,
   writeHydrationCache,
 } from "@/utils/firebase/firebase-hydration"
 import { useRunWrite } from "@/utils/firebase/firebase-mutation"
@@ -362,14 +358,11 @@ export const useAuthStore = defineStore("auth", () => {
     )
   }
 
-  // User preferences cold-start hydration is handled here (the doc lives behind
-  // the still-Pinia-overlaid preference, not the persisted query cache).
-  useLocalHydration(
-    "userPreferences",
-    overlayUserPreferences,
-    () => userPreferences.value,
-    { schema: userPreferencesHydrationSchema }
-  )
+  // User preferences need no localStorage seed: the doc is a always-active
+  // `useDocumentQuery`, so the persisted read cache (restored before mount,
+  // queryPersister.ts) already paints it on cold start. Membership prefs keep
+  // their per-team seed above — a team switch after the 5-min gcTime has no
+  // persisted entry to restore.
 
   const hasResolvedCurrentWorkspaceSelection = computed(() => {
     const teamId = currentTeamId.value
@@ -717,7 +710,8 @@ export const useAuthStore = defineStore("auth", () => {
         const uid = currentUser.value.uid
         if (membership.role === "owner") {
           const members = await membershipStore.getMembersForTeam(
-            membership.teamId
+            membership.teamId,
+            { fromServer: true }
           )
           const owners = members
             .filter(isUserMembership)

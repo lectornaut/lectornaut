@@ -139,6 +139,26 @@ export const teamWriteSchema = teamSchema.extend({
   updatedAt: timestampInputSchema,
 })
 
+// ─── Team usage ──────────────────────────────────────────────────────────────
+
+/**
+ * `teams/{teamId}/usage/{YYYY-MM}` — server-metered monthly AI usage
+ * (functions/src/usageMetering.ts, merge-set with `FieldValue.increment`).
+ * Read-only on the client. Counters are optional: a month with no metered
+ * turn has no doc, and readers treat a missing counter as 0.
+ */
+export const teamUsageSchema = z.object({
+  id: z.string(),
+  /** "YYYY-MM" — written by the server alongside the counters. */
+  month: z.string().optional(),
+  totalTokens: z.number().optional(),
+  inputTokens: z.number().optional(),
+  outputTokens: z.number().optional(),
+  turnCount: z.number().optional(),
+  estimatedCostUsd: z.number().optional(),
+  updatedAt: timestampSchema.optional(),
+})
+
 // ─── Workspace ───────────────────────────────────────────────────────────────
 
 export const workspaceSchema = z.object({
@@ -214,7 +234,7 @@ export const usernameClaimSchema = z.object({
   createdAt: timestampSchema.optional(),
 })
 
-// ─── Hydration variants (for useLocalHydration) ──────────────────────────────
+// ─── Hydration variants (for readHydrationCache) ──────────────────────────────
 
 /**
  * Hydration variants accept BOTH real Timestamp instances AND their
@@ -231,10 +251,6 @@ export const usernameClaimSchema = z.object({
  * callers can treat a hydration schema and its base schema as producing
  * the same output shape.
  */
-
-export const userPreferencesHydrationSchema = userPreferencesSchema.extend({
-  updatedAt: timestampHydratedSchema.optional(),
-})
 
 export const membershipPreferencesHydrationSchema =
   membershipPreferencesSchema.extend({

@@ -4,8 +4,8 @@ import { timestampSchema } from "./_primitives"
 /**
  * Team security + SSO schemas — mirror `src/types/sso.ts`.
  *
- * `ITeamSecurityConfig` is read via `useSsoConfig` composable and written
- * through the sync engine (`mutateSetDocument`). Per-protocol sub-configs (`saml`, `oidc`)
+ * `ITeamSecurityConfig` is read via the `useSsoConfig` composable and written
+ * only by Cloud Functions. Per-protocol sub-configs (`saml`, `oidc`)
  * are optional on the parent to let teams store either without the other.
  */
 
@@ -47,11 +47,18 @@ export const loginMethodsSchema = z.object({
   sso: z.boolean(),
 })
 
+/**
+ * `teams/{teamId}/settings/security` — written only by functions (sso.ts), and
+ * each callable merges just its own slice (`updateTeamLoginMethods` writes
+ * `loginMethods`, `updateTeamApprovedDomains` writes `approvedDomains`,
+ * `configureSso` writes `sso` + `configuredBy`). So every slice is optional;
+ * readers fall back to `defaultLoginMethods` / `defaultSsoConfig` / `[]`.
+ */
 export const teamSecurityConfigSchema = z.object({
-  loginMethods: loginMethodsSchema,
-  approvedDomains: z.array(z.string()),
-  sso: ssoConfigSchema,
-  configuredBy: z.string(),
+  loginMethods: loginMethodsSchema.optional(),
+  approvedDomains: z.array(z.string()).optional(),
+  sso: ssoConfigSchema.optional(),
+  configuredBy: z.string().optional(),
   updatedAt: timestampSchema,
 })
 

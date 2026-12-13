@@ -6,15 +6,7 @@ import {
   type BillingPlanKey,
 } from "@/composables/useFunctions"
 import { useTeamActions } from "@/composables/useTeamActions"
-import {
-  IconAperture,
-  IconBlocks,
-  IconBox,
-  IconCheck,
-  IconChevronLeft,
-  IconChevronRight,
-  IconCommand,
-} from "@/data/icons"
+import { IconCheck, IconChevronLeft, IconChevronRight } from "@/data/icons"
 import { countBillableSeatsFromMembers } from "@/helpers/billing"
 import {
   closePendingExternalTab,
@@ -153,31 +145,26 @@ const steps = computed(() => [
     step: 1,
     title: t("pages.welcome.steps.account.title"),
     description: t("pages.welcome.steps.account.description"),
-    icon: IconBox,
   },
   {
     step: 2,
     title: t("pages.welcome.steps.appearance.title"),
     description: t("pages.welcome.steps.appearance.description"),
-    icon: IconAperture,
   },
   {
     step: 3,
     title: t("pages.welcome.steps.teamWorkspace.title"),
     description: t("pages.welcome.steps.teamWorkspace.description"),
-    icon: IconBlocks,
   },
   {
     step: 4,
     title: t("pages.welcome.steps.app.title"),
     description: t("pages.welcome.steps.app.description"),
-    icon: IconCommand,
   },
   {
     step: 5,
     title: t("pages.welcome.steps.plans.title"),
     description: t("pages.welcome.steps.plans.description"),
-    icon: IconCheck,
   },
 ])
 
@@ -196,6 +183,13 @@ const activeStep = computed(() =>
   steps.value.find((step) => step.step === currentStep.value)
 )
 const totalSteps = computed(() => steps.value.length)
+
+// Keep ?step= in step with the UI so a refresh (or a checkout round trip)
+// lands back on the same step.
+watch(currentStep, (step) => {
+  if (normalizeStep(route.query.step) === step) return
+  void router.replace({ query: { ...route.query, step: String(step) } })
+})
 
 watch(
   () => route.query.step,
@@ -226,16 +220,30 @@ const completeOnboarding = async () => {
   }
 }
 
-const handlePreviousStep = () => {
-  if (currentStep.value > 1) {
-    currentStep.value = currentStep.value - 1
+// The account step has no Save button: its edits are saved on the way out,
+// and a failed save keeps you on the step (its error toast says why).
+const accountFlow = useTemplateRef("accountFlow")
+const isLeavingStep = ref(false)
+
+const goToStep = async (step: number) => {
+  if (step === currentStep.value || isLeavingStep.value) return
+  if (currentStep.value === 1 && accountFlow.value) {
+    isLeavingStep.value = true
+    try {
+      if (!(await accountFlow.value.save())) return
+    } finally {
+      isLeavingStep.value = false
+    }
   }
+  currentStep.value = step
+}
+
+const handlePreviousStep = () => {
+  if (currentStep.value > 1) void goToStep(currentStep.value - 1)
 }
 
 const handleNextStep = () => {
-  if (currentStep.value < totalSteps.value) {
-    currentStep.value = currentStep.value + 1
-  }
+  if (currentStep.value < totalSteps.value) void goToStep(currentStep.value + 1)
 }
 
 const finalStepActionLabel = computed(() =>
@@ -277,112 +285,123 @@ const handleFinalStepAction = async () => {
 </script>
 
 <template>
-  <div class="flex grow flex-col items-center">
+  <div class="flex grow flex-col">
     <PageHeader />
     <Separator />
     <SidebarProvider
-      class="min-h-auto min-w-auto grow overflow-auto overscroll-none scroll-smooth"
+      class="min-h-auto min-w-auto grow overflow-hidden"
       :default-open="true"
     >
-      <Sidebar collapsible="none">
+      <!-- Step rail (md+); below md the segmented bar in the top bar takes
+           over. Every step is reachable, the current one is aria-current. -->
+      <Sidebar collapsible="none" class="hidden md:flex">
         <SidebarContent>
           <SidebarGroup>
             <SidebarGroupLabel>
-              Step {{ Math.min(currentStep, totalSteps) }} of {{ totalSteps }}
+              {{ t("pages.welcome.stepsLabel") }}
             </SidebarGroupLabel>
             <SidebarGroupContent>
-              <Stepper
-                v-model="currentStep"
-                :linear="false"
-                orientation="vertical"
-                class="flex flex-col"
-              >
-                <StepperItem
-                  v-for="step in steps"
-                  :key="step.step"
-                  v-slot="{ state }"
-                  :step="step.step"
-                  class="relative"
-                >
-                  <SidebarMenuButton as-child :is-active="state === 'active'">
-                    <StepperTrigger class="flex-row items-center">
-                      <StepperIndicator
-                        class="size-4 bg-transparent group-data-[state=active]:bg-transparent"
+              <SidebarMenu>
+                <SidebarMenuItem v-for="step in steps" :key="step.step">
+                  <SidebarMenuButton
+                    :is-active="step.step === currentStep"
+                    :aria-current="
+                      step.step === currentStep ? 'step' : undefined
+                    "
+                    class="h-auto items-start gap-3 py-2.5"
+                    @click="goToStep(step.step)"
+                  >
+                    <span
+                      class="mt-px grid size-6 shrink-0 place-items-center rounded-full border text-xs font-medium tabular-nums transition-colors"
+                      :class="
+                        step.step === currentStep
+                          ? 'border-primary bg-primary text-primary-foreground'
+                          : step.step < currentStep
+                            ? 'bg-foreground/10 text-foreground border-transparent'
+                            : 'text-muted-foreground'
+                      "
+                    >
+                      <IconCheck
+                        v-if="step.step < currentStep"
+                        class="size-3.5!"
+                      />
+                      <template v-else>{{ step.step }}</template>
+                    </span>
+                    <!-- div, not span: the menu button truncates a trailing
+                         span, and the description should wrap. -->
+                    <div class="min-w-0">
+                      <div
+                        class="text-sm font-medium"
+                        :class="
+                          step.step === currentStep
+                            ? 'text-foreground'
+                            : 'text-muted-foreground'
+                        "
                       >
-                        <IconCheck
-                          v-if="state === 'completed'"
-                          class="size-3!"
-                        />
-                        <template v-else-if="state === 'active'">
-                          <span
-                            class="relative flex size-4 items-center justify-center rounded-full"
-                          >
-                            <span
-                              class="bg-primary/25 absolute size-4 rounded-full"
-                            />
-                            <span
-                              class="bg-primary relative block size-2 rounded-full"
-                            />
-                          </span>
-                        </template>
-                        <template v-else>
-                          <span
-                            class="bg-muted-foreground/25 group-hover:bg-muted-foreground/50 block size-2 rounded-full"
-                          />
-                        </template>
-                      </StepperIndicator>
-                      <div class="min-w-0 grow">
-                        <StepperTitle
-                          :class="{
-                            'text-foreground': state === 'active',
-                            'text-muted-foreground': state === 'inactive',
-                            'text-muted-foreground/75': state === 'completed',
-                          }"
-                        >
-                          {{ step.title }}
-                        </StepperTitle>
+                        {{ step.title }}
                       </div>
-                    </StepperTrigger>
+                      <div
+                        class="text-muted-foreground text-xs leading-snug font-normal"
+                      >
+                        {{ step.description }}
+                      </div>
+                    </div>
                   </SidebarMenuButton>
-                  <StepperSeparator
-                    v-if="step.step < steps.length"
-                    class="bg-muted group-data-[state=completed]:bg-primary/50 absolute top-7 left-5 h-4 w-px"
-                  />
-                </StepperItem>
-              </Stepper>
+                </SidebarMenuItem>
+              </SidebarMenu>
             </SidebarGroupContent>
           </SidebarGroup>
         </SidebarContent>
       </Sidebar>
-      <Separator orientation="vertical" />
+      <Separator orientation="vertical" class="hidden md:block" />
       <SidebarInset class="bg-background flex min-h-0 min-w-0 grow">
-        <div class="border-b p-5">
-          <h2 class="text-xl font-semibold">
-            {{ activeStep?.title || t("pages.welcome.content.allSet") }}
-          </h2>
-          <p class="text-muted-foreground">
-            {{
-              activeStep?.description ||
-              t("pages.welcome.content.allSetDescription")
-            }}
-          </p>
+        <div class="border-b">
+          <div class="mx-auto w-full max-w-5xl p-5">
+            <!-- Segmented progress (below md): each segment jumps to its
+               step; py-2.5 keeps a 24px touch hit area around a thin bar. -->
+            <div class="mb-3 flex gap-1.5 md:hidden">
+              <button
+                v-for="step in steps"
+                :key="step.step"
+                type="button"
+                :aria-label="step.title"
+                :aria-current="step.step === currentStep ? 'step' : undefined"
+                class="group flex-1 py-2.5 outline-none"
+                @click="goToStep(step.step)"
+              >
+                <span
+                  class="group-focus-visible:ring-ring/50 block h-1 rounded-full transition-colors group-focus-visible:ring-3"
+                  :class="step.step <= currentStep ? 'bg-primary' : 'bg-muted'"
+                />
+              </button>
+            </div>
+            <div class="flex items-baseline justify-between gap-4">
+              <h1 class="text-xl font-semibold">
+                {{ activeStep?.title || t("pages.welcome.content.allSet") }}
+              </h1>
+              <span class="text-muted-foreground shrink-0 text-sm tabular-nums">
+                {{ Math.min(currentStep, totalSteps) }} / {{ totalSteps }}
+              </span>
+            </div>
+            <p class="text-muted-foreground">
+              {{
+                activeStep?.description ||
+                t("pages.welcome.content.allSetDescription")
+              }}
+            </p>
+          </div>
         </div>
 
-        <div class="flex min-h-0 min-w-0 grow flex-col overflow-auto">
-          <template v-if="currentStep === 1">
-            <OnboardingAccountFlow />
-          </template>
-          <template v-else-if="currentStep === 2">
-            <OnboardingAppearanceFlow />
-          </template>
-          <template v-else-if="currentStep === 3">
-            <OnboardingTeamWorkspaceFlow />
-          </template>
-          <template v-else-if="currentStep === 4">
-            <OnboardingAppFlow />
-          </template>
-          <template v-else-if="currentStep === 5">
+        <!-- One centered column (max-w-5xl) shared by the top bar, content and
+             bottom bar, so their edges line up at every width. -->
+        <div class="min-h-0 min-w-0 grow overflow-y-auto">
+          <div class="mx-auto w-full max-w-5xl p-5">
+            <OnboardingAccountFlow v-if="currentStep === 1" ref="accountFlow" />
+            <OnboardingAppearanceFlow v-else-if="currentStep === 2" />
+            <OnboardingTeamWorkspaceFlow v-else-if="currentStep === 3" />
+            <OnboardingAppFlow v-else-if="currentStep === 4" />
             <OnboardingPlansFlow
+              v-else-if="currentStep === 5"
               v-model:selected-plan-key="selectedPlanKey"
               v-model:selected-interval="selectedInterval"
               :has-active-plan="hasActiveTeamPlan"
@@ -394,30 +413,30 @@ const handleFinalStepAction = async () => {
               :billing-catalog="billingCatalog"
               :seat-count="onboardingSeatCount"
             />
-          </template>
-          <template v-else>
-            <h2 class="px-6 pt-6 text-xl font-semibold">
-              {{ t("pages.welcome.content.allSet") }}
-            </h2>
-            <p class="text-muted-foreground px-6 pb-6">
-              {{ t("pages.welcome.content.allSetDescription") }}
-            </p>
-          </template>
+          </div>
         </div>
 
-        <div class="border-t p-3">
-          <div class="flex items-center justify-between gap-2">
+        <div class="pb-safe-bottom border-t">
+          <div
+            class="mx-auto flex w-full max-w-5xl items-center justify-between gap-2 p-3"
+          >
+            <!-- invisible (not v-if) on step 1 so Next never shifts. -->
             <Button
-              variant="outline"
-              :disabled="currentStep === 1"
+              variant="ghost"
+              :class="{ invisible: currentStep === 1 }"
               @click="handlePreviousStep"
             >
               <IconChevronLeft />
-              Back
+              {{ t("pages.welcome.actions.back") }}
             </Button>
-            <Button v-if="currentStep < totalSteps" @click="handleNextStep">
-              Next
-              <IconChevronRight />
+            <Button
+              v-if="currentStep < totalSteps"
+              :disabled="isLeavingStep"
+              @click="handleNextStep"
+            >
+              <Spinner v-if="isLeavingStep" />
+              {{ t("common.next") }}
+              <IconChevronRight v-if="!isLeavingStep" />
             </Button>
             <Button
               v-else

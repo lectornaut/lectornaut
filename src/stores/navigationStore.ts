@@ -97,6 +97,12 @@ export const useNavigationStore = defineStore("navigation", () => {
   // Hydration watcher (read → local state, guarded against optimistic clobber)
   // ==========================================================================
 
+  // Key of the nav items the server holds (last applied snapshot or last
+  // successful persist); `null` until known, so a confirmed-absent doc's
+  // default menu still gets written once.
+  const navKey = (items: NavItem[]) => items.map((item) => item.id).join(",")
+  let serverNavKey: string | null = null
+
   // Navigation doc → nav items. (The `ui`/`agentVisibility` subfields of the
   // same doc are applied independently by `useUiPreferencesStore`.)
   watch(
@@ -147,6 +153,11 @@ export const useNavigationStore = defineStore("navigation", () => {
         }
       }
 
+      // This IS server state: mark it as persisted so the debounced persist
+      // below doesn't echo it back — an echo costs a write per remote change
+      // and, inside the debounce window, overwrites another device's newer
+      // edit with this one.
+      serverNavKey = navKey(nextActiveItems)
       activeNavItems.value = nextActiveItems
     },
     { immediate: true }
@@ -161,7 +172,11 @@ export const useNavigationStore = defineStore("navigation", () => {
     activeNavItems,
     () => {
       if (pendingNavigation.value) return
-      void persistNavigation()
+      const key = navKey(activeNavItems.value)
+      if (key === serverNavKey) return
+      void persistNavigation().then((persisted) => {
+        if (persisted) serverNavKey = key
+      })
     },
     { debounce: PERSIST_DEBOUNCE_MS }
   )

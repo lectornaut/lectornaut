@@ -12,14 +12,11 @@ import {
 import { generateRandomString } from "@/helpers/utilities"
 import { auth, firestore } from "@/modules/firebase"
 import { emitter } from "@/modules/mitt"
-import { queryClient } from "@/modules/queryClient"
 import { zodConverter } from "@/schemas/_utils"
 import { userSessionSchema } from "@/schemas/session"
 import type { IUserSession } from "@/types/session"
-import {
-  holdOptimistic,
-  useCollectionQuery,
-} from "@/utils/firebase/firebase-query"
+import { patchQueryData, useRunWrite } from "@/utils/firebase/firebase-mutation"
+import { useCollectionQuery } from "@/utils/firebase/firebase-query"
 import { queryKeys } from "@/utils/firebase/firebase-query-keys"
 import {
   useDocumentVisibility,
@@ -612,48 +609,37 @@ export function useDeviceSessions() {
 
   // ── Actions ────────────────────────────────────────────────────────────
 
-  // Optimistic cache write: drop the revoked row(s) from the live sessions
-  // cache, hold the key against the listener, run the callable, then reconcile
-  // on release / roll back on error. The component's `isRevoking` spinner is
-  // moot on the happy path — the revoked row unmounts immediately.
-  async function runSessionsWrite<T>(
-    applyOptimistic: (current: IUserSession[]) => IUserSession[],
-    run: () => Promise<T>
-  ): Promise<T> {
+  // Optimistic cache write via `runWrite`: drop the revoked row(s) from the
+  // live sessions cache, hold the key against the listener, run the callable,
+  // then reconcile on release / roll back on error. The component's
+  // `isRevoking` spinner is moot on the happy path — the revoked row unmounts
+  // immediately.
+  const runWrite = useRunWrite("deviceSessions")
+
+  const patchSessions = (
+    update: (current: IUserSession[]) => IUserSession[]
+  ) => {
     const uid = user.value?.uid
-    const key = uid ? queryKeys.list(`users/${uid}/sessions`) : null
-    const previous = key
-      ? queryClient.getQueryData<IUserSession[]>(key)
-      : undefined
-    const release = key ? holdOptimistic(key) : null
-    if (key) {
-      queryClient.setQueryData<IUserSession[]>(
-        key,
-        applyOptimistic(previous ?? [])
-      )
-    }
-    try {
-      return await run()
-    } catch (error) {
-      if (key) queryClient.setQueryData(key, previous)
-      throw error
-    } finally {
-      if (release) setTimeout(() => release(), 120)
-    }
+    return patchQueryData<IUserSession[]>(
+      uid ? [queryKeys.list(`users/${uid}/sessions`)] : [],
+      (current = []) => update(current)
+    )
   }
 
   async function revokeAllOtherSessions() {
-    return runSessionsWrite(
-      (current) => current.filter((s) => s.id === currentSessionId),
-      () => revokeAllSessions({ currentSessionId })
-    )
+    return runWrite({
+      ...patchSessions((current) =>
+        current.filter((s) => s.id === currentSessionId)
+      ),
+      fn: () => revokeAllSessions({ currentSessionId }),
+    })
   }
 
   async function revokeSingleSession(sessionId: string) {
-    return runSessionsWrite(
-      (current) => current.filter((s) => s.id !== sessionId),
-      () => revokeSession({ sessionId, currentSessionId })
-    )
+    return runWrite({
+      ...patchSessions((current) => current.filter((s) => s.id !== sessionId)),
+      fn: () => revokeSession({ sessionId, currentSessionId }),
+    })
   }
 
   return {

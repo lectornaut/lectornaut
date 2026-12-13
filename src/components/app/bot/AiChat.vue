@@ -487,43 +487,77 @@ const surfaceBefore = (
   return found
 }
 
-// What the user did, in the card's own words: one value alone ("Dublin,
-// Ireland"), several as "Label: value" lines, nothing filled → the button.
-const uiActionText = (message: BotChatMessage): string => {
+// What the user did, in the card's own words, for the ticked read-only card:
+// one field → its label as the title and each picked value ticked; several →
+// "Label: value" rows under the surface title; nothing filled → the button.
+const uiActionAnswer = (
+  message: BotChatMessage
+): { title?: string; answers: string[] } => {
   const action = message.uiAction!
-  const root = surfaceBefore(message.id, action.surfaceId)?.root
+  const spec = surfaceBefore(message.id, action.surfaceId)
   const { trigger, fields } = describeGenUIAction(
-    root ?? { type: "stack", children: [] },
+    spec?.root ?? { type: "stack", children: [] },
     action
   )
-  const shown = fields.map(
-    (f) => f.optionLabels?.join(", ") ?? formatActionValue(f.value)
-  )
-  if (shown.length === 1) return shown[0]
-  if (shown.length > 1)
-    return fields.map((f, i) => `${f.label}: ${shown[i]}`).join("\n")
-  return trigger ?? action.actionId
+  if (fields.length === 1) {
+    const [f] = fields
+    return {
+      title: f.label,
+      answers: f.optionLabels ?? [formatActionValue(f.value)],
+    }
+  }
+  if (fields.length > 1)
+    return {
+      title: spec?.title,
+      answers: fields.map(
+        (f) =>
+          `${f.label}: ${f.optionLabels?.join(", ") ?? formatActionValue(f.value)}`
+      ),
+    }
+  return { title: spec?.title, answers: [trigger ?? action.actionId] }
 }
 
 // Follow-up chips: the last `suggestFollowUps` call on the LATEST reply,
 // hidden while a turn runs or when the viewer can't send in this chat.
 const FOLLOW_UPS_TOOL = "suggestFollowUps"
-const followUps = computed(() => {
-  const last = displayMessages.value.at(-1)
-  if (!last || last.role !== "agent" || isSending.value) return null
-  if (!botChat?.canEditActive.value) return null
-  const call = last.segments
+const followUpItems = (message: BotChatMessage | undefined): string[] => {
+  if (message?.role !== "agent") return []
+  const call = message.segments
     ?.filter((s) => s.kind === "tool" && s.tool.name === FOLLOW_UPS_TOOL)
     .at(-1)
   const raw =
     call?.kind === "tool"
       ? (call.tool.input as { suggestions?: unknown } | undefined)?.suggestions
       : undefined
-  const items = Array.isArray(raw)
-    ? raw.filter((s): s is string => typeof s === "string" && !!s.trim())
+  return Array.isArray(raw)
+    ? raw
+        .filter((s): s is string => typeof s === "string" && !!s.trim())
+        .slice(0, 3)
     : []
-  return items.length ? { messageId: last.id, items: items.slice(0, 3) } : null
+}
+const followUps = computed(() => {
+  const last = displayMessages.value.at(-1)
+  if (!last || last.role !== "agent" || isSending.value) return null
+  if (!botChat?.canEditActive.value) return null
+  const items = followUpItems(last)
+  return items.length ? { messageId: last.id, items } : null
 })
+
+// A reply folds the replied-to text in as a leading Markdown blockquote
+// (AiChatComposer `blockquote`), so the server sees one message. Split it
+// back out to render as a quote card above the user's own words.
+// ponytail: a user who TYPES a leading blockquote + blank line gets the
+// card too; add a `replyTo` field on the turn if that ever matters.
+const splitReplyQuote = (text: string): { quote: string; text: string } => {
+  const match = /^((?:>[^\n]*(?:\n|$))+)\n+([\s\S]*)$/.exec(text)
+  if (!match) return { quote: "", text }
+  const quote = match[1]
+    .split("\n")
+    .map((line) => line.replace(/^> ?/, ""))
+    .join("\n")
+    .trim()
+  return { quote, text: match[2] }
+}
 const sendFollowUp = (text: string) => void botChat?.sendMessage(text)
 
 const renderedMessages = computed(() =>
@@ -537,6 +571,14 @@ const renderedMessages = computed(() =>
     // File names parsed out of a user turn's `[Uploaded file …]` labels —
     // rendered as attachment chips above the text instead of raw markers.
     let attachments: string[] = []
+    let quote = ""
+    // A user turn that is exactly one of the previous reply's follow-up
+    // suggestions renders as that chip, ticked, not as a typed bubble.
+    const pickedFollowUp =
+      message.role === "user" &&
+      followUpItems(previous).includes(message.content.trim())
+        ? message.content.trim()
+        : null
 
     if (
       message.role === "agent" &&
@@ -585,8 +627,8 @@ const renderedMessages = computed(() =>
       let text = message.content
       if (message.role === "user") {
         const split = splitUploadedFileLabels(text)
-        text = split.text
         attachments = split.attachments
+        ;({ quote, text } = splitReplyQuote(split.text))
       }
       const isStreamingTail =
         isSending.value && isLastMessage && message.role === "agent"
@@ -602,7 +644,15 @@ const renderedMessages = computed(() =>
       }
     }
 
-    return { message, blocks, attachments, isRunStart, isRunEnd }
+    return {
+      message,
+      blocks,
+      attachments,
+      quote,
+      pickedFollowUp,
+      isRunStart,
+      isRunEnd,
+    }
   })
 )
 </script>
@@ -651,6 +701,8 @@ const renderedMessages = computed(() =>
               message,
               blocks,
               attachments,
+              quote,
+              pickedFollowUp,
               isRunStart,
               isRunEnd,
             } in renderedMessages"
@@ -658,16 +710,12 @@ const renderedMessages = computed(() =>
             :message-id="message.id"
             :scroll-anchor="message.role === 'user'"
           >
-            <!-- A turn fired from a generative-UI surface: the user's own
-                 bubble with what they picked, no edit/copy menu (it isn't
-                 typed text to edit). -->
+            <!-- A turn fired from a generative-UI surface: what they picked,
+                 ticked, in the shape they picked it from. No edit/copy menu
+                 (it isn't typed text to edit). -->
             <Message v-if="message.uiAction" align="end">
               <MessageContent>
-                <Bubble variant="tinted">
-                  <BubbleContent class="whitespace-pre-line">
-                    {{ uiActionText(message) }}
-                  </BubbleContent>
-                </Bubble>
+                <BotPickedAnswer v-bind="uiActionAnswer(message)" />
               </MessageContent>
             </Message>
             <ContextMenu v-else>
@@ -702,7 +750,20 @@ const renderedMessages = computed(() =>
                          bubble instead of the agent's full-width ghost — the
                          contained shape is what distinguishes "the turn failed"
                          from a normal reply at a glance. -->
+                    <!-- A picked follow-up: the same outline chip it was
+                         clicked from, alone and ticked. -->
+                    <Button
+                      v-if="pickedFollowUp"
+                      as="div"
+                      variant="outline"
+                      size="sm"
+                      class="pointer-events-none"
+                    >
+                      <IconCheck />
+                      {{ pickedFollowUp }}
+                    </Button>
                     <Bubble
+                      v-else
                       :variant="
                         message.status === 'error'
                           ? 'destructive'
@@ -753,6 +814,16 @@ const renderedMessages = computed(() =>
                             </AttachmentContent>
                           </Attachment>
                         </AttachmentGroup>
+                        <!-- The replied-to message, as the composer's reply
+                             banner showed it while typing. -->
+                        <Item v-if="quote" variant="muted" size="xs">
+                          <ItemMedia variant="icon">
+                            <IconReply />
+                          </ItemMedia>
+                          <ItemContent>
+                            <ItemDescription>{{ quote }}</ItemDescription>
+                          </ItemContent>
+                        </Item>
                         <template v-for="block in blocks" :key="block.id">
                           <AppMarkdown
                             v-if="block.kind === 'text'"

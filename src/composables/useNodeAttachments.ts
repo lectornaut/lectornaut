@@ -23,26 +23,25 @@ import {
   type WorkspaceNodeAttachment,
   type WorkspaceNodeScope,
 } from "@/types/nodes"
-import { getDocCached } from "@/utils/firebase/firebase-cache"
 import {
   deleteStorageFile,
   getStorageFileRef,
 } from "@/utils/firebase/firebase-helpers"
-import {
-  addPending,
-  createPendingSet,
-  removePending,
-  withCloudSyncOperation,
-} from "@/utils/firebase/firebase-optimistic"
-import {
-  holdOptimistic,
-  useCollectionQuery,
-} from "@/utils/firebase/firebase-query"
+import { patchQueryData, useRunWrite } from "@/utils/firebase/firebase-mutation"
+import { createPendingSet } from "@/utils/firebase/firebase-optimistic"
+import { useCollectionQuery } from "@/utils/firebase/firebase-query"
 import {
   queryKeys,
   type FirestoreQueryKey,
 } from "@/utils/firebase/firebase-query-keys"
-import { collection, doc, orderBy, query, Timestamp } from "firebase/firestore"
+import {
+  collection,
+  doc,
+  getDocFromServer,
+  orderBy,
+  query,
+  Timestamp,
+} from "firebase/firestore"
 import { uploadBytes } from "firebase/storage"
 import {
   computed,
@@ -205,13 +204,16 @@ export const uploadNodeAttachmentBlob = async (
   return storagePath
 }
 
+// Post-error verification reads go to the SERVER: a cached "missing" (or a
+// stale storagePath) would make the caller delete a blob the server actually
+// committed. A failed server read resolves null ("unknown") — never deleted.
 export const resolveWorkspaceNodeAttachmentCommitState = async (
   context: AttachmentMutationContext,
   attachmentId: string,
   expectedStoragePath: string
 ): Promise<boolean | null> => {
   try {
-    const attachmentSnap = await getDocCached(
+    const attachmentSnap = await getDocFromServer(
       getAttachmentDocRef(context, attachmentId)
     )
 
@@ -234,7 +236,7 @@ export const resolveWorkspaceNodeAttachmentDeletionState = async (
   attachmentId: string
 ): Promise<boolean | null> => {
   try {
-    const attachmentSnap = await getDocCached(
+    const attachmentSnap = await getDocFromServer(
       getAttachmentDocRef(context, attachmentId)
     )
 
@@ -476,42 +478,19 @@ export function useNodeAttachmentsState(
   const isAttachmentPending = (attachmentId: string) =>
     pendingAttachmentIds.value.has(attachmentId)
 
-  // Apply an optimistic transform to the attachments cache, hold the key, run
-  // the Cloud Function, and roll the cache back on failure. Returns the CF
-  // result so callers keep their previous return value.
-  const runAttachmentWrite = async <T>(
+  const runWrite = useRunWrite("attachments")
+
+  // Optimistic plan for `runWrite`: apply `update` to the attachments cache,
+  // re-sorted to mirror the query order; rolled back if the Cloud Function
+  // rejects.
+  const patchAttachments = (
     ctx: AttachmentMutationContext,
-    attachmentIds: string[],
-    applyOptimistic: (
-      current: WorkspaceNodeAttachment[]
-    ) => WorkspaceNodeAttachment[],
-    run: () => Promise<T>,
-    source: string
-  ): Promise<T> => {
-    const key = attachmentsCacheKey(ctx)
-    const previous = queryClient.getQueryData<WorkspaceNodeAttachment[]>(key)
-    const release = holdOptimistic(key)
-    attachmentIds.forEach((id) => addPending(pendingAttachmentIds, id))
-    queryClient.setQueryData<WorkspaceNodeAttachment[]>(
-      key,
-      sortAttachments(
-        applyOptimistic(
-          queryClient.getQueryData<WorkspaceNodeAttachment[]>(key) ?? []
-        )
-      )
+    update: (current: WorkspaceNodeAttachment[]) => WorkspaceNodeAttachment[]
+  ) =>
+    patchQueryData<WorkspaceNodeAttachment[]>(
+      [attachmentsCacheKey(ctx)],
+      (current = []) => sortAttachments(update(current))
     )
-    try {
-      return await withCloudSyncOperation(run, { source })
-    } catch (writeError) {
-      queryClient.setQueryData(key, previous)
-      throw writeError
-    } finally {
-      setTimeout(() => {
-        release()
-        attachmentIds.forEach((id) => removePending(pendingAttachmentIds, id))
-      }, 120)
-    }
-  }
 
   onUnmounted(() => {
     pendingAttachmentIds.value = createPendingSet()
@@ -527,11 +506,12 @@ export function useNodeAttachmentsState(
     )
     const key = attachmentsCacheKey(attachmentContext)
 
-    await runAttachmentWrite(
-      attachmentContext,
-      [attachmentId],
-      (current) => [...current, optimisticAttachment],
-      async () => {
+    await runWrite({
+      ...patchAttachments(attachmentContext, (current) => [
+        ...current,
+        optimisticAttachment,
+      ]),
+      fn: async () => {
         const created = await createWorkspaceNodeAttachmentFromFile(
           file,
           attachmentContext,
@@ -554,8 +534,9 @@ export function useNodeAttachmentsState(
         )
         return created
       },
-      "attachments.create"
-    )
+      source: "attachments.create",
+      pending: { ref: pendingAttachmentIds, ids: [attachmentId] },
+    })
   }
 
   const updateAttachment = async (input: {
@@ -573,10 +554,8 @@ export function useNodeAttachmentsState(
     const now = Timestamp.now()
     const key = attachmentsCacheKey(attachmentContext)
 
-    await runAttachmentWrite(
-      attachmentContext,
-      [currentAttachment.id],
-      (current) =>
+    await runWrite({
+      ...patchAttachments(attachmentContext, (current) =>
         current.map((attachment) =>
           attachment.id === currentAttachment.id
             ? {
@@ -594,8 +573,9 @@ export function useNodeAttachmentsState(
                 updatedBy: "local",
               }
             : attachment
-        ),
-      async () => {
+        )
+      ),
+      fn: async () => {
         const updated = await updateWorkspaceNodeAttachmentEntry({
           context: attachmentContext,
           attachment: currentAttachment,
@@ -622,25 +602,27 @@ export function useNodeAttachmentsState(
         )
         return updated
       },
-      "attachments.update"
-    )
+      source: "attachments.update",
+      pending: { ref: pendingAttachmentIds, ids: [currentAttachment.id] },
+    })
   }
 
   const deleteAttachment = async (attachment: WorkspaceNodeAttachment) => {
     const attachmentContext = getRequiredContext()
 
-    await runAttachmentWrite(
-      attachmentContext,
-      [attachment.id],
-      (current) => current.filter((entry) => entry.id !== attachment.id),
-      async () => {
+    await runWrite({
+      ...patchAttachments(attachmentContext, (current) =>
+        current.filter((entry) => entry.id !== attachment.id)
+      ),
+      fn: async () => {
         await deleteWorkspaceNodeAttachmentEntry(
           attachmentContext,
           attachment.id
         )
       },
-      "attachments.delete"
-    )
+      source: "attachments.delete",
+      pending: { ref: pendingAttachmentIds, ids: [attachment.id] },
+    })
   }
 
   return {

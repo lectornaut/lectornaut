@@ -44,10 +44,8 @@ import {
   deleteStorageFile,
   getStorageFileRef,
 } from "@/utils/firebase/firebase-helpers"
-import {
-  holdOptimistic,
-  useCollectionQuery,
-} from "@/utils/firebase/firebase-query"
+import { patchQueryData, useRunWrite } from "@/utils/firebase/firebase-mutation"
+import { useCollectionQuery } from "@/utils/firebase/firebase-query"
 import { queryKeys } from "@/utils/firebase/firebase-query-keys"
 import { collection, orderBy, query, Timestamp } from "firebase/firestore"
 import { uploadBytes } from "firebase/storage"
@@ -184,43 +182,31 @@ export function useSessionAttachmentsState(
     }
   }
 
+  const runWrite = useRunWrite("sessionAttachments")
+
   /**
-   * Apply an optimistic transform to the attachments cache, hold the key so the
-   * live `onSnapshot` can't momentarily revert it before the server write
-   * propagates, run the Cloud Function, then roll the cache back on failure.
-   * Mirrors `useNodeAttachments`' `runAttachmentWrite`, leaner: in-flight
+   * Optimistic plan over the attachments cache for `runWrite`: the key is held
+   * so the live `onSnapshot` can't momentarily revert the change before the
+   * server write propagates, and rolled back if the callable rejects. In-flight
    * uploads are surfaced by the component's own `uploadStates`, so there's no
    * pending-id tracking here.
    */
-  const runAttachmentWrite = async <T>(
+  const patchAttachments = (
     ctx: BotSessionAttachmentContext,
-    applyOptimistic: (
-      current: IBotSessionAttachment[]
-    ) => IBotSessionAttachment[],
-    run: () => Promise<T>
-  ): Promise<T> => {
-    const key = queryKeys.list(
-      getBotSessionAttachmentsCollectionPath(
-        ctx.teamId,
-        ctx.workspaceId,
-        ctx.sessionId
-      )
+    update: (current: IBotSessionAttachment[]) => IBotSessionAttachment[]
+  ) =>
+    patchQueryData<IBotSessionAttachment[]>(
+      [
+        queryKeys.list(
+          getBotSessionAttachmentsCollectionPath(
+            ctx.teamId,
+            ctx.workspaceId,
+            ctx.sessionId
+          )
+        ),
+      ],
+      (current = []) => update(current)
     )
-    const previous = queryClient.getQueryData<IBotSessionAttachment[]>(key)
-    const release = holdOptimistic(key)
-    queryClient.setQueryData<IBotSessionAttachment[]>(
-      key,
-      applyOptimistic(previous ?? [])
-    )
-    try {
-      return await run()
-    } catch (writeError) {
-      queryClient.setQueryData(key, previous)
-      throw writeError
-    } finally {
-      setTimeout(() => release(), 120)
-    }
-  }
 
   /** Upload + commit one file. Returns the new attachment id (for auto-select). */
   const createAttachmentFromFile = async (file: File): Promise<string> => {
@@ -277,9 +263,8 @@ export function useSessionAttachmentsState(
       : undefined
 
     try {
-      await runAttachmentWrite(
-        ctx,
-        (current) =>
+      await runWrite({
+        ...patchAttachments(ctx, (current) =>
           current
             .map((entry) =>
               entry.id === input.attachment.id
@@ -302,9 +287,10 @@ export function useSessionAttachmentsState(
             // `updatedAt` bumped → mirror the query's `orderBy("updatedAt",
             // "desc")` so the row settles in place instead of jumping when the
             // server snapshot lands.
-            .sort((a, b) => b.updatedAt.toMillis() - a.updatedAt.toMillis()),
-        () =>
-          updateBotSessionAttachment({
+            .sort((a, b) => b.updatedAt.toMillis() - a.updatedAt.toMillis())
+        ),
+        fn: async () => {
+          await updateBotSessionAttachment({
             teamId: ctx.teamId,
             workspaceId: ctx.workspaceId,
             sessionId: ctx.sessionId,
@@ -312,7 +298,8 @@ export function useSessionAttachmentsState(
             displayName,
             ...(storagePath ? { storagePath, originalName } : {}),
           })
-      )
+        },
+      })
     } catch (commitError) {
       if (storagePath) await deleteStorageFile(storagePath)
       throw commitError
@@ -323,20 +310,22 @@ export function useSessionAttachmentsState(
     attachment: IBotSessionAttachment
   ): Promise<void> => {
     const ctx = getRequiredContext()
-    // Optimistically drop the row (the helper holds the cache key so the live
+    // Optimistically drop the row (`runWrite` holds the cache key so the live
     // `onSnapshot` can't momentarily re-add it before the server delete
     // propagates, and rolls back if the callable rejects).
-    await runAttachmentWrite(
-      ctx,
-      (current) => current.filter((entry) => entry.id !== attachment.id),
-      () =>
-        deleteBotSessionAttachment({
+    await runWrite({
+      ...patchAttachments(ctx, (current) =>
+        current.filter((entry) => entry.id !== attachment.id)
+      ),
+      fn: async () => {
+        await deleteBotSessionAttachment({
           teamId: ctx.teamId,
           workspaceId: ctx.workspaceId,
           sessionId: ctx.sessionId,
           attachmentId: attachment.id,
         })
-    )
+      },
+    })
   }
 
   return {

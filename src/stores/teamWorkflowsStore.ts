@@ -42,12 +42,16 @@ import {
   type WorkflowReviewDecision,
 } from "@/composables/useFunctions"
 import { firestore } from "@/modules/firebase"
-import { queryClient } from "@/modules/queryClient"
-import type { workflowSubscriberSchema } from "@/schemas/domain"
+import { zodConverter } from "@/schemas/_utils"
+import {
+  workflowRunSchema,
+  workflowSchema,
+  workflowSubscriberSchema,
+} from "@/schemas/domain"
 import { useAuthStore } from "@/stores/authStore"
 import type { IWorkflow, IWorkflowRun } from "@/types/domain"
+import { patchQueryData, useRunWrite } from "@/utils/firebase/firebase-mutation"
 import {
-  holdOptimistic,
   useCollectionQuery,
   type CollectionQuerySource,
 } from "@/utils/firebase/firebase-query"
@@ -74,29 +78,28 @@ import type { z } from "zod"
 /** Most recent run docs to subscribe to for the history view. */
 const RECENT_RUNS_LIMIT = 50
 
-// Workflow/run docs are written only server-side (admin SDK) and validated
-// there, so the client converter trusts the shape and just injects the id.
-const workflowConverter: FirestoreDataConverter<IWorkflow> = {
-  toFirestore: () => ({}),
-  fromFirestore: (snapshot) =>
-    ({ id: snapshot.id, ...snapshot.data() }) as IWorkflow,
-}
+// Workflow/run docs live at teams/{teamId}/workspaces/{workspaceId}/…/{id};
+// the ancestor ids are canonical from the path (pathFields).
+const workflowConverter = zodConverter<IWorkflow>(workflowSchema, "workflow", {
+  teamId: 1,
+  workspaceId: 3,
+})
 
-const workflowRunConverter: FirestoreDataConverter<IWorkflowRun> = {
-  toFirestore: () => ({}),
-  fromFirestore: (snapshot) =>
-    ({ id: snapshot.id, ...snapshot.data() }) as IWorkflowRun,
-}
+const workflowRunConverter = zodConverter<IWorkflowRun>(
+  workflowRunSchema,
+  "workflowRun",
+  { teamId: 1, workspaceId: 3 }
+)
 
 /** One member's opt-in to a per-member workflow ("Run for me"). */
 export type IWorkflowSubscriber = z.infer<typeof workflowSubscriberSchema>
 
-const workflowSubscriberConverter: FirestoreDataConverter<IWorkflowSubscriber> =
-  {
-    toFirestore: () => ({}),
-    fromFirestore: (snapshot) =>
-      ({ ...snapshot.data(), uid: snapshot.id }) as IWorkflowSubscriber,
-  }
+// …/workflows/{workflowId}/subscribers/{uid}: the doc id IS the uid (segment 7).
+const workflowSubscriberConverter = zodConverter<IWorkflowSubscriber>(
+  workflowSubscriberSchema,
+  "workflowSubscriber",
+  { uid: 7 }
+)
 
 const workflowSubscribersPath = (wf: IWorkflow): string =>
   `teams/${wf.teamId}/workspaces/${wf.workspaceId}/workflows/${wf.id}/subscribers`
@@ -139,6 +142,7 @@ export const useTeamWorkflowsStore = defineStore("teamWorkflows", () => {
   const { currentTeamId, currentWorkspaceId } = storeToRefs(authStore)
 
   const isSaving = ref(false)
+  const runWrite = useRunWrite("teamWorkflows")
 
   // Workflows live under each workspace now; read the team's whole set via a
   // collectionGroup on the denormalized `teamId` (the team-wide list and runs
@@ -310,10 +314,11 @@ export const useTeamWorkflowsStore = defineStore("teamWorkflows", () => {
     return workspaceId
   }
 
-  // Optimistic cache writes for the lifecycle toggles: patch the live TanStack
-  // cache (the team-wide workflows collectionGroup, or a workspace's runs list),
-  // hold the key against the listener, run the callable, then reconcile on the
-  // held snapshot's release — or roll back on failure. Mirrors the integrations
+  // Optimistic cache writes for the lifecycle toggles (via `runWrite`): patch
+  // the live TanStack cache (the team-wide workflows collectionGroup, or a
+  // workspace's runs list), hold the key against the listener, run the
+  // callable, then reconcile on the held snapshot's release — or roll back on
+  // failure. Mirrors the integrations
   // store: the row reflects the change instantly, no wait for the round-trip +
   // snapshot echo. (create/update/enablePreset keep their `isSaving` spinner —
   // they're form-dialog saves, not toggles.)
@@ -324,24 +329,6 @@ export const useTeamWorkflowsStore = defineStore("teamWorkflows", () => {
     workspaceId: string
   ): FirestoreQueryKey =>
     queryKeys.list(`teams/${teamId}/workspaces/${workspaceId}/workflowRuns`)
-
-  const runCacheWrite = async <T>(
-    key: FirestoreQueryKey,
-    applyOptimistic: (current: T | undefined) => T,
-    run: () => Promise<unknown>
-  ): Promise<void> => {
-    const previous = queryClient.getQueryData<T>(key)
-    const release = holdOptimistic(key)
-    queryClient.setQueryData<T>(key, applyOptimistic(previous))
-    try {
-      await run()
-    } catch (error) {
-      queryClient.setQueryData(key, previous)
-      throw error
-    } finally {
-      setTimeout(() => release(), 120)
-    }
-  }
 
   const create = async (draft: CreateWorkflowDraft): Promise<string> => {
     const teamId = requireTeam()
@@ -378,13 +365,21 @@ export const useTeamWorkflowsStore = defineStore("teamWorkflows", () => {
   ): Promise<void> => {
     const teamId = requireTeam()
     const workspaceId = requireWorkflowWorkspaceId(workflowId)
-    await runCacheWrite<IWorkflow[]>(
-      workflowsCacheKey(teamId),
-      (current = []) =>
-        current.map((w) => (w.id === workflowId ? { ...w, enabled } : w)),
-      () =>
-        setTeamWorkflowEnabledFn({ teamId, workspaceId, workflowId, enabled })
-    )
+    await runWrite({
+      ...patchQueryData<IWorkflow[]>(
+        [workflowsCacheKey(teamId)],
+        (current = []) =>
+          current.map((w) => (w.id === workflowId ? { ...w, enabled } : w))
+      ),
+      fn: async () => {
+        await setTeamWorkflowEnabledFn({
+          teamId,
+          workspaceId,
+          workflowId,
+          enabled,
+        })
+      },
+    })
   }
 
   /**
@@ -404,17 +399,20 @@ export const useTeamWorkflowsStore = defineStore("teamWorkflows", () => {
     const wf = getById(workflowId)
     const uid = authStore.currentUser?.uid
     if (!wf || !uid) throw new Error("Workflow not found.")
-    await runCacheWrite<IWorkflowSubscriber | null>(
-      queryKeys.doc(workflowSubscriberRef(wf, uid).path),
-      (current) => applyOptimistic(current, wf, uid),
-      () =>
-        setTeamWorkflowSubscriptionFn({
+    await runWrite({
+      ...patchQueryData<IWorkflowSubscriber | null>(
+        [queryKeys.doc(workflowSubscriberRef(wf, uid).path)],
+        (current) => applyOptimistic(current, wf, uid)
+      ),
+      fn: async () => {
+        await setTeamWorkflowSubscriptionFn({
           teamId,
           workspaceId: wf.workspaceId,
           workflowId,
           ...change,
         })
-    )
+      },
+    })
   }
 
   /** "Run for me": opt the current user in or out of a per-member workflow. */
@@ -447,26 +445,39 @@ export const useTeamWorkflowsStore = defineStore("teamWorkflows", () => {
   ): Promise<void> => {
     const teamId = requireTeam()
     const workspaceId = requireWorkflowWorkspaceId(workflowId)
-    await runCacheWrite<IWorkflow[]>(
-      workflowsCacheKey(teamId),
-      (current = []) =>
-        current.map((w) =>
-          w.id === workflowId
-            ? { ...w, archivedAt: archived ? Timestamp.now() : null }
-            : w
-        ),
-      () => archiveTeamWorkflowFn({ teamId, workspaceId, workflowId, archived })
-    )
+    await runWrite({
+      ...patchQueryData<IWorkflow[]>(
+        [workflowsCacheKey(teamId)],
+        (current = []) =>
+          current.map((w) =>
+            w.id === workflowId
+              ? { ...w, archivedAt: archived ? Timestamp.now() : null }
+              : w
+          )
+      ),
+      fn: async () => {
+        await archiveTeamWorkflowFn({
+          teamId,
+          workspaceId,
+          workflowId,
+          archived,
+        })
+      },
+    })
   }
 
   const remove = async (workflowId: string): Promise<void> => {
     const teamId = requireTeam()
     const workspaceId = requireWorkflowWorkspaceId(workflowId)
-    await runCacheWrite<IWorkflow[]>(
-      workflowsCacheKey(teamId),
-      (current = []) => current.filter((w) => w.id !== workflowId),
-      () => deleteTeamWorkflowFn({ teamId, workspaceId, workflowId })
-    )
+    await runWrite({
+      ...patchQueryData<IWorkflow[]>(
+        [workflowsCacheKey(teamId)],
+        (current = []) => current.filter((w) => w.id !== workflowId)
+      ),
+      fn: async () => {
+        await deleteTeamWorkflowFn({ teamId, workspaceId, workflowId })
+      },
+    })
   }
 
   const runNow = async (workflowId: string): Promise<string> => {
@@ -523,11 +534,15 @@ export const useTeamWorkflowsStore = defineStore("teamWorkflows", () => {
       (r) => r.id === runId
     )?.workspaceId
     if (!workspaceId) throw new Error("Run not found.")
-    await runCacheWrite<IWorkflowRun[]>(
-      runsCacheKey(teamId, workspaceId),
-      (current = []) => current.filter((r) => r.id !== runId),
-      () => deleteTeamWorkflowRunFn({ teamId, workspaceId, runId })
-    )
+    await runWrite({
+      ...patchQueryData<IWorkflowRun[]>(
+        [runsCacheKey(teamId, workspaceId)],
+        (current = []) => current.filter((r) => r.id !== runId)
+      ),
+      fn: async () => {
+        await deleteTeamWorkflowRunFn({ teamId, workspaceId, runId })
+      },
+    })
   }
 
   /** Materialize a predefined catalog preset as a runnable workflow. */

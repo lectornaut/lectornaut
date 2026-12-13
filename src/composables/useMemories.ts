@@ -34,7 +34,6 @@ import {
   type CreateMemoryRequest,
   type UpdateMemoryRequest,
 } from "@/composables/useFunctions"
-import { queryClient } from "@/modules/queryClient"
 import type { IMemory } from "@/schemas/memory"
 import { useAgentConfigStore } from "@/stores/agentConfigStore"
 import { useAuthStore } from "@/stores/authStore"
@@ -43,10 +42,8 @@ import {
   createSharedMemoriesQuery,
   createWorkspaceMemoriesQuery,
 } from "@/utils/firebase/firebase-helpers"
-import {
-  holdOptimistic,
-  useCollectionQuery,
-} from "@/utils/firebase/firebase-query"
+import { patchQueryData, useRunWrite } from "@/utils/firebase/firebase-mutation"
+import { useCollectionQuery } from "@/utils/firebase/firebase-query"
 import { queryKeys } from "@/utils/firebase/firebase-query-keys"
 import { Timestamp } from "firebase/firestore"
 import { storeToRefs } from "pinia"
@@ -217,29 +214,11 @@ export function useMemories(): UseMemoriesReturn {
         ]
   })
 
-  const runMemoryWrite = async (
-    apply: (rows: IMemory[]) => IMemory[],
-    run: () => Promise<unknown>
-  ): Promise<void> => {
-    const keys = activeKeys.value
-    const snapshots = keys.map(
-      (key) => [key, queryClient.getQueryData<IMemory[]>(key)] as const
-    )
-    const releases = keys.map((key) => holdOptimistic(key))
-    for (const [key, previous] of snapshots) {
-      queryClient.setQueryData<IMemory[]>(key, apply(previous ?? []))
-    }
-    try {
-      await run()
-    } catch (error) {
-      for (const [key, previous] of snapshots) {
-        queryClient.setQueryData(key, previous)
-      }
-      throw error
-    } finally {
-      setTimeout(() => releases.forEach((release) => release()), 120)
-    }
-  }
+  const runWrite = useRunWrite("memories")
+
+  // Optimistic plan over every active key (absent cache entries patch from []).
+  const patchMemories = (update: (rows: IMemory[]) => IMemory[]) =>
+    patchQueryData<IMemory[]>(activeKeys.value, (rows = []) => update(rows))
 
   const create = async (input: CreateMemoryInput): Promise<string | null> => {
     const teamId = currentTeamId.value
@@ -265,10 +244,14 @@ export function useMemories(): UseMemoriesReturn {
     if (!teamId || !workspaceId || isMutating.value) return
     isMutating.value = true
     try {
-      await runMemoryWrite(
-        (rows) => rows.map((m) => (m.id === memoryId ? { ...m, ...patch } : m)),
-        () => updateMemory({ teamId, workspaceId, memoryId, ...patch })
-      )
+      await runWrite({
+        ...patchMemories((rows) =>
+          rows.map((m) => (m.id === memoryId ? { ...m, ...patch } : m))
+        ),
+        fn: async () => {
+          await updateMemory({ teamId, workspaceId, memoryId, ...patch })
+        },
+      })
     } finally {
       isMutating.value = false
     }
@@ -280,10 +263,12 @@ export function useMemories(): UseMemoriesReturn {
     if (!teamId || !workspaceId || isMutating.value) return
     isMutating.value = true
     try {
-      await runMemoryWrite(
-        (rows) => rows.filter((m) => m.id !== memoryId),
-        () => deleteMemory({ teamId, workspaceId, memoryId })
-      )
+      await runWrite({
+        ...patchMemories((rows) => rows.filter((m) => m.id !== memoryId)),
+        fn: async () => {
+          await deleteMemory({ teamId, workspaceId, memoryId })
+        },
+      })
     } finally {
       isMutating.value = false
     }
@@ -298,8 +283,8 @@ export function useMemories(): UseMemoriesReturn {
     if (!teamId || !workspaceId || isMutating.value) return
     isMutating.value = true
     try {
-      await runMemoryWrite(
-        (rows) =>
+      await runWrite({
+        ...patchMemories((rows) =>
           rows.map((m) =>
             m.id === memoryId
               ? {
@@ -308,12 +293,14 @@ export function useMemories(): UseMemoriesReturn {
                   archivedAt: archived ? Timestamp.now() : null,
                 }
               : m
-          ),
-        () =>
-          archived
+          )
+        ),
+        fn: async () => {
+          await (archived
             ? archiveMemory({ teamId, workspaceId, memoryId })
-            : unarchiveMemory({ teamId, workspaceId, memoryId })
-      )
+            : unarchiveMemory({ teamId, workspaceId, memoryId }))
+        },
+      })
     } finally {
       isMutating.value = false
     }
@@ -328,13 +315,16 @@ export function useMemories(): UseMemoriesReturn {
     if (!teamId || !workspaceId || isMutating.value) return
     isMutating.value = true
     try {
-      await runMemoryWrite(
-        (rows) => rows.map((m) => (m.id === memoryId ? { ...m, pinned } : m)),
-        () =>
-          pinned
+      await runWrite({
+        ...patchMemories((rows) =>
+          rows.map((m) => (m.id === memoryId ? { ...m, pinned } : m))
+        ),
+        fn: async () => {
+          await (pinned
             ? pinMemory({ teamId, workspaceId, memoryId })
-            : unpinMemory({ teamId, workspaceId, memoryId })
-      )
+            : unpinMemory({ teamId, workspaceId, memoryId }))
+        },
+      })
     } finally {
       isMutating.value = false
     }
@@ -349,18 +339,20 @@ export function useMemories(): UseMemoriesReturn {
     if (!teamId || !workspaceId || isMutating.value) return
     isMutating.value = true
     try {
-      await runMemoryWrite(
-        (rows) =>
+      await runWrite({
+        ...patchMemories((rows) =>
           rows.map((m) =>
             m.id === memoryId
               ? { ...m, visibility: shared ? "shared" : "private" }
               : m
-          ),
-        () =>
-          shared
+          )
+        ),
+        fn: async () => {
+          await (shared
             ? shareMemory({ teamId, workspaceId, memoryId })
-            : unshareMemory({ teamId, workspaceId, memoryId })
-      )
+            : unshareMemory({ teamId, workspaceId, memoryId }))
+        },
+      })
     } finally {
       isMutating.value = false
     }
@@ -373,26 +365,14 @@ export function useMemories(): UseMemoriesReturn {
     isMutating.value = true
     try {
       // Optimistically clear the active list(s); the listener reconciles on
-      // release. No rollback snapshot wiring — a failed purge re-fills from the
-      // live snapshot once the hold releases.
-      const previous = activeKeys.value.map(
-        (key) => [key, queryClient.getQueryData<IMemory[]>(key)] as const
-      )
-      const releases = activeKeys.value.map((key) => holdOptimistic(key))
-      for (const [key] of previous) {
-        queryClient.setQueryData<IMemory[]>(key, [])
-      }
-      try {
-        const { data } = await purgeWorkspaceMemories({ teamId, workspaceId })
-        return data.deleted
-      } catch (error) {
-        for (const [key, snapshot] of previous) {
-          queryClient.setQueryData(key, snapshot)
-        }
-        throw error
-      } finally {
-        setTimeout(() => releases.forEach((release) => release()), 120)
-      }
+      // release, and a failed purge rolls the lists back.
+      return await runWrite({
+        ...patchMemories(() => []),
+        fn: async () => {
+          const { data } = await purgeWorkspaceMemories({ teamId, workspaceId })
+          return data.deleted
+        },
+      })
     } finally {
       isMutating.value = false
     }
@@ -405,31 +385,22 @@ export function useMemories(): UseMemoriesReturn {
     isMutating.value = true
     try {
       // Optimistically flip every active row to archived; the listener
-      // reconciles on release. Rollback wiring mirrors `purgeAll`.
-      const previous = activeKeys.value.map(
-        (key) => [key, queryClient.getQueryData<IMemory[]>(key)] as const
-      )
-      const releases = activeKeys.value.map((key) => holdOptimistic(key))
+      // reconciles on release (rolled back on failure).
       const archivedAt = Timestamp.now()
-      for (const [key, snapshot] of previous) {
-        queryClient.setQueryData<IMemory[]>(
-          key,
-          (snapshot ?? []).map((m) =>
+      return await runWrite({
+        ...patchMemories((rows) =>
+          rows.map((m) =>
             m.archived === true ? m : { ...m, archived: true, archivedAt }
           )
-        )
-      }
-      try {
-        const { data } = await archiveWorkspaceMemories({ teamId, workspaceId })
-        return data.archived
-      } catch (error) {
-        for (const [key, snapshot] of previous) {
-          queryClient.setQueryData(key, snapshot)
-        }
-        throw error
-      } finally {
-        setTimeout(() => releases.forEach((release) => release()), 120)
-      }
+        ),
+        fn: async () => {
+          const { data } = await archiveWorkspaceMemories({
+            teamId,
+            workspaceId,
+          })
+          return data.archived
+        },
+      })
     } finally {
       isMutating.value = false
     }
@@ -446,32 +417,23 @@ export function useMemories(): UseMemoriesReturn {
     if (!teamId || !workspaceId || !uid.value || isMutating.value) return 0
     isMutating.value = true
     try {
-      const previous = activeKeys.value.map(
-        (key) => [key, queryClient.getQueryData<IMemory[]>(key)] as const
-      )
-      const releases = activeKeys.value.map((key) => holdOptimistic(key))
       const archivedAt = Timestamp.now()
-      for (const [key, snapshot] of previous) {
-        queryClient.setQueryData<IMemory[]>(
-          key,
-          (snapshot ?? []).map((m) =>
+      return await runWrite({
+        ...patchMemories((rows) =>
+          rows.map((m) =>
             isMyPrivate(m) && m.archived !== true
               ? { ...m, archived: true, archivedAt }
               : m
           )
-        )
-      }
-      try {
-        const { data } = await archiveMyPrivateMemories({ teamId, workspaceId })
-        return data.archived
-      } catch (error) {
-        for (const [key, snapshot] of previous) {
-          queryClient.setQueryData(key, snapshot)
-        }
-        throw error
-      } finally {
-        setTimeout(() => releases.forEach((release) => release()), 120)
-      }
+        ),
+        fn: async () => {
+          const { data } = await archiveMyPrivateMemories({
+            teamId,
+            workspaceId,
+          })
+          return data.archived
+        },
+      })
     } finally {
       isMutating.value = false
     }
@@ -483,27 +445,13 @@ export function useMemories(): UseMemoriesReturn {
     if (!teamId || !workspaceId || !uid.value || isMutating.value) return 0
     isMutating.value = true
     try {
-      const previous = activeKeys.value.map(
-        (key) => [key, queryClient.getQueryData<IMemory[]>(key)] as const
-      )
-      const releases = activeKeys.value.map((key) => holdOptimistic(key))
-      for (const [key, snapshot] of previous) {
-        queryClient.setQueryData<IMemory[]>(
-          key,
-          (snapshot ?? []).filter((m) => !isMyPrivate(m))
-        )
-      }
-      try {
-        const { data } = await purgeMyPrivateMemories({ teamId, workspaceId })
-        return data.deleted
-      } catch (error) {
-        for (const [key, snapshot] of previous) {
-          queryClient.setQueryData(key, snapshot)
-        }
-        throw error
-      } finally {
-        setTimeout(() => releases.forEach((release) => release()), 120)
-      }
+      return await runWrite({
+        ...patchMemories((rows) => rows.filter((m) => !isMyPrivate(m))),
+        fn: async () => {
+          const { data } = await purgeMyPrivateMemories({ teamId, workspaceId })
+          return data.deleted
+        },
+      })
     } finally {
       isMutating.value = false
     }

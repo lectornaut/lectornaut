@@ -9,7 +9,7 @@
  *   onMutate  → cancel in-flight refetches, snapshot for rollback, apply the
  *               optimistic value via `setQueryData`, and HOLD the touched keys
  *               so the live listener can't clobber them with a pre-apply
- *               snapshot (see `holdOptimistic`).
+ *               snapshot (see `acquireOptimisticHold`).
  *   onError   → roll back + release the hold immediately — unless the hold
  *               already timed out (`OPTIMISTIC_HOLD_TIMEOUT_MS`), in which case
  *               the pre-mutation snapshot is stale and the touched keys are
@@ -177,6 +177,30 @@ export function useFirestoreMutation<TVars, TData = void>(
   })
 }
 
+/**
+ * The common optimistic plan: replace each key's cached value with
+ * `update(current)` and restore the pre-apply values on rollback. The previous
+ * values are captured inside `apply`, i.e. AFTER `cancelQueries`, so rollback
+ * restores what the user actually saw.
+ */
+export function patchQueryData<T>(
+  keys: FirestoreQueryKey[],
+  update: (current: T | undefined) => T
+): OptimisticPlan {
+  let previous: (T | undefined)[] = []
+  return {
+    keys,
+    apply: () => {
+      previous = keys.map((key) => queryClient.getQueryData<T>(key))
+      keys.forEach((key, i) =>
+        queryClient.setQueryData<T>(key, update(previous[i]))
+      )
+    },
+    rollback: () =>
+      keys.forEach((key, i) => queryClient.setQueryData(key, previous[i])),
+  }
+}
+
 // ============================================================================
 // The one optimistic-write interface (candidate 6)
 // ============================================================================
@@ -189,16 +213,17 @@ export function useFirestoreMutation<TVars, TData = void>(
 const PENDING_RELEASE_DELAY_MS = 120
 
 /** Vars threaded through the shared `runWrite` mutation. */
-interface RunWriteVars {
+interface RunWriteVars<T = void> {
   keys: FirestoreQueryKey[]
   apply: () => void
   rollback: () => void
-  fn: () => Promise<void>
+  /** The write; its resolved value is what `runWrite` resolves with. */
+  fn: () => Promise<T>
   /** Per-call telemetry source override (falls back to the `useRunWrite` tag). */
   source?: string
 }
 
-export interface RunWriteOptions extends RunWriteVars {
+export interface RunWriteOptions<T = void> extends RunWriteVars<T> {
   /**
    * Optional per-ID UI pending tracking. The ids are added to `ref` before the
    * write and released `PENDING_RELEASE_DELAY_MS` after it settles, so
@@ -221,12 +246,15 @@ export interface RunWriteOptions extends RunWriteVars {
  * `apply`/`rollback` mutate the TanStack cache (and any derived store state);
  * `keys` are held against the live listener until the server-applied write
  * reconciles; `fn` performs the actual write (a Cloud Function callable or
- * `syncEngine.mutate`).
+ * `syncEngine.mutate`). `runWrite` resolves with whatever `fn` resolves with
+ * (e.g. a created id) and rejects with `fn`'s error after rollback.
  */
-export function useRunWrite(
-  source: string
-): (options: RunWriteOptions) => Promise<void> {
-  const mutation = useFirestoreMutation<RunWriteVars, void>({
+export type RunWrite = <T = void>(options: RunWriteOptions<T>) => Promise<T>
+
+export function useRunWrite(source: string): RunWrite {
+  // One mutation instance serves every call, so its data type is erased here
+  // and restored per call from `fn`'s own return type.
+  const mutation = useFirestoreMutation<RunWriteVars<unknown>, unknown>({
     mutationFn: (vars) => vars.fn(),
     optimistic: (vars) => ({
       keys: vars.keys,
@@ -236,7 +264,14 @@ export function useRunWrite(
     source: (vars) => vars.source ?? source,
   })
 
-  return async ({ keys, apply, rollback, fn, pending, source: callSource }) => {
+  return async <T = void>({
+    keys,
+    apply,
+    rollback,
+    fn,
+    pending,
+    source: callSource,
+  }: RunWriteOptions<T>): Promise<T> => {
     if (pending) {
       for (const id of pending.ids) addPending(pending.ref, id)
     }
@@ -253,13 +288,13 @@ export function useRunWrite(
         }, OPTIMISTIC_HOLD_TIMEOUT_MS)
       : null
     try {
-      await mutation.mutateAsync({
+      return (await mutation.mutateAsync({
         keys,
         apply,
         rollback,
         fn,
         source: callSource,
-      })
+      })) as T
     } finally {
       if (pendingWatchdog) clearTimeout(pendingWatchdog)
       if (pending) {

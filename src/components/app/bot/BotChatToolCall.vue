@@ -75,6 +75,10 @@ import {
   IconSearch,
   IconTriangleAlert,
 } from "@/data/icons"
+import { diffHunks, diffLines, type DiffLine } from "@/helpers/lineDiff"
+import { useAuthStore } from "@/stores/authStore"
+import { GENUI_TOOL_NAME } from "@lectornaut/shared/genui"
+import { useFileTreeStore } from "@/stores/fileTreeStore"
 import { useTeamAgentsStore } from "@/stores/teamAgentsStore"
 import { useTeamCustomToolsStore } from "@/stores/teamCustomToolsStore"
 import {
@@ -88,7 +92,8 @@ import {
   GOOGLE_GMAIL_WRITE_TOOL_NAMES,
 } from "@lectornaut/shared/domain"
 import { storeToRefs } from "pinia"
-import { computed, inject, ref, watch, type Component } from "vue"
+import { computed, inject, ref, toRaw, watch, type Component } from "vue"
+import { RouterLink } from "vue-router"
 
 const props = defineProps<{
   tool: BotChatToolCall
@@ -110,7 +115,7 @@ const usedAccountName = computed(() =>
 )
 
 const botChat = inject(BotChatContextKey)
-const { t } = useI18n()
+const { t, locale } = useI18n()
 
 // Resolve the wire name (`tool.name`) to the human-friendly display name
 // admins see in Settings → Custom Tools, applied uniformly to built-in
@@ -1150,90 +1155,17 @@ const searchScopeLabel = (scope: "code" | "write") =>
     ? t("ai.toolCall.search.scopeCode")
     : t("ai.toolCall.search.scopeWrite")
 
-// ── Generic JSON fallback (used for tools without a dedicated view). ───
-const formatJson = (value: unknown): string => {
-  if (value === undefined) return "—"
-  if (typeof value === "string") return value
-  try {
-    return JSON.stringify(value, null, 2)
-  } catch {
-    return String(value)
-  }
-}
-
-const inputText = computed(() => {
-  if (props.tool.input === undefined) return ""
-  // Empty objects (zero-arg tools like rollDice) are noise — hide them.
-  if (
-    typeof props.tool.input === "object" &&
-    props.tool.input !== null &&
-    !Array.isArray(props.tool.input) &&
-    Object.keys(props.tool.input as Record<string, unknown>).length === 0
-  ) {
-    return ""
-  }
-  return formatJson(props.tool.input)
-})
-
-const outputText = computed(() => formatJson(props.tool.output))
-
-// Wrap formatted payload text in a fenced ```json block so the fallback
-// renders through `AppMarkdown` (Shiki) and inherits the same
-// theme-aware highlighting + copy button as every other code block in
-// the chat surface — no separate highlighter needed.
-//
-// The fence is sized one backtick longer than the longest backtick run
-// in the body: pretty-printed JSON can legitimately contain ``` (those
-// aren't escaped by JSON.stringify), and a fixed 3-backtick fence would
-// let such a payload terminate the block early and leak into markdown.
-const toJsonFence = (text: string): string => {
-  const longestBacktickRun =
-    text.match(/`+/g)?.reduce((max, run) => Math.max(max, run.length), 0) ?? 0
-  const fence = "`".repeat(Math.max(3, longestBacktickRun + 1))
-  return `${fence}json\n${text}\n${fence}`
-}
-
-// ── Markdown-preview promotion for the generic fallback ────────────────────
-//
-// Tools without a dedicated renderer still usually carry one
-// human-meaningful text field — a `query` on the way in, a synthesized
-// `answer` on the way out. Rendering that field as real markdown (prose,
-// lists, links) reads far better than burying it in a JSON dump. We probe a
-// small set of common field names in priority order; the first non-empty
-// string wins and is shown as a markdown preview. When nothing matches we
-// fall back to the fenced JSON block, so unfamiliar payloads still render
-// something complete. (`browseInternet` has its own dedicated card above and
-// never reaches here unless its payload is malformed.)
-const INPUT_TEXT_KEYS = ["query", "prompt", "question"] as const
-const OUTPUT_TEXT_KEYS = ["answer", "result", "response", "summary"] as const
-
-const pickTextField = (
-  raw: unknown,
-  keys: readonly string[]
-): string | null => {
-  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null
-  const obj = raw as Record<string, unknown>
-  for (const key of keys) {
-    const value = obj[key]
-    if (typeof value === "string" && value.trim()) return value
-  }
-  return null
-}
-
-const inputPrimaryText = computed(() =>
-  pickTextField(props.tool.input, INPUT_TEXT_KEYS)
-)
-const outputPrimaryText = computed(() =>
-  pickTextField(props.tool.output, OUTPUT_TEXT_KEYS)
-)
-
-const inputMarkdown = computed(() => {
-  if (inputPrimaryText.value) return inputPrimaryText.value
-  return inputText.value ? toJsonFence(inputText.value) : ""
-})
-const outputMarkdown = computed(() => {
-  if (outputPrimaryText.value) return outputPrimaryText.value
-  return toJsonFence(outputText.value)
+// ── Generic fallback (tools without a dedicated view) ───────────────────
+// BotToolPayload lays each payload out by shape. Empty inputs (zero-arg
+// tools like rollDice) are noise, so the input section hides for them.
+const hasInput = computed(() => {
+  const input = props.tool.input
+  if (input === undefined || input === null) return false
+  return !(
+    typeof input === "object" &&
+    !Array.isArray(input) &&
+    Object.keys(input).length === 0
+  )
 })
 
 // ── Humanized fallback section labels ──────────────────────────────────────
@@ -1335,12 +1267,475 @@ const hasCustomDoneRenderer = computed(() => {
       return relatedOutput.value !== null
     case "browseInternet":
       return browseInternetOutput.value !== null
+    case GENUI_TOOL_NAME:
+      return genuiRejection.value !== null
+    case "googleCalendar":
+    case "googleDrive":
+    case "readDriveFile":
+    case "gitHub":
+    case "readGitHubFile":
+    case "googleGmail":
+    case "readGmailMessage":
+      return appResult.value !== null
+    case "readNode":
+    case "createNode":
+    case "updateNodeContent":
+    case "renameNode":
+    case "moveNode":
+    case "archiveNode":
+    case "unarchiveNode":
+      return nodeResult.value !== null
     // Connection writes render their own outcome card — including the
     // user-declined case, which is `ok: false` but NOT an error (so this
     // also keeps `isErrorResult` from painting a deliberate Cancel as
     // "Failed").
     default:
       return (writeConfirm.value?.result ?? null) !== null
+  }
+})
+
+// ── Workspace node tools ────────────────────────────────────────────────────
+//
+// readNode and the node writes share one result row: the doc (icon + name),
+// what happened to it, and the whole row links to it. All share the output
+// `{ ok, nodeId?, name?, message }` (readNode adds `type` + `content`). The
+// name comes from the output, then the input, then the file tree's in-memory
+// cache — no extra reads, so an uncached name falls back to "Untitled".
+const fileTreeStore = useFileTreeStore()
+const { currentTeamId, currentWorkspaceId } = storeToRefs(useAuthStore())
+const asText = (v: unknown): string | undefined =>
+  typeof v === "string" && v ? v : undefined
+
+interface NodeResult {
+  name: string
+  type: "file" | "folder"
+  detail: string
+  failed: boolean
+  to: string | null
+  /** updateNodeContent only, when the doc's earlier text is in this chat. */
+  diff?: { hunks: (DiffLine | null)[]; added: number; removed: number }
+}
+
+// What this chat last saw of a node before this call: its text (the latest
+// earlier readNode result, or createNode/updateNodeContent content) and its
+// name (readNode/createNode/renameNode). Nothing persists the old text
+// server-side (adding it to the tool output would double the tokens sent back
+// to the model), so an edit with no earlier sighting in the chat shows no
+// diff; the name also covers tools whose output omits it (move, archive, ...).
+const DIFF_MAX_ROWS = 200
+
+// A plain-text glimpse of a doc/file/email body: markdown line markers
+// (#, >, -, *) dropped, whitespace collapsed, capped.
+const plainPreview = (text: string): string =>
+  text
+    .replace(/^[\s#>*-]+/gm, "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 300)
+const earlierSighting = (
+  nodeId: string
+): { content?: string; name?: string } => {
+  const seen: { content?: string; name?: string } = {}
+  const self = toRaw(props.tool)
+  for (const message of botChat?.messages.value ?? []) {
+    for (const segment of message.segments ?? []) {
+      if (segment.kind !== "tool") continue
+      const tool = toRaw(segment.tool)
+      if (tool === self) return seen
+      const input = (tool.input ?? {}) as Record<string, unknown>
+      const out = (tool.output ?? {}) as Record<string, unknown>
+      if (out.ok !== true) continue
+      if (String(out.message ?? "").startsWith("Proposed for review")) continue
+      const id = asText(out.nodeId) ?? asText(input.nodeId)
+      if (id !== nodeId) continue
+      if (tool.name === "readNode") {
+        if (typeof out.content === "string") seen.content = out.content
+        seen.name = asText(out.name) ?? seen.name
+      } else if (tool.name === "createNode") {
+        seen.content = asText(input.content) ?? ""
+        seen.name = asText(input.name) ?? seen.name
+      } else if (tool.name === "renameNode") {
+        seen.name = asText(input.name) ?? seen.name
+      } else if (
+        tool.name === "updateNodeContent" &&
+        typeof input.content === "string"
+      ) {
+        seen.content = input.content
+      }
+    }
+  }
+  return seen
+}
+
+const NODE_TOOLS = new Set([
+  "readNode",
+  "createNode",
+  "updateNodeContent",
+  "renameNode",
+  "moveNode",
+  "archiveNode",
+  "unarchiveNode",
+])
+
+const nodeResult = computed<NodeResult | null>(() => {
+  const tool = props.tool.name
+  if (!NODE_TOOLS.has(tool)) return null
+  const out = props.tool.output as Record<string, unknown> | undefined
+  if (!out || typeof out !== "object" || typeof out.ok !== "boolean")
+    return null
+  const input = (props.tool.input ?? {}) as Record<string, unknown>
+  const scope = input.scope === "code" ? "code" : "write"
+  const cached = (id: string | undefined) => {
+    const teamId = currentTeamId.value
+    const workspaceId = currentWorkspaceId.value
+    return id && teamId && workspaceId
+      ? fileTreeStore.getNode(scope, teamId, workspaceId, id)
+      : null
+  }
+  const nodeId = asText(out.nodeId) ?? asText(input.nodeId)
+  const node = cached(nodeId)
+  const sighting = nodeId ? earlierSighting(nodeId) : {}
+  const name =
+    asText(out.name) ??
+    asText(input.name) ??
+    node?.name ??
+    sighting.name ??
+    t("ai.toolCall.node.untitled")
+  const type =
+    (out.type ?? input.type ?? node?.type) === "folder" ? "folder" : "file"
+  const message = asText(out.message) ?? ""
+  // The workflow review gate's success (functions/src/botNodeTools.ts
+  // `captureGate`): nothing was written yet, so there's nothing to open.
+  // ponytail: keyed on the server's English prefix; give the output a
+  // `proposed` flag if that wording ever changes.
+  const proposed = message.startsWith("Proposed for review")
+
+  if (!out.ok) return { name, type, detail: message, failed: true, to: null }
+
+  const folder = (id: unknown) =>
+    !asText(id) || id === "root"
+      ? t("ai.toolCall.node.topLevel")
+      : cached(id as string)?.name
+  let detail: string
+  switch (tool) {
+    case "readNode": {
+      const content = asText(out.content)
+      detail = content ? plainPreview(content) : message
+      break
+    }
+    case "createNode": {
+      // Created at the top level reads as just "New file".
+      const parent = asText(input.parentId) && folder(input.parentId)
+      detail =
+        parent && input.parentId !== "root"
+          ? t(`ai.toolCall.node.createdIn.${type}`, { folder: parent })
+          : t(`ai.toolCall.node.created.${type}`)
+      break
+    }
+    case "updateNodeContent":
+      detail = t("ai.toolCall.node.updated")
+      break
+    case "renameNode":
+      detail = t("ai.toolCall.node.renamed")
+      break
+    case "moveNode": {
+      const parent = folder(input.parentId)
+      detail = parent
+        ? t("ai.toolCall.node.movedTo", { folder: parent })
+        : t("ai.toolCall.node.moved")
+      break
+    }
+    case "archiveNode":
+      detail = t("ai.toolCall.node.archived")
+      break
+    case "unarchiveNode":
+      detail = t("ai.toolCall.node.restored")
+      break
+    default:
+      return null
+  }
+  if (proposed) detail = t("ai.toolCall.node.proposed")
+  const openable =
+    !proposed && !!nodeId && tool !== "archiveNode" && type === "file"
+  let diff: NodeResult["diff"]
+  const before =
+    tool === "updateNodeContent" && !proposed && nodeId
+      ? sighting.content
+      : undefined
+  if (before !== undefined && typeof input.content === "string") {
+    const lines = diffLines(before, input.content)
+    const added = lines.filter((l) => l.kind === "add").length
+    const removed = lines.filter((l) => l.kind === "del").length
+    if (added || removed) {
+      const hunks = diffHunks(lines)
+      diff = {
+        hunks:
+          hunks.length > DIFF_MAX_ROWS
+            ? [...hunks.slice(0, DIFF_MAX_ROWS), null]
+            : hunks,
+        added,
+        removed,
+      }
+      detail = t("ai.toolCall.node.updatedLines", { added, removed })
+    }
+  }
+  return {
+    name,
+    type,
+    detail,
+    failed: false,
+    to: openable ? `/${scope}/${nodeId}` : null,
+    diff,
+  }
+})
+
+// ── Connected-app read tools ────────────────────────────────────────────────
+//
+// Calendar / Drive / GitHub / Gmail lookups all return `{ ok, message, ... }`
+// with a list (or one item) of things that live in the app. They share one
+// result shape: rows of title + meta line (+ an optional body glimpse), each
+// opening the item in its app. The tool row's header already carries the
+// app icon, so rows stay bare. `ok: false` shows the server's message as the
+// error; an empty list shows the server's "nothing found" message.
+interface AppRow {
+  key: string
+  title: string
+  meta: string
+  preview?: string
+  href: string | null
+  /** Unread email. */
+  strong?: boolean
+}
+interface AppResult {
+  rows: AppRow[]
+  empty: string | null
+  error: string | null
+}
+
+const objs = (v: unknown): Record<string, unknown>[] =>
+  Array.isArray(v)
+    ? v.filter(
+        (x): x is Record<string, unknown> => !!x && typeof x === "object"
+      )
+    : []
+const metaLine = (...parts: (string | null | undefined | false)[]) =>
+  parts.filter(Boolean).join(" · ")
+const formatWhen = (iso: unknown, allDay = false): string | undefined => {
+  if (typeof iso !== "string") return undefined
+  // A bare YYYY-MM-DD is a calendar date, not UTC midnight.
+  const date = new Date(allDay || iso.length === 10 ? `${iso}T00:00` : iso)
+  if (Number.isNaN(date.getTime())) return undefined
+  return date.toLocaleString(
+    locale.value,
+    allDay
+      ? { dateStyle: "medium" }
+      : { dateStyle: "medium", timeStyle: "short" }
+  )
+}
+const formatRange = (start: unknown, end: unknown, allDay: boolean) => {
+  const a = formatWhen(start, allDay)
+  const b = formatWhen(end, allDay)
+  if (!a) return undefined
+  if (allDay) return a
+  try {
+    // "Jan 3, 2027, 10:00 – 11:00 AM" — shared parts said once.
+    return new Intl.DateTimeFormat(locale.value, {
+      dateStyle: "medium",
+      timeStyle: "short",
+    }).formatRange(new Date(start as string), new Date(end as string))
+  } catch {
+    return b ? `${a} – ${b}` : a
+  }
+}
+const issueRow = (issue: Record<string, unknown>): AppRow => ({
+  key: `${asText(issue.repo) ?? ""}#${String(issue.number)}`,
+  title: `#${String(issue.number)} ${asText(issue.title) ?? ""}`.trim(),
+  meta: metaLine(
+    asText(issue.repo),
+    issue.isPullRequest
+      ? t("ai.toolCall.app.pullRequest")
+      : t("ai.toolCall.app.issue"),
+    asText(issue.state),
+    asText(issue.author),
+    typeof issue.commentCount === "number" &&
+      issue.commentCount > 0 &&
+      t("ai.toolCall.app.comments", issue.commentCount)
+  ),
+  href: asText(issue.url) ?? null,
+})
+const emailRow = (email: Record<string, unknown>): AppRow => ({
+  key: asText(email.id) ?? "",
+  title: asText(email.subject) ?? t("ai.toolCall.app.noSubject"),
+  meta: metaLine(asText(email.from), formatWhen(email.date)),
+  preview: asText(email.snippet),
+  href: asText(email.link) ?? null,
+  strong: email.unread === true,
+})
+const driveRow = (file: Record<string, unknown>): AppRow => ({
+  key: asText(file.id) ?? "",
+  title: asText(file.name) ?? t("ai.toolCall.node.untitled"),
+  meta: metaLine(formatWhen(file.modifiedTime), asText(file.owner)),
+  href: asText(file.link) ?? null,
+})
+// readGitHubFile returns only kind + content; link from the input.
+const gitHubFileHref = (input: Record<string, unknown>): string | null => {
+  const repo = asText(input.repo)
+  if (!repo) return null
+  if (/^https?:\/\//.test(repo)) return repo
+  if (!/^[\w.-]+\/[\w.-]+$/.test(repo)) return null
+  const path = asText(input.path)
+  return path
+    ? `https://github.com/${repo}/blob/${asText(input.ref) ?? "HEAD"}/${path}`
+    : `https://github.com/${repo}`
+}
+const withPreview = (row: AppRow, out: Record<string, unknown>): AppRow => {
+  const content = asText(out.content)
+  return {
+    ...row,
+    preview: content
+      ? plainPreview(content) +
+        (out.truncated === true ? ` ${t("ai.toolCall.app.truncated")}` : "")
+      : (asText(out.message) ?? row.preview),
+  }
+}
+
+const appResult = computed<AppResult | null>(() => {
+  const out = props.tool.output as Record<string, unknown> | undefined
+  if (!out || typeof out !== "object" || typeof out.ok !== "boolean")
+    return null
+  const message = asText(out.message) ?? ""
+  const input = (props.tool.input ?? {}) as Record<string, unknown>
+  let rows: AppRow[]
+  switch (props.tool.name) {
+    case "googleCalendar":
+      rows = objs(out.events).map((event) => ({
+        key: asText(event.id) ?? "",
+        title: asText(event.summary) ?? t("ai.toolCall.app.noTitle"),
+        meta: metaLine(
+          formatRange(event.start, event.end, event.allDay === true),
+          asText(event.location),
+          typeof event.attendeeCount === "number" &&
+            event.attendeeCount > 1 &&
+            t("ai.toolCall.app.attendees", event.attendeeCount)
+        ),
+        href: asText(event.link) ?? null,
+      }))
+      break
+    case "googleDrive":
+      rows = objs(out.files).map(driveRow)
+      break
+    case "readDriveFile": {
+      const file = objs([out.file])[0]
+      rows = file ? [withPreview(driveRow(file), out)] : []
+      break
+    }
+    case "gitHub": {
+      const issue = objs([out.issue])[0]
+      rows = issue
+        ? [
+            {
+              ...issueRow(issue),
+              preview: asText(issue.body) && plainPreview(issue.body as string),
+            },
+          ]
+        : objs(out.issues).map(issueRow)
+      break
+    }
+    case "readGitHubFile": {
+      const repo = asText(input.repo) ?? ""
+      const path = asText(input.path)
+      rows = out.ok
+        ? [
+            withPreview(
+              {
+                key: `${repo}/${path ?? ""}`,
+                title: path ?? repo,
+                meta: metaLine(
+                  path && repo,
+                  asText(input.ref),
+                  out.kind === "dir" && t("ai.toolCall.app.folder")
+                ),
+                href: gitHubFileHref(input),
+              },
+              out
+            ),
+          ]
+        : []
+      break
+    }
+    case "googleGmail":
+      rows = objs(out.emails).map(emailRow)
+      break
+    case "readGmailMessage": {
+      const email = objs([out.email])[0]
+      const files = objs(out.attachments)
+      rows = email
+        ? [
+            withPreview(
+              {
+                ...emailRow(email),
+                meta: metaLine(
+                  emailRow(email).meta,
+                  files.length > 0 &&
+                    t("ai.toolCall.app.attachments", files.length)
+                ),
+              },
+              out
+            ),
+          ]
+        : []
+      break
+    }
+    default:
+      return null
+  }
+  if (!out.ok) return { rows: [], empty: null, error: message }
+  return { rows, empty: rows.length ? null : message, error: null }
+})
+
+// ── Rejected renderUI form ──────────────────────────────────────────────────
+//
+// A spec the server refused (`{ ok: false, errors }`). The errors are written
+// for the model, which is told to fix them and call again, so the card leads
+// with plain words and keeps the errors as small print. When a later accepted
+// render of the same surfaceId exists, the retry worked: say so, and don't
+// paint the row as failed.
+const genuiRejection = computed<{
+  title: string | null
+  errors: string[]
+  retried: boolean
+} | null>(() => {
+  if (props.tool.name !== GENUI_TOOL_NAME) return null
+  const out = props.tool.output as Record<string, unknown> | undefined
+  if (out?.ok !== false) return null
+  const input = (props.tool.input ?? {}) as Record<string, unknown>
+  const surfaceId = asText(input.surfaceId)
+  let retried = false
+  if (surfaceId) {
+    const self = toRaw(props.tool)
+    let after = false
+    for (const message of botChat?.messages.value ?? []) {
+      for (const segment of message.segments ?? []) {
+        if (segment.kind !== "tool") continue
+        const tool = toRaw(segment.tool)
+        if (tool === self) after = true
+        else if (
+          after &&
+          tool.name === GENUI_TOOL_NAME &&
+          (tool.input as Record<string, unknown> | undefined)?.surfaceId ===
+            surfaceId &&
+          (tool.output as Record<string, unknown> | undefined)?.ok === true
+        )
+          retried = true
+      }
+    }
+  }
+  return {
+    title: asText(input.title) ?? null,
+    errors: Array.isArray(out.errors)
+      ? out.errors.filter((e): e is string => typeof e === "string")
+      : [],
+    retried,
   }
 })
 
@@ -1367,6 +1762,9 @@ const isErrorResult = computed<boolean>(() => {
   // below precisely because that suppression would otherwise hide it.
   if (writeConfirm.value) return writeConfirm.value.result?.kind === "failed"
   if (delegationOutput.value) return delegationOutput.value.failed
+  if (nodeResult.value) return nodeResult.value.failed
+  if (genuiRejection.value) return !genuiRejection.value.retried
+  if (appResult.value) return appResult.value.error !== null
   // Tools with a dedicated card render their own success/failure story, so
   // we don't second-guess them — only probe the generic fallback path.
   if (hasCustomDoneRenderer.value) return false
@@ -1593,21 +1991,14 @@ const traceStatus = computed<"pending" | "running" | "error" | undefined>(
         </Card>
 
         <!-- ============================================================== -->
-        <!-- Resolved interrupt: question (header) + the chosen answer. A -->
-        <!-- completed result, so it shares the done-state result anatomy -->
-        <!-- rather than staying a transient-state Item. -->
+        <!-- Resolved interrupt: the same Questionnaire the user answered, -->
+        <!-- read-only, holding ONLY the chosen answer, ticked. -->
         <!-- ============================================================== -->
-        <Card
+        <BotPickedAnswer
           v-else-if="isResolvedInterrupt && questionText && interruptAnswer"
-        >
-          <CardHeader>
-            <CardTitle>{{ questionText }}</CardTitle>
-          </CardHeader>
-          <CardContent class="flex items-center gap-2">
-            <IconCheck class="text-muted-foreground" />
-            <span class="text-foreground">{{ interruptAnswer }}</span>
-          </CardContent>
-        </Card>
+          :title="questionText"
+          :answers="[interruptAnswer]"
+        />
 
         <!-- ============================================================== -->
         <!-- Connection-write outcome: the REAL write result (or the       -->
@@ -2060,25 +2451,175 @@ const traceStatus = computed<"pending" | "running" | "error" | undefined>(
         </Card>
 
         <!-- ============================================================== -->
-        <!-- Fallback: unknown tool name OR narrower failed. Show a markdown -->
-        <!-- preview of a recognized text field (query / answer / …) when -->
-        <!-- present, else a JSON dump, so the message column at least -->
-        <!-- carries something meaningful. -->
+        <!-- Rejected renderUI form: plain words first, the model-facing  -->
+        <!-- validation errors as small print.                            -->
+        <!-- ============================================================== -->
+        <Card v-else-if="genuiRejection">
+          <CardHeader>
+            <CardTitle>
+              {{ genuiRejection.title ?? t("ai.genui.rejected.untitled") }}
+            </CardTitle>
+            <CardDescription class="flex items-center gap-2">
+              <IconTriangleAlert
+                v-if="!genuiRejection.retried"
+                class="text-destructive shrink-0"
+              />
+              {{
+                genuiRejection.retried
+                  ? t("ai.genui.rejected.retried")
+                  : t("ai.genui.rejected.failed")
+              }}
+            </CardDescription>
+          </CardHeader>
+          <CardContent v-if="genuiRejection.errors.length">
+            <ul
+              class="text-muted-foreground flex list-disc flex-col gap-1 ps-4 font-mono text-xs break-words"
+            >
+              <li v-for="(error, index) in genuiRejection.errors" :key="index">
+                {{ error }}
+              </li>
+            </ul>
+          </CardContent>
+        </Card>
+
+        <!-- ============================================================== -->
+        <!-- Connected-app reads: one row per event / file / issue / email, -->
+        <!-- each opening the item in its app.                              -->
+        <!-- ============================================================== -->
+        <Card v-else-if="appResult">
+          <CardContent>
+            <p
+              v-if="appResult.error || appResult.empty"
+              :class="[
+                'flex items-center gap-2 text-sm',
+                appResult.error ? 'text-destructive' : 'text-muted-foreground',
+              ]"
+            >
+              <IconTriangleAlert v-if="appResult.error" class="shrink-0" />
+              {{ appResult.error ?? appResult.empty }}
+            </p>
+            <ItemGroup v-else>
+              <Item
+                v-for="row in appResult.rows"
+                :key="row.key"
+                :as="row.href ? 'a' : 'div'"
+                :href="row.href ?? undefined"
+                :target="row.href ? '_blank' : undefined"
+                :rel="row.href ? 'noopener noreferrer' : undefined"
+                variant="outline"
+                size="xs"
+              >
+                <ItemContent>
+                  <ItemTitle
+                    :class="['wrap-break-word', !row.strong && 'font-normal']"
+                  >
+                    {{ row.title }}
+                  </ItemTitle>
+                  <ItemDescription v-if="row.meta" class="text-xs">
+                    {{ row.meta }}
+                  </ItemDescription>
+                  <ItemDescription
+                    v-if="row.preview"
+                    class="text-foreground/80 text-xs"
+                  >
+                    {{ row.preview }}
+                  </ItemDescription>
+                </ItemContent>
+                <ItemActions v-if="row.href">
+                  <IconArrowUpRight class="text-muted-foreground" />
+                </ItemActions>
+              </Item>
+            </ItemGroup>
+          </CardContent>
+        </Card>
+
+        <!-- ============================================================== -->
+        <!-- Workspace node tools: one row per doc — icon, name, what      -->
+        <!-- happened (or the error), and the row opens the doc.           -->
+        <!-- ============================================================== -->
+        <Card v-else-if="nodeResult">
+          <CardContent>
+            <Item
+              :as="nodeResult.to ? RouterLink : 'div'"
+              :to="nodeResult.to ?? undefined"
+              variant="outline"
+              size="xs"
+            >
+              <ItemMedia variant="icon">
+                <Component
+                  :is="nodeResult.type === 'folder' ? IconFolder : IconFileText"
+                  class="text-muted-foreground"
+                />
+              </ItemMedia>
+              <ItemContent>
+                <ItemTitle class="break-all">{{ nodeResult.name }}</ItemTitle>
+                <ItemDescription
+                  :class="['text-xs', nodeResult.failed && 'text-destructive']"
+                >
+                  {{ nodeResult.detail }}
+                </ItemDescription>
+              </ItemContent>
+              <ItemActions v-if="nodeResult.to">
+                <IconArrowUpRight class="text-muted-foreground" />
+              </ItemActions>
+            </Item>
+            <!-- The edit as a line diff: changed lines with two lines of -->
+            <!-- context; a skipped stretch shows as a dimmed "⋯" row. -->
+            <div
+              v-if="nodeResult.diff"
+              class="mt-2 max-h-72 overflow-auto rounded-2xl border py-1 font-mono text-xs leading-5"
+              :aria-label="nodeResult.detail"
+              role="group"
+            >
+              <template
+                v-for="(line, index) in nodeResult.diff.hunks"
+                :key="index"
+              >
+                <div
+                  v-if="line === null"
+                  class="text-muted-foreground/60 px-3 select-none"
+                  aria-hidden="true"
+                >
+                  ⋯
+                </div>
+                <div
+                  v-else
+                  :class="[
+                    'flex gap-2 px-3 break-all whitespace-pre-wrap',
+                    line.kind === 'add' && 'bg-muted text-foreground',
+                    line.kind === 'del' &&
+                      'bg-destructive/10 text-muted-foreground',
+                    line.kind === 'same' && 'text-muted-foreground',
+                  ]"
+                >
+                  <span class="w-2 shrink-0 select-none" aria-hidden="true">{{
+                    line.kind === "add" ? "+" : line.kind === "del" ? "−" : ""
+                  }}</span>
+                  <span class="min-w-0">{{ line.text || " " }}</span>
+                </div>
+              </template>
+            </div>
+          </CardContent>
+        </Card>
+
+        <!-- ============================================================== -->
+        <!-- Fallback: unknown tool name OR narrower failed. Each payload -->
+        <!-- laid out by shape (fields, text, table, JSON for the rest). -->
         <!-- ============================================================== -->
         <Card v-else-if="!hasCustomDoneRenderer">
-          <CardContent class="flex flex-col gap-2">
-            <div v-if="inputMarkdown" class="flex flex-col gap-2">
-              <span class="text-muted-foreground text-xs font-medium uppercase">
+          <CardContent class="flex flex-col gap-4">
+            <section v-if="hasInput" class="flex flex-col gap-2">
+              <h4 class="text-foreground text-sm font-medium">
                 {{ inputLabel }}
-              </span>
-              <AppMarkdown surface="chat" :content="inputMarkdown" />
-            </div>
-            <div class="flex flex-col gap-2">
-              <span class="text-muted-foreground text-xs font-medium uppercase">
+              </h4>
+              <BotToolPayload :value="tool.input" />
+            </section>
+            <section class="flex flex-col gap-2">
+              <h4 class="text-foreground text-sm font-medium">
                 {{ outputLabel }}
-              </span>
-              <AppMarkdown surface="chat" :content="outputMarkdown" />
-            </div>
+              </h4>
+              <BotToolPayload :value="tool.output" />
+            </section>
           </CardContent>
         </Card>
       </TraceCollapsibleContent>

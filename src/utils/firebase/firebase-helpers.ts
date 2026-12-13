@@ -26,6 +26,7 @@ import {
   groupSchema,
   membershipPreferencesSchema,
   teamSchema,
+  teamUsageSchema,
   userPreferencesSchema,
   userSchema,
   workspaceSchema,
@@ -35,11 +36,13 @@ import {
   membershipWorkspaceRecordSchema,
 } from "@/schemas/membership"
 import { memorySchema, type IMemory } from "@/schemas/memory"
+import { teamSecurityConfigSchema } from "@/schemas/sso"
 import type {
   IBotSession,
   IGroup,
   IMembershipPreferences,
   ITeam,
+  ITeamUsage,
   IUser,
   IUserPreferences,
   IWorkspace,
@@ -48,6 +51,7 @@ import type {
   IMembershipDocData,
   IMembershipWorkspaceRecord,
 } from "@/types/membership"
+import type { ITeamSecurityConfig } from "@/types/sso"
 import {
   collection,
   collectionGroup,
@@ -80,6 +84,14 @@ const userPreferencesConverter = zodConverter<IUserPreferences>(
   "userPreferences"
 )
 const teamConverter = zodConverter<ITeam>(teamSchema, "team")
+const teamSecurityConfigConverter = zodConverter<ITeamSecurityConfig>(
+  teamSecurityConfigSchema,
+  "teamSecurityConfig"
+)
+const teamUsageConverter = zodConverter<ITeamUsage>(
+  teamUsageSchema,
+  "teamUsage"
+)
 const workspaceConverter = zodConverter<IWorkspace>(
   workspaceSchema,
   "workspace"
@@ -141,6 +153,24 @@ export const getUserPreferencesRef = (userId: string) =>
 export const getTeamRef = (teamId: string) =>
   doc(firestore, "teams", teamId).withConverter(teamConverter)
 
+/** Get a reference to a team's security / SSO config (functions-only write). */
+export const getTeamSecurityConfigRef = (teamId: string) =>
+  doc(firestore, "teams", teamId, "settings", "security").withConverter(
+    teamSecurityConfigConverter
+  )
+
+/** Get a reference to a team's monthly usage doc (`monthKey` = "YYYY-MM"). */
+export const getTeamUsageRef = (teamId: string, monthKey: string) =>
+  doc(firestore, "teams", teamId, "usage", monthKey).withConverter(
+    teamUsageConverter
+  )
+
+/** A team's monthly usage docs (ids "YYYY-MM"), validated on read. */
+export const getTeamUsageCollection = (teamId: string) =>
+  collection(firestore, "teams", teamId, "usage").withConverter(
+    teamUsageConverter
+  )
+
 /** Get a reference to a membership document. */
 export const getMembershipRef = (teamId: string, userId: string) =>
   doc(firestore, "teams", teamId, "memberships", userId).withConverter(
@@ -196,15 +226,6 @@ export const getUsersCollection = () =>
 /** Get the teams collection reference (validated on read). */
 export const getTeamsCollection = () =>
   collection(firestore, "teams").withConverter(teamConverter)
-
-/**
- * Get the todos collection reference.
- *
- * Unconverted: no domain schema exists for todos (the demo `taskSchema` in
- * `src/data/schema.ts` is unrelated UI fixture data). This export has no
- * call sites and is a candidate for removal in a later cleanup.
- */
-export const getTodosCollection = () => collection(firestore, "todos")
 
 /** Get memberships subcollection for a team (validated on read). */
 export const getTeamMembershipsCollection = (teamId: string) =>

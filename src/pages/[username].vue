@@ -8,7 +8,6 @@ import {
 import { usePageTitle } from "@/composables/usePageTitle"
 import { useTeamActions } from "@/composables/useTeamActions"
 import { IconAtSign, IconGlobe, IconLock, IconSettings } from "@/data/icons"
-import { firestore } from "@/modules/firebase"
 import {
   getTeamByUsername,
   getUserByUsername,
@@ -16,8 +15,8 @@ import {
   type UserFetchResult,
 } from "@/queries/username"
 import type { DocumentData } from "firebase/firestore"
-import { doc } from "firebase/firestore"
 import { useRoute, useRouter } from "vue-router"
+import { getUserRef } from "@/utils/firebase/firebase-helpers"
 import { useDocumentQuery } from "@/utils/firebase/firebase-query"
 import { useCurrentUser, useIsCurrentUserLoaded } from "vuefire"
 
@@ -35,7 +34,7 @@ const { t } = useI18n()
 
 const currentUser = useCurrentUser()
 const currentUserRef = computed(() =>
-  currentUser.value ? doc(firestore, "users", currentUser.value.uid) : null
+  currentUser.value ? getUserRef(currentUser.value.uid) : null
 )
 const { data: currentUserData } = useDocumentQuery(currentUserRef)
 

@@ -31,7 +31,6 @@ import {
 } from "@/composables/useFunctions"
 import { isBuiltInAgentId } from "@/data/builtInAgents"
 import { toast } from "@/helpers/toast"
-import { queryClient } from "@/modules/queryClient"
 import { useAuthStore } from "@/stores/authStore"
 import { useMembershipStore } from "@/stores/membershipStore"
 import type { IBotSession } from "@/types/domain"
@@ -41,10 +40,8 @@ import {
   createSharedBotSessionsQuery,
   createWorkspaceBotSessionsQuery,
 } from "@/utils/firebase/firebase-helpers"
-import {
-  holdOptimistic,
-  useCollectionQuery,
-} from "@/utils/firebase/firebase-query"
+import { patchQueryData, useRunWrite } from "@/utils/firebase/firebase-mutation"
+import { useCollectionQuery } from "@/utils/firebase/firebase-query"
 import { queryKeys } from "@/utils/firebase/firebase-query-keys"
 import { Timestamp, type Query } from "firebase/firestore"
 import { storeToRefs } from "pinia"
@@ -171,44 +168,28 @@ export function useWorkspaceBotSessions(): UseWorkspaceBotSessionsReturn {
   // disable buttons while a batch runs.
   const isMutating = ref(false)
 
-  // Optimistic cache write: patch the live botSessions cache (keyed with the
-  // same `scope:workspace-all` params as the admin query), hold the key against
-  // the listener, run the callable, then reconcile on release / roll back on
-  // error. `isMutating` still gates the dialog spinner + sequential bulk
-  // actions; this just makes the LIST reflect the change instantly.
-  const runSessionWrite = async (
+  // Optimistic cache write via `runWrite`: patch the live botSessions cache
+  // (keyed with the same scope params as the view's queries), hold the keys
+  // against the listener, run the callable, then reconcile on release / roll
+  // back on error. `isMutating` still gates the dialog spinner + sequential
+  // bulk actions; this just makes the LIST reflect the change instantly.
+  const runWrite = useRunWrite("botSessions")
+
+  // Patch every cache key the current view subscribes to.
+  const patchSessions = (
     teamId: string,
     workspaceId: string,
-    applyOptimistic: (current: IBotSession[]) => IBotSession[],
-    run: () => Promise<unknown>
-  ): Promise<void> => {
-    // Patch every cache key the current view subscribes to.
-    const keys = activeScopes.value.map((scope) =>
-      queryKeys.list(`teams/${teamId}/workspaces/${workspaceId}/botSessions`, {
-        scope,
-      })
+    update: (current: IBotSession[]) => IBotSession[]
+  ) =>
+    patchQueryData<IBotSession[]>(
+      activeScopes.value.map((scope) =>
+        queryKeys.list(
+          `teams/${teamId}/workspaces/${workspaceId}/botSessions`,
+          { scope }
+        )
+      ),
+      (current = []) => update(current)
     )
-    const snapshots = keys.map(
-      (key) => [key, queryClient.getQueryData<IBotSession[]>(key)] as const
-    )
-    const releases = keys.map((key) => holdOptimistic(key))
-    for (const [key, previous] of snapshots) {
-      queryClient.setQueryData<IBotSession[]>(
-        key,
-        applyOptimistic(previous ?? [])
-      )
-    }
-    try {
-      await run()
-    } catch (error) {
-      for (const [key, previous] of snapshots) {
-        queryClient.setQueryData(key, previous)
-      }
-      throw error
-    } finally {
-      setTimeout(() => releases.forEach((release) => release()), 120)
-    }
-  }
 
   const rename = async (id: string, title: string): Promise<boolean> => {
     const teamId = currentTeamId.value
@@ -222,19 +203,19 @@ export function useWorkspaceBotSessions(): UseWorkspaceBotSessionsReturn {
     if (isMutating.value) return false
     isMutating.value = true
     try {
-      await runSessionWrite(
-        teamId,
-        workspaceId,
-        (current) =>
-          current.map((s) => (s.id === id ? { ...s, title: trimmed } : s)),
-        () =>
-          renameBotSession({
+      await runWrite({
+        ...patchSessions(teamId, workspaceId, (current) =>
+          current.map((s) => (s.id === id ? { ...s, title: trimmed } : s))
+        ),
+        fn: async () => {
+          await renameBotSession({
             teamId,
             workspaceId,
             sessionId: id,
             title: trimmed,
           })
-      )
+        },
+      })
       return true
     } catch (error) {
       console.error("[useWorkspaceBotSessions] rename failed:", error)
@@ -252,18 +233,23 @@ export function useWorkspaceBotSessions(): UseWorkspaceBotSessionsReturn {
     if (isMutating.value) return false
     isMutating.value = true
     try {
-      await runSessionWrite(
-        teamId,
-        workspaceId,
-        (current) =>
+      await runWrite({
+        ...patchSessions(teamId, workspaceId, (current) =>
           current.map((s) =>
             s.id === id
               ? { ...s, archivedAt: archived ? Timestamp.now() : null }
               : s
-          ),
-        () =>
-          archiveBotSession({ teamId, workspaceId, sessionId: id, archived })
-      )
+          )
+        ),
+        fn: async () => {
+          await archiveBotSession({
+            teamId,
+            workspaceId,
+            sessionId: id,
+            archived,
+          })
+        },
+      })
       return true
     } catch (error) {
       console.error("[useWorkspaceBotSessions] archive failed:", error)
@@ -281,12 +267,14 @@ export function useWorkspaceBotSessions(): UseWorkspaceBotSessionsReturn {
     if (isMutating.value) return false
     isMutating.value = true
     try {
-      await runSessionWrite(
-        teamId,
-        workspaceId,
-        (current) => current.filter((s) => s.id !== id),
-        () => deleteBotSession({ teamId, workspaceId, sessionId: id })
-      )
+      await runWrite({
+        ...patchSessions(teamId, workspaceId, (current) =>
+          current.filter((s) => s.id !== id)
+        ),
+        fn: async () => {
+          await deleteBotSession({ teamId, workspaceId, sessionId: id })
+        },
+      })
       return true
     } catch (error) {
       console.error("[useWorkspaceBotSessions] delete failed:", error)

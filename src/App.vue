@@ -8,6 +8,7 @@ import { useMenuActionHotkey } from "@/composables/useMenuActionHotkey"
 import { useNativeNotificationDelivery } from "@/composables/useNativeNotificationDelivery"
 import { usePageTitles } from "@/composables/usePageTitle"
 import { useTabRouterSync } from "@/composables/useTabRouterSync"
+import { resolveRedirect } from "@/modules/router"
 import { useCurrentUser } from "vuefire"
 
 const user = useCurrentUser()
@@ -61,11 +62,7 @@ watch(
 
     // Handle authenticated user landing on guest-only routes (e.g., /enter)
     if (currentUser && route.meta.requiresGuest === true) {
-      const redirect =
-        typeof route.query?.redirect === "string"
-          ? route.query.redirect
-          : "/start"
-      await router.push(redirect)
+      await router.push(resolveRedirect(route.query.redirect))
     }
   },
   { immediate: true }

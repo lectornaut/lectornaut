@@ -43,10 +43,10 @@ const accentSwatchStyle = (option: ColorSwatch<AccentId>) => ({
 </script>
 
 <template>
-  <div class="p-4">
+  <div>
     <FieldGroup>
       <FieldSet>
-        <Field orientation="horizontal">
+        <Field orientation="responsive">
           <FieldContent>
             <FieldLabel for="onboarding-theme">{{
               t("settings.preferences.theme.label")
@@ -76,7 +76,7 @@ const accentSwatchStyle = (option: ColorSwatch<AccentId>) => ({
           </Select>
         </Field>
 
-        <Field orientation="horizontal">
+        <Field orientation="responsive">
           <FieldContent>
             <FieldLabel for="onboarding-base">{{
               t("pages.welcome.onboarding.appearanceFlow.baseLabel")
@@ -94,7 +94,7 @@ const accentSwatchStyle = (option: ColorSwatch<AccentId>) => ({
               class="bg-background size-control rounded-control aspect-square cursor-pointer appearance-none border p-[calc((var(--spacing-control)-2px)/2-var(--spacing)*1.5)]"
             />
             <Select id="onboarding-base" v-model="base">
-              <SelectTrigger>
+              <SelectTrigger class="grow">
                 <SelectValue
                   :placeholder="
                     t('pages.welcome.onboarding.appearanceFlow.basePlaceholder')
@@ -131,7 +131,7 @@ const accentSwatchStyle = (option: ColorSwatch<AccentId>) => ({
           </div>
         </Field>
 
-        <Field orientation="horizontal">
+        <Field orientation="responsive">
           <FieldContent>
             <FieldLabel for="onboarding-accent">{{
               t("settings.preferences.accent.label")
@@ -149,7 +149,7 @@ const accentSwatchStyle = (option: ColorSwatch<AccentId>) => ({
               class="bg-background size-control rounded-control aspect-square cursor-pointer appearance-none border p-[calc((var(--spacing-control)-2px)/2-var(--spacing)*1.5)]"
             />
             <Select id="onboarding-accent" v-model="accent">
-              <SelectTrigger>
+              <SelectTrigger class="grow">
                 <SelectValue
                   :placeholder="t('settings.preferences.accent.placeholder')"
                 />
@@ -186,7 +186,7 @@ const accentSwatchStyle = (option: ColorSwatch<AccentId>) => ({
           </div>
         </Field>
 
-        <Field orientation="horizontal">
+        <Field orientation="responsive">
           <FieldContent>
             <FieldLabel for="onboarding-language">{{
               t("settings.preferences.language.label")

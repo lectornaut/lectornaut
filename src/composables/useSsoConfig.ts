@@ -10,11 +10,9 @@ import {
   type TestSsoConnectionRequest,
 } from "@/composables/useFunctions"
 import { useLoadingState } from "@/composables/useLoadingState"
-import { firestore } from "@/modules/firebase"
-import type { ITeamSecurityConfig } from "@/types/sso"
 import { defaultLoginMethods, defaultSsoConfig } from "@/types/sso"
+import { getTeamSecurityConfigRef } from "@/utils/firebase/firebase-helpers"
 import { useDocumentQuery } from "@/utils/firebase/firebase-query"
-import { doc, type DocumentReference } from "firebase/firestore"
 import { toValue, type MaybeRefOrGetter } from "vue"
 
 type SsoOperation =
@@ -32,12 +30,7 @@ export function useSsoConfig(teamId: MaybeRefOrGetter<string | null>) {
   const securityDocRef = computed(() => {
     const id = toValue(teamId)
     if (!id) return null
-    // This collection has no Zod converter; assert the row shape on the ref
-    // (what the previous `useDocument<ITeamSecurityConfig>` did implicitly).
-    return doc(
-      firestore,
-      `teams/${id}/settings/security`
-    ) as DocumentReference<ITeamSecurityConfig>
+    return getTeamSecurityConfigRef(id)
   })
 
   const { data: securityConfig, isLoading: loadingConfig } =

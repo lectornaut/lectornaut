@@ -54,6 +54,8 @@ export function useTabRouterSync() {
   // Route showing when the workspace switched; consumed on the first hydrated
   // sync so it isn't materialized as a tab in the new workspace.
   let switchedFromPath: string | null = null
+  // Paths with a Case E `addTab` in flight (dedupes re-entrant route syncs).
+  const addingPaths = new Set<string>()
 
   // ----------------------------------------------------------------------------
   // Core synchronization: Route → Store (primary truth)
@@ -133,8 +135,19 @@ export function useTabRouterSync() {
       }
 
       // Case E: fall back to opening a fresh tab (optimistic add sets active id).
-      if (route.name) {
-        await addTab(newPath, tabLabel())
+      // The apply runs a few microtasks into `addTab`, so a route change that
+      // re-enters before it lands must not add the same path twice. A refused
+      // persist rolls the tab back; never leak it unhandled or leave the
+      // initial-sync flag stuck.
+      if (route.name && !addingPaths.has(newPath)) {
+        addingPaths.add(newPath)
+        try {
+          await addTab(newPath, tabLabel())
+        } catch {
+          // rolled back by runWrite
+        } finally {
+          addingPaths.delete(newPath)
+        }
       }
 
       isInitialRouteSync = false
@@ -243,12 +256,18 @@ export function useTabActions({ beginRename }: UseTabActionsOptions) {
       return
     }
 
+    // Don't block navigation on the server ack (offline/parked it never
+    // comes): the optimistic apply makes the tab active and the Store→Route
+    // watcher follows it. This post-ack navigate only covers the initial-sync
+    // window, where that watcher defers — and only if the tab is still active.
     const newTab = await addTab(fullPath, name)
-    if (newTab) navigateToTab(newTab)
+    if (activeTabId.value === newTab.id) navigateToTab(newTab)
   }
 
   function openNewTab() {
-    void handleAddTab()
+    // A refused/failed persist rolls the tab back; swallow the rejection
+    // (same contract as handleCloseTab) so it can't surface unhandled.
+    handleAddTab().catch(() => {})
   }
 
   function handleCloseTab(id: string | undefined) {
@@ -266,14 +285,14 @@ export function useTabActions({ beginRename }: UseTabActionsOptions) {
   function handleDuplicateTab(id: string | undefined) {
     // duplicateTab makes the copy active; the Store→Route watcher follows it
     // (and the copy shares the source's path, so there's usually nothing to do).
-    if (id) void duplicateTab(id)
+    if (id) duplicateTab(id).catch(() => {})
   }
 
   async function handleToggleTabPinned(id: string | undefined) {
     if (!id) return
     const tab = tabs.value.find((entry) => entry.id === id)
     if (!tab) return
-    await setTabPinned(id, !tab.pinned)
+    await setTabPinned(id, !tab.pinned).catch(() => {})
   }
 
   // Select a tab by id, by 1-based index, or by relative direction.

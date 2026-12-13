@@ -273,8 +273,8 @@ importers:
         specifier: ^6.7.6
         version: 6.7.6
       "@codemirror/view":
-        specifier: ^6.44.2
-        version: 6.44.2
+        specifier: ^6.44.3
+        version: 6.44.3
       "@floating-ui/dom":
         specifier: ^1.8.0
         version: 1.8.0
@@ -303,8 +303,8 @@ importers:
         specifier: ^5.108.7
         version: 5.108.7
       "@tanstack/vue-hotkeys":
-        specifier: ^0.33.0
-        version: 0.33.0(vue@3.5.47(typescript@6.0.3))
+        specifier: ^0.35.0
+        version: 0.35.0(vue@3.5.47(typescript@6.0.3))
       "@tanstack/vue-query":
         specifier: ^5.108.7
         version: 5.108.7(vue@3.5.47(typescript@6.0.3))
@@ -430,7 +430,7 @@ importers:
         version: 3.3.2(prosemirror-model@1.25.13)(prosemirror-state@1.4.4)(prosemirror-view@1.42.6)(y-protocols@1.0.7(yjs@13.6.33))(yjs@13.6.33)
       "@unhead/vue":
         specifier: 3.5.5
-        version: 3.5.5(@oxc-project/types@0.160.0)(esbuild@0.28.2)(lightningcss@1.33.0)(oxc-parser@0.151.0)(rolldown@1.3.4)(rollup@4.69.1)(vite@8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0(supports-color@7.2.0))(terser@5.51.4)(yaml@2.9.1))(vue@3.5.47(typescript@6.0.3))
+        version: 3.5.5(@oxc-project/types@0.160.0)(esbuild@0.28.2)(lightningcss@1.33.0)(oxc-parser@0.151.0)(rolldown@1.3.4)(rollup@4.69.1)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0(supports-color@7.2.0))(terser@5.51.4)(yaml@2.9.1))(vue@3.5.47(typescript@6.0.3))
       "@unovis/ts":
         specifier: 1.8.1
         version: 1.8.1
@@ -468,8 +468,8 @@ importers:
         specifier: ^8.6.0
         version: 8.6.0(vue@3.5.47(typescript@6.0.3))
       firebase:
-        specifier: ^13.4.0
-        version: 13.4.0(supports-color@7.2.0)
+        specifier: ^13.5.0
+        version: 13.5.0(supports-color@7.2.0)
       fuse.js:
         specifier: ^7.5.0
         version: 7.5.0
@@ -477,11 +477,11 @@ importers:
         specifier: ^0.19.1
         version: 0.19.1
       lib0:
-        specifier: ^0.2.120
-        version: 0.2.120
+        specifier: ^0.2.121
+        version: 0.2.121
       markstream-vue:
         specifier: 2.0.35
-        version: 2.0.35(katex@0.19.1)(mermaid@12.4.1)(stream-diffs@0.0.7(@shikijs/themes@4.6.1)(vue@3.5.47(typescript@6.0.3)))(vue-i18n@11.4.27(vue@3.5.47(typescript@6.0.3)))(vue@3.5.47(typescript@6.0.3))
+        version: 2.0.35(katex@0.19.1)(mermaid@12.4.1)(stream-diffs@0.0.7(@shikijs/themes@4.6.1)(vue@3.5.47(typescript@6.0.3)))(vue-i18n@11.4.29(vue@3.5.47(typescript@6.0.3)))(vue@3.5.47(typescript@6.0.3))
       mermaid:
         specifier: ^12.4.1
         version: 12.4.1
@@ -525,20 +525,20 @@ importers:
         specifier: ^1.4.0
         version: 1.4.0
       vue-i18n:
-        specifier: ^11.4.27
-        version: 11.4.27(vue@3.5.47(typescript@6.0.3))
+        specifier: ^11.4.29
+        version: 11.4.29(vue@3.5.47(typescript@6.0.3))
       vue-input-otp:
         specifier: ^0.4.0
         version: 0.4.0(typescript@6.0.3)(vue@3.5.47(typescript@6.0.3))
       vue-router:
-        specifier: ^5.6.1
-        version: 5.6.1(@vue/compiler-sfc@3.5.46)(esbuild@0.28.2)(pinia@4.1.0(@vue/devtools-api@8.2.1)(typescript@6.0.3)(vue@3.5.47(typescript@6.0.3)))(rolldown@1.3.4)(rollup@4.69.1)(vite@8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0(supports-color@7.2.0))(terser@5.51.4)(yaml@2.9.1))(vue@3.5.47(typescript@6.0.3))
+        specifier: ^5.7.1
+        version: 5.7.1(@vue/compiler-sfc@3.5.47)(esbuild@0.28.2)(pinia@4.1.0(@vue/devtools-api@8.2.1)(typescript@6.0.3)(vue@3.5.47(typescript@6.0.3)))(rolldown@1.3.4)(rollup@4.69.1)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0(supports-color@7.2.0))(terser@5.51.4)(yaml@2.9.1))(vue@3.5.47(typescript@6.0.3))
       vue-sonner:
-        specifier: ^2.0.9
-        version: 2.0.9
+        specifier: ^2.1.0
+        version: 2.1.0
       vuefire:
         specifier: ^3.2.3
-        version: 3.2.3(consola@3.4.2)(firebase@13.4.0(supports-color@7.2.0))(vue@3.5.47(typescript@6.0.3))
+        version: 3.2.3(consola@3.4.2)(firebase@13.5.0(supports-color@7.2.0))(vue@3.5.47(typescript@6.0.3))
       workbox-window:
         specifier: ^7.4.1
         version: 7.4.1
@@ -547,7 +547,7 @@ importers:
         version: 2.2.3
       y-codemirror.next:
         specifier: ^0.3.6
-        version: 0.3.6(@codemirror/state@6.7.6)(@codemirror/view@6.44.2)(yjs@13.6.33)
+        version: 0.3.6(@codemirror/state@6.7.6)(@codemirror/view@6.44.3)(yjs@13.6.33)
       y-protocols:
         specifier: ^1.0.7
         version: 1.0.7(yjs@13.6.33)
@@ -563,16 +563,16 @@ importers:
         version: 2.0.1
       "@eslint/js":
         specifier: ^10.0.1
-        version: 10.0.1(eslint@10.16.0(jiti@2.7.0)(supports-color@7.2.0))
+        version: 10.0.1(eslint@10.17.0(jiti@2.7.0)(supports-color@7.2.0))
       "@iconify/json":
-        specifier: ^2.2.567
-        version: 2.2.567
+        specifier: ^2.2.568
+        version: 2.2.568
       "@intlify/eslint-plugin-vue-i18n":
         specifier: ^4.5.1
-        version: 4.5.1(eslint@10.16.0(jiti@2.7.0)(supports-color@7.2.0))(jsonc-eslint-parser@2.4.2)(supports-color@7.2.0)(vue-eslint-parser@10.5.1(eslint@10.16.0(jiti@2.7.0)(supports-color@7.2.0))(supports-color@7.2.0))(yaml-eslint-parser@1.3.2)
+        version: 4.5.1(eslint@10.17.0(jiti@2.7.0)(supports-color@7.2.0))(jsonc-eslint-parser@2.4.2)(supports-color@7.2.0)(vue-eslint-parser@10.5.1(eslint@10.17.0(jiti@2.7.0)(supports-color@7.2.0))(supports-color@7.2.0))(yaml-eslint-parser@1.3.2)
       "@intlify/unplugin-vue-i18n":
         specifier: ^11.2.9
-        version: 11.2.9(rollup@4.69.1)(supports-color@7.2.0)(vite@8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0(supports-color@7.2.0))(terser@5.51.4)(yaml@2.9.1))(vue-i18n@11.4.27(vue@3.5.47(typescript@6.0.3)))(vue@3.5.47(typescript@6.0.3))
+        version: 11.2.9(rollup@4.69.1)(supports-color@7.2.0)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0(supports-color@7.2.0))(terser@5.51.4)(yaml@2.9.1))(vue-i18n@11.4.29(vue@3.5.47(typescript@6.0.3)))(vue@3.5.47(typescript@6.0.3))
       "@tailwindcss/forms":
         specifier: ^0.5.11
         version: 0.5.11(tailwindcss@4.3.5)
@@ -581,7 +581,7 @@ importers:
         version: 0.5.20(tailwindcss@4.3.5)
       "@tailwindcss/vite":
         specifier: ^4.3.5
-        version: 4.3.5(vite@8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0(supports-color@7.2.0))(terser@5.51.4)(yaml@2.9.1))
+        version: 4.3.5(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0(supports-color@7.2.0))(terser@5.51.4)(yaml@2.9.1))
       "@tauri-apps/cli":
         specifier: 3.0.0-alpha.6
         version: 3.0.0-alpha.6
@@ -589,8 +589,8 @@ importers:
         specifier: ^1.9.0
         version: 1.9.0
       "@types/node":
-        specifier: ^26.6.11
-        version: 26.6.11
+        specifier: ^26.6.12
+        version: 26.6.12
       "@types/nprogress":
         specifier: ^0.2.3
         version: 0.2.3
@@ -602,25 +602,25 @@ importers:
         version: 1.15.9
       "@vite-pwa/assets-generator":
         specifier: ^2.0.0
-        version: 2.0.0(@types/node@26.6.11)
+        version: 2.0.0(@types/node@26.6.12)
       "@vitejs/plugin-vue":
         specifier: ^6.1.1
-        version: 6.1.1(vite@8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0(supports-color@7.2.0))(terser@5.51.4)(yaml@2.9.1))(vue@3.5.47(typescript@6.0.3))
+        version: 6.1.1(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0(supports-color@7.2.0))(terser@5.51.4)(yaml@2.9.1))(vue@3.5.47(typescript@6.0.3))
       "@vue/tsconfig":
         specifier: ^0.9.1
         version: 0.9.1(typescript@6.0.3)(vue@3.5.47(typescript@6.0.3))
       eslint:
-        specifier: ^10.16.0
-        version: 10.16.0(jiti@2.7.0)(supports-color@7.2.0)
+        specifier: ^10.17.0
+        version: 10.17.0(jiti@2.7.0)(supports-color@7.2.0)
       eslint-config-prettier:
         specifier: ^10.2.0
-        version: 10.2.0(eslint@10.16.0(jiti@2.7.0)(supports-color@7.2.0))
+        version: 10.2.0(eslint@10.17.0(jiti@2.7.0)(supports-color@7.2.0))
       eslint-plugin-prettier:
         specifier: ^5.5.7
-        version: 5.5.7(eslint-config-prettier@10.2.0(eslint@10.16.0(jiti@2.7.0)(supports-color@7.2.0)))(eslint@10.16.0(jiti@2.7.0)(supports-color@7.2.0))(prettier@3.10.2)
+        version: 5.5.7(eslint-config-prettier@10.2.0(eslint@10.17.0(jiti@2.7.0)(supports-color@7.2.0)))(eslint@10.17.0(jiti@2.7.0)(supports-color@7.2.0))(prettier@3.10.2)
       eslint-plugin-vue:
         specifier: ^10.13.0
-        version: 10.13.0(@typescript-eslint/parser@8.75.0(eslint@10.16.0(jiti@2.7.0)(supports-color@7.2.0))(supports-color@7.2.0)(typescript@6.0.3))(eslint@10.16.0(jiti@2.7.0)(supports-color@7.2.0))(vue-eslint-parser@10.5.1(eslint@10.16.0(jiti@2.7.0)(supports-color@7.2.0))(supports-color@7.2.0))
+        version: 10.13.0(@typescript-eslint/parser@8.75.0(eslint@10.17.0(jiti@2.7.0)(supports-color@7.2.0))(supports-color@7.2.0)(typescript@6.0.3))(eslint@10.17.0(jiti@2.7.0)(supports-color@7.2.0))(vue-eslint-parser@10.5.1(eslint@10.17.0(jiti@2.7.0)(supports-color@7.2.0))(supports-color@7.2.0))
       globals:
         specifier: ^17.15.0
         version: 17.15.0
@@ -644,10 +644,10 @@ importers:
         version: 0.8.1(prettier-plugin-organize-imports@4.3.0(prettier@3.10.2)(typescript@6.0.3)(vue-tsc@3.4.1(typescript@6.0.3)))(prettier@3.10.2)
       shadcn-vue:
         specifier: ^2.9.0
-        version: 2.9.0(@cfworker/json-schema@4.1.7)(@volar/typescript@2.4.33(typescript@6.0.3))(@vue/language-core@3.4.1)(esbuild@0.28.2)(eslint@10.16.0(jiti@2.7.0)(supports-color@7.2.0))(supports-color@7.2.0)
+        version: 2.9.0(@cfworker/json-schema@4.1.7)(@volar/typescript@2.4.33(typescript@6.0.3))(@vue/language-core@3.4.1)(esbuild@0.28.2)(eslint@10.17.0(jiti@2.7.0)(supports-color@7.2.0))(supports-color@7.2.0)
       sharp:
         specifier: ^0.35.5
-        version: 0.35.6(@types/node@26.6.11)
+        version: 0.35.6(@types/node@26.6.12)
       stylelint:
         specifier: ^18.2.0
         version: 18.2.0
@@ -668,46 +668,46 @@ importers:
         version: 6.0.3
       typescript-eslint:
         specifier: ^8.75.0
-        version: 8.75.0(eslint@10.16.0(jiti@2.7.0)(supports-color@7.2.0))(supports-color@7.2.0)(typescript@6.0.3)
+        version: 8.75.0(eslint@10.17.0(jiti@2.7.0)(supports-color@7.2.0))(supports-color@7.2.0)(typescript@6.0.3)
       unplugin-auto-import:
         specifier: ^21.1.0
-        version: 21.1.0(@vueuse/core@15.1.0(vue@3.5.47(typescript@6.0.3)))(esbuild@0.28.2)(oxc-parser@0.151.0)(rolldown@1.3.4)(rollup@4.69.1)(vite@8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0(supports-color@7.2.0))(terser@5.51.4)(yaml@2.9.1))
+        version: 21.1.0(@vueuse/core@15.1.0(vue@3.5.47(typescript@6.0.3)))(esbuild@0.28.2)(oxc-parser@0.151.0)(rolldown@1.3.4)(rollup@4.69.1)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0(supports-color@7.2.0))(terser@5.51.4)(yaml@2.9.1))
       unplugin-fonts:
         specifier: ^2.1.0
-        version: 2.1.0(esbuild@0.28.2)(postcss@8.5.34)(rolldown@1.3.4)(rollup@4.69.1)(vite@8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0(supports-color@7.2.0))(terser@5.51.4)(yaml@2.9.1))
+        version: 2.1.0(esbuild@0.28.2)(postcss@8.5.34)(rolldown@1.3.4)(rollup@4.69.1)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0(supports-color@7.2.0))(terser@5.51.4)(yaml@2.9.1))
       unplugin-icons:
         specifier: ^24.0.0
-        version: 24.0.0(@vue/compiler-sfc@3.5.46)(esbuild@0.28.2)(rolldown@1.3.4)(rollup@4.69.1)(vite@8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0(supports-color@7.2.0))(terser@5.51.4)(yaml@2.9.1))
+        version: 24.0.0(@vue/compiler-sfc@3.5.47)(esbuild@0.28.2)(rolldown@1.3.4)(rollup@4.69.1)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0(supports-color@7.2.0))(terser@5.51.4)(yaml@2.9.1))
       unplugin-turbo-console:
         specifier: 3.0.0
-        version: 3.0.0(cac@7.1.1)(esbuild@0.28.2)(rolldown@1.3.4)(rollup@4.69.1)(srvx@1.0.8)(vite@8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0(supports-color@7.2.0))(terser@5.51.4)(yaml@2.9.1))(vue@3.5.47(typescript@6.0.3))
+        version: 3.0.0(cac@7.1.1)(esbuild@0.28.2)(rolldown@1.3.4)(rollup@4.69.1)(srvx@1.0.8)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0(supports-color@7.2.0))(terser@5.51.4)(yaml@2.9.1))(vue@3.5.47(typescript@6.0.3))
       unplugin-vue-components:
         specifier: ^32.1.0
-        version: 32.1.0(esbuild@0.28.2)(rolldown@1.3.4)(rollup@4.69.1)(vite@8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0(supports-color@7.2.0))(terser@5.51.4)(yaml@2.9.1))(vue@3.5.47(typescript@6.0.3))
+        version: 32.1.0(esbuild@0.28.2)(rolldown@1.3.4)(rollup@4.69.1)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0(supports-color@7.2.0))(terser@5.51.4)(yaml@2.9.1))(vue@3.5.47(typescript@6.0.3))
       vite:
         specifier: ^8.4.2
-        version: 8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0(supports-color@7.2.0))(terser@5.51.4)(yaml@2.9.1)
+        version: 8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0(supports-color@7.2.0))(terser@5.51.4)(yaml@2.9.1)
       vite-plugin-checker:
         specifier: 1.1.0
-        version: 1.1.0(eslint@10.16.0(jiti@2.7.0)(supports-color@7.2.0))(meow@14.1.0)(optionator@0.9.4)(stylelint@18.2.0)(typescript@6.0.3)(vite@8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0(supports-color@7.2.0))(terser@5.51.4)(yaml@2.9.1))(vue-tsc@3.4.1(typescript@6.0.3))
+        version: 1.1.0(eslint@10.17.0(jiti@2.7.0)(supports-color@7.2.0))(meow@14.1.0)(optionator@0.9.4)(stylelint@18.2.0)(typescript@6.0.3)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0(supports-color@7.2.0))(terser@5.51.4)(yaml@2.9.1))(vue-tsc@3.4.1(typescript@6.0.3))
       vite-plugin-image-optimizer:
         specifier: ^2.0.3
-        version: 2.0.3(sharp@0.35.6(@types/node@26.6.11))(svgo@4.1.0)(vite@8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0(supports-color@7.2.0))(terser@5.51.4)(yaml@2.9.1))
+        version: 2.0.3(sharp@0.35.6(@types/node@26.6.12))(svgo@4.1.0)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0(supports-color@7.2.0))(terser@5.51.4)(yaml@2.9.1))
       vite-plugin-pwa:
         specifier: ^2.0.0
-        version: 2.0.0(@vite-pwa/assets-generator@2.0.0(@types/node@26.6.11))(supports-color@7.2.0)(vite@8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0(supports-color@7.2.0))(terser@5.51.4)(yaml@2.9.1))(workbox-build@7.4.1(supports-color@7.2.0))(workbox-window@7.4.1)
+        version: 2.0.0(@vite-pwa/assets-generator@2.0.0(@types/node@26.6.12))(supports-color@7.2.0)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0(supports-color@7.2.0))(terser@5.51.4)(yaml@2.9.1))(workbox-build@7.4.1(supports-color@7.2.0))(workbox-window@7.4.1)
       vite-plugin-sitemap:
         specifier: ^0.11.0
         version: 0.11.0
       vite-plugin-vue-layouts:
         specifier: ^0.11.0
-        version: 0.11.0(supports-color@7.2.0)(vite@8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0(supports-color@7.2.0))(terser@5.51.4)(yaml@2.9.1))(vue-router@5.6.1(@vue/compiler-sfc@3.5.46)(esbuild@0.28.2)(pinia@4.1.0(@vue/devtools-api@8.2.1)(typescript@6.0.3)(vue@3.5.47(typescript@6.0.3)))(rolldown@1.3.4)(rollup@4.69.1)(vite@8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0(supports-color@7.2.0))(terser@5.51.4)(yaml@2.9.1))(vue@3.5.47(typescript@6.0.3)))(vue@3.5.47(typescript@6.0.3))
+        version: 0.11.0(supports-color@7.2.0)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0(supports-color@7.2.0))(terser@5.51.4)(yaml@2.9.1))(vue-router@5.7.1(@vue/compiler-sfc@3.5.47)(esbuild@0.28.2)(pinia@4.1.0(@vue/devtools-api@8.2.1)(typescript@6.0.3)(vue@3.5.47(typescript@6.0.3)))(rolldown@1.3.4)(rollup@4.69.1)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0(supports-color@7.2.0))(terser@5.51.4)(yaml@2.9.1))(vue@3.5.47(typescript@6.0.3)))(vue@3.5.47(typescript@6.0.3))
       vitest:
         specifier: ^5.1.2
-        version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.11)(vite@8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0(supports-color@7.2.0))(terser@5.51.4)(yaml@2.9.1))
+        version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0(supports-color@7.2.0))(terser@5.51.4)(yaml@2.9.1))
       vue-eslint-parser:
         specifier: ^10.5.1
-        version: 10.5.1(eslint@10.16.0(jiti@2.7.0)(supports-color@7.2.0))(supports-color@7.2.0)
+        version: 10.5.1(eslint@10.17.0(jiti@2.7.0)(supports-color@7.2.0))(supports-color@7.2.0)
       vue-tsc:
         specifier: 3.4.1
         version: 3.4.1(typescript@6.0.3)
@@ -716,31 +716,31 @@ importers:
     dependencies:
       "@genkit-ai/anthropic":
         specifier: ^0.8.0
-        version: 0.8.0(genkit@1.45.0(@google-cloud/firestore@7.11.6(supports-color@7.2.0))(firebase-admin@14.6.0(@firebase/app-compat@0.5.23)(@firebase/app@0.16.7)(supports-color@7.2.0))(firebase@13.4.0(supports-color@7.2.0))(supports-color@7.2.0))(zod@4.6.7)
+        version: 0.8.0(genkit@1.45.0(@google-cloud/firestore@7.11.6(supports-color@7.2.0))(firebase-admin@14.6.0(@firebase/app-compat@0.5.24)(@firebase/app@0.16.8)(supports-color@7.2.0))(firebase@13.5.0(supports-color@7.2.0))(supports-color@7.2.0))(zod@4.6.7)
       "@genkit-ai/compat-oai":
         specifier: 1.45.0
-        version: 1.45.0(genkit@1.45.0(@google-cloud/firestore@7.11.6(supports-color@7.2.0))(firebase-admin@14.6.0(@firebase/app-compat@0.5.23)(@firebase/app@0.16.7)(supports-color@7.2.0))(firebase@13.4.0(supports-color@7.2.0))(supports-color@7.2.0))(ws@8.23.1)(zod@4.6.7)
+        version: 1.45.0(genkit@1.45.0(@google-cloud/firestore@7.11.6(supports-color@7.2.0))(firebase-admin@14.6.0(@firebase/app-compat@0.5.24)(@firebase/app@0.16.8)(supports-color@7.2.0))(firebase@13.5.0(supports-color@7.2.0))(supports-color@7.2.0))(ws@8.23.1)(zod@4.6.7)
       "@genkit-ai/firebase":
         specifier: 1.45.0
-        version: 1.45.0(@google-cloud/firestore@7.11.6(supports-color@7.2.0))(firebase-admin@14.6.0(@firebase/app-compat@0.5.23)(@firebase/app@0.16.7)(supports-color@7.2.0))(firebase@13.4.0(supports-color@7.2.0))(genkit@1.45.0(@google-cloud/firestore@7.11.6(supports-color@7.2.0))(firebase-admin@14.6.0(@firebase/app-compat@0.5.23)(@firebase/app@0.16.7)(supports-color@7.2.0))(firebase@13.4.0(supports-color@7.2.0))(supports-color@7.2.0))(supports-color@7.2.0)
+        version: 1.45.0(@google-cloud/firestore@7.11.6(supports-color@7.2.0))(firebase-admin@14.6.0(@firebase/app-compat@0.5.24)(@firebase/app@0.16.8)(supports-color@7.2.0))(firebase@13.5.0(supports-color@7.2.0))(genkit@1.45.0(@google-cloud/firestore@7.11.6(supports-color@7.2.0))(firebase-admin@14.6.0(@firebase/app-compat@0.5.24)(@firebase/app@0.16.8)(supports-color@7.2.0))(firebase@13.5.0(supports-color@7.2.0))(supports-color@7.2.0))(supports-color@7.2.0)
       "@genkit-ai/google-genai":
         specifier: 1.45.0
-        version: 1.45.0(genkit@1.45.0(@google-cloud/firestore@7.11.6(supports-color@7.2.0))(firebase-admin@14.6.0(@firebase/app-compat@0.5.23)(@firebase/app@0.16.7)(supports-color@7.2.0))(firebase@13.4.0(supports-color@7.2.0))(supports-color@7.2.0))(supports-color@7.2.0)
+        version: 1.45.0(genkit@1.45.0(@google-cloud/firestore@7.11.6(supports-color@7.2.0))(firebase-admin@14.6.0(@firebase/app-compat@0.5.24)(@firebase/app@0.16.8)(supports-color@7.2.0))(firebase@13.5.0(supports-color@7.2.0))(supports-color@7.2.0))(supports-color@7.2.0)
       "@genkit-ai/middleware":
         specifier: 0.13.0
-        version: 0.13.0(genkit@1.45.0(@google-cloud/firestore@7.11.6(supports-color@7.2.0))(firebase-admin@14.6.0(@firebase/app-compat@0.5.23)(@firebase/app@0.16.7)(supports-color@7.2.0))(firebase@13.4.0(supports-color@7.2.0))(supports-color@7.2.0))
+        version: 0.13.0(genkit@1.45.0(@google-cloud/firestore@7.11.6(supports-color@7.2.0))(firebase-admin@14.6.0(@firebase/app-compat@0.5.24)(@firebase/app@0.16.8)(supports-color@7.2.0))(firebase@13.5.0(supports-color@7.2.0))(supports-color@7.2.0))
       "@google-cloud/functions-framework":
         specifier: 5.0.5
         version: 5.0.5(supports-color@7.2.0)
       firebase-admin:
         specifier: ^14.6.0
-        version: 14.6.0(@firebase/app-compat@0.5.23)(@firebase/app@0.16.7)(supports-color@7.2.0)
+        version: 14.6.0(@firebase/app-compat@0.5.24)(@firebase/app@0.16.8)(supports-color@7.2.0)
       firebase-functions:
         specifier: 7.4.0
-        version: 7.4.0(firebase-admin@14.6.0(@firebase/app-compat@0.5.23)(@firebase/app@0.16.7)(supports-color@7.2.0))(supports-color@7.2.0)
+        version: 7.4.0(firebase-admin@14.6.0(@firebase/app-compat@0.5.24)(@firebase/app@0.16.8)(supports-color@7.2.0))(supports-color@7.2.0)
       genkit:
         specifier: 1.45.0
-        version: 1.45.0(@google-cloud/firestore@7.11.6(supports-color@7.2.0))(firebase-admin@14.6.0(@firebase/app-compat@0.5.23)(@firebase/app@0.16.7)(supports-color@7.2.0))(firebase@13.4.0(supports-color@7.2.0))(supports-color@7.2.0)
+        version: 1.45.0(@google-cloud/firestore@7.11.6(supports-color@7.2.0))(firebase-admin@14.6.0(@firebase/app-compat@0.5.24)(@firebase/app@0.16.8)(supports-color@7.2.0))(firebase@13.5.0(supports-color@7.2.0))(supports-color@7.2.0)
       handlebars:
         specifier: ^4.7.10
         version: 4.7.10
@@ -752,14 +752,14 @@ importers:
         version: 5.1.1
       stripe:
         specifier: ^23.3.0
-        version: 23.3.0(@types/node@26.6.11)
+        version: 23.3.0(@types/node@26.6.12)
       uuid:
         specifier: ^14.0.3
         version: 14.0.3
     devDependencies:
       "@eslint/js":
         specifier: ^10.0.1
-        version: 10.0.1(eslint@10.16.0(jiti@2.7.0)(supports-color@7.2.0))
+        version: 10.0.1(eslint@10.17.0(jiti@2.7.0)(supports-color@7.2.0))
       "@lectornaut/shared":
         specifier: workspace:*
         version: link:../shared
@@ -770,17 +770,17 @@ importers:
         specifier: ^0.28.2
         version: 0.28.2
       eslint:
-        specifier: ^10.16.0
-        version: 10.16.0(jiti@2.7.0)(supports-color@7.2.0)
+        specifier: ^10.17.0
+        version: 10.17.0(jiti@2.7.0)(supports-color@7.2.0)
       eslint-config-prettier:
         specifier: ^10.2.0
-        version: 10.2.0(eslint@10.16.0(jiti@2.7.0)(supports-color@7.2.0))
+        version: 10.2.0(eslint@10.17.0(jiti@2.7.0)(supports-color@7.2.0))
       eslint-plugin-prettier:
         specifier: ^5.5.7
-        version: 5.5.7(eslint-config-prettier@10.2.0(eslint@10.16.0(jiti@2.7.0)(supports-color@7.2.0)))(eslint@10.16.0(jiti@2.7.0)(supports-color@7.2.0))(prettier@3.10.2)
+        version: 5.5.7(eslint-config-prettier@10.2.0(eslint@10.17.0(jiti@2.7.0)(supports-color@7.2.0)))(eslint@10.17.0(jiti@2.7.0)(supports-color@7.2.0))(prettier@3.10.2)
       firebase-tools:
-        specifier: ^15.38.1
-        version: 15.38.1(@cfworker/json-schema@4.1.7)(@types/node@26.6.11)(bare-buffer@3.7.4)(supports-color@7.2.0)
+        specifier: ^15.39.0
+        version: 15.39.0(@cfworker/json-schema@4.1.7)(@types/node@26.6.12)(bare-buffer@3.7.4)(supports-color@7.2.0)
       globals:
         specifier: ^17.15.0
         version: 17.15.0
@@ -798,7 +798,7 @@ importers:
         version: 6.0.3
       typescript-eslint:
         specifier: ^8.75.0
-        version: 8.75.0(eslint@10.16.0(jiti@2.7.0)(supports-color@7.2.0))(supports-color@7.2.0)(typescript@6.0.3)
+        version: 8.75.0(eslint@10.17.0(jiti@2.7.0)(supports-color@7.2.0))(supports-color@7.2.0)(typescript@6.0.3)
 
   shared:
     dependencies:
@@ -1842,10 +1842,10 @@ packages:
         integrity: sha512-JTFPF6xrfjt0mnfGPgzcLiMwYmvIyNaoizp8BYzv8FE8KrT6GBGDZ190rtt+O7Wke3gG/MFHyiY9YGNeimof4w==,
       }
 
-  "@codemirror/view@6.44.2":
+  "@codemirror/view@6.44.3":
     resolution:
       {
-        integrity: sha512-7yxTh7+iCbxIV9QCJAVlkYjWV/TCHD0zmLIaIR3NOb47YpCWwVUuFUnHwkRC3z+8cXNgeJzrCy4QtlR3fVt5kg==,
+        integrity: sha512-mPhbIjcKO7ZM87ewSWnpQzatJgteDP9MQ8SFUtn0rluXiCPPot18Cu1PNlcrg+Ckt0+1uO2L0/2HqTC0eboi+g==,
       }
 
   "@colordx/core@5.8.0":
@@ -2341,20 +2341,20 @@ packages:
         integrity: sha512-UPXdyAMbz/gNvjS8HONpJR2TDaHM3wQKMtSRPFkoh2LTeRRtnm+ICVYKgBYkTwlPOVzDNynOd34EH8qapwfelQ==,
       }
 
-  "@firebase/ai@3.1.0":
+  "@firebase/ai@3.2.0":
     resolution:
       {
-        integrity: sha512-bgdItvyUeuD9ww8Zj5s+6/v1SGtf+IqrvJqgf6gjhBckpnN0sCd73L/ns7jUcKboH44vU6J7o8unRHGaPofLFg==,
+        integrity: sha512-PPLVFRpyHi0Iow5a8BO8s1QI94tBKGQyL9jUG/Z+m/nrtdwyKLM1F+rTh00CI+MFsMw6gjf87ca8Q6FKwKFQJg==,
       }
     engines: { node: ">=24.12.0" }
     peerDependencies:
       "@firebase/app": 0.x
       "@firebase/app-types": 0.x
 
-  "@firebase/analytics-compat@0.2.32":
+  "@firebase/analytics-compat@0.2.33":
     resolution:
       {
-        integrity: sha512-3Urb/02AtniecozlPWfWH2r4qI9uAV0MSpvkFRPV7u8ooxgwSEqRCkT1X18Kbqbh0Ue1svAmKNOVb1sf/25P1A==,
+        integrity: sha512-gixGR0fDBH+PA7D4iPqhQvGhx5EflyPXpAwyQNeOhhyh3GHa5YpDYY/s2In7l0OqWkBDZnkCbnckL6kqHyZnSg==,
       }
     peerDependencies:
       "@firebase/app": 0.x
@@ -2366,18 +2366,18 @@ packages:
         integrity: sha512-kdnooE7Bis2jEnsqcerRwn/UQpH5D3uvHpku7OdUM9TJN3omlu6iYtbyAQ6XkAJRgJtO0aNf9OOkW8J6D59oCA==,
       }
 
-  "@firebase/analytics@0.10.26":
+  "@firebase/analytics@0.10.27":
     resolution:
       {
-        integrity: sha512-YHAOFUowOicn3LIc1j/xmHQV/a8avT+lZTs1gs0l87CXbiG7JOosKZiYct9nKIlpwZl+9xb9sUiw0oXl2YKTUw==,
+        integrity: sha512-RTglABwfhWoa6smZiDgjioDi5G+D7QfGU6/PMaU8BdFt6VeRMETpdJK2VluKeZwdQBU1WWgWlGWEpZHV2I369Q==,
       }
     peerDependencies:
       "@firebase/app": 0.x
 
-  "@firebase/app-check-compat@0.4.8":
+  "@firebase/app-check-compat@0.5.0":
     resolution:
       {
-        integrity: sha512-MOXN506KNI0xbiK68zkMX8jJPpe1aie0+AIId5zRZ0SEiyLSGBUrjNxgNz5OhlZ15Gh2xafl52BQlf0xtv4HvA==,
+        integrity: sha512-OxIuBqn9FOMvxKlbCsi3zsW6XQWi5MlAPWRz/OYKur+fh89G+jXpDzj2EOtFVBJEIQolL2PnF9QrzPurjGDq/g==,
       }
     engines: { node: ">=24.12.0" }
     peerDependencies:
@@ -2390,25 +2390,31 @@ packages:
         integrity: sha512-qId34pVZ2CXTmtu4ofW5leiI93DvnOvIcr/5GT7MZPw5WXAi6nZoU+g9cNRgl7K90UJSbK0cXxten4meYMPyZg==,
       }
 
-  "@firebase/app-check-types@0.5.5":
+  "@firebase/app-check-interop-types@0.3.6":
     resolution:
       {
-        integrity: sha512-+DF4gzFrlwGFyky38o4T/YN/r51l70yCtJ2HTkwmRj8FCMwPjm4hLH4fQbj6BUvzkiFqliBkitFsRpf1/YZkWA==,
+        integrity: sha512-XH0ap2SWWUivxMhy4s3yPWpu5q+6qHwo2cAMET8WkUSYM6cmqIGTkE7OvKt5xVswTdtROF3MkvDSCciJZ5BvJQ==,
       }
 
-  "@firebase/app-check@0.13.2":
+  "@firebase/app-check-types@0.6.0":
     resolution:
       {
-        integrity: sha512-RdnJh8H3aPpFFEC8XCHsa20u+6trTJIAa0IdgXW5Og+vwfRg1qzOwCXSkN5bvm7nCvevpoKHiiJ5vgRrWriFoA==,
+        integrity: sha512-67be9hV1W1Tc4av/tPSNwk9IX22sVsnOfJLQnZu08vz41vRHVKlatAgmB6q8XiuDzOBTCxHthY2RZjkI1DLjeg==,
+      }
+
+  "@firebase/app-check@0.14.0":
+    resolution:
+      {
+        integrity: sha512-gidCtpXxMlkNy/VSTzDpL8+fDD5OW/xT+41OV05EDl0zZeEThS0HOq2tXc7umY4hp9GhXeWZfGaLIJmUu3jiog==,
       }
     engines: { node: ">=24.12.0" }
     peerDependencies:
       "@firebase/app": 0.x
 
-  "@firebase/app-compat@0.5.23":
+  "@firebase/app-compat@0.5.24":
     resolution:
       {
-        integrity: sha512-FOxB9dWRTwLxP8XMRUF2GMQVYFRhdk6UZE3aHPsaA+hIquX9uWOwfadvz+qTGacjuyzv5ywABT44ONIBNhzjzg==,
+        integrity: sha512-0RtW6DmLQ+ICYG0t4wt3xhodDoYXwJmaAVfrvBW6p77I3PAemB+64zQxxpm1eG8BgE+CW6L4nYGTxNfeF3hIEQ==,
       }
     engines: { node: ">=24.12.0" }
 
@@ -2418,17 +2424,17 @@ packages:
         integrity: sha512-yPLahy7Esfu2w/yme3msVK4xTkDXQqq6szfQn8yVOQpCKiT5GVFjqNpLbuz6NkX0WuTwUidkmPewW3r4xkvpeg==,
       }
 
-  "@firebase/app@0.16.7":
+  "@firebase/app@0.16.8":
     resolution:
       {
-        integrity: sha512-XytLYWMxaONsP81WtCB7rhSD5gjjXTYKP3Cz6+NhQKXKL4sLXlHafBPsxnWSvK8o9bokuUoWCLnABCGU6/SJ3A==,
+        integrity: sha512-S2FpkaySmG+sUTJ93c8GwySfUOKSLaHJVuQokWHoZmH3qrQQKvWk3A3lYfKu7ytpBbsppNB/+WbJDzOvaoGKlA==,
       }
     engines: { node: ">=24.12.0" }
 
-  "@firebase/auth-compat@0.6.16":
+  "@firebase/auth-compat@0.6.17":
     resolution:
       {
-        integrity: sha512-aNO/GQGv2gBQe4W/uKGZbUK6flKpJOFbtxakxRf2oiyGgJUdTyHSM7QB3dIQvF6bDB6w7qJ4YnP2cxgHcXu5Wg==,
+        integrity: sha512-0fxZi+smUYFdjPwl4dX0x7HfASMhClYJGZ6H3lzArmtGk0eUCUDJJDMAI8UREd+5rbXPX1bdOW6bKm+/CdLYGA==,
       }
     engines: { node: ">=24.12.0" }
     peerDependencies:
@@ -2450,10 +2456,10 @@ packages:
       "@firebase/app-types": 0.x
       "@firebase/util": 1.x
 
-  "@firebase/auth@1.13.11":
+  "@firebase/auth@1.13.12":
     resolution:
       {
-        integrity: sha512-jPl++13+Lq8k9J0PVssghSY5pCAOpCsrqEgPXyPgjSr66bHK7yd+Dd9GKrFBczev1EwSjx93aU1XODGFgFOKBg==,
+        integrity: sha512-2s7LplM5LShicsE1F1YanJoZnFO5uAtFeIdbKOl16RdCOS1QQFmSUKVtY1m5y9eKhxiLY/YKAZ7BJJg0VLEYsQ==,
       }
     engines: { node: ">=24.12.0" }
     peerDependencies:
@@ -2470,10 +2476,17 @@ packages:
       }
     engines: { node: ">=20.0.0" }
 
-  "@firebase/crashlytics@0.2.0":
+  "@firebase/component@0.7.6":
     resolution:
       {
-        integrity: sha512-kPcLgJlWJQ/x6bbdfROagqmdTPkm+2ZBXWbVz6GPOZN556d5mYAk+PHsGL+1HgJ8YCm9bJD5O4HRpNwRqUlaTg==,
+        integrity: sha512-M9+ay4ux2loCZdhZtzTiQZCuP3TSfJRQ4jBKRUj5iPZyJj7Rxch/9PL2DijRV8142Ma8fpdo7tu0Bh1IGtDi5w==,
+      }
+    engines: { node: ">=24.12.0" }
+
+  "@firebase/crashlytics@0.2.1":
+    resolution:
+      {
+        integrity: sha512-S7XU53L5KmeKx2wJOngWhfmIUMt8AdNdxBYIo1ag5tZBHt2bA3Ml3xlacqZ4r9HaRsU6X2dO+dLHEl/fTcnvzg==,
       }
     hasBin: true
     peerDependencies:
@@ -2499,10 +2512,10 @@ packages:
       react-router-dom:
         optional: true
 
-  "@firebase/data-connect@0.7.4":
+  "@firebase/data-connect@0.7.5":
     resolution:
       {
-        integrity: sha512-su1aGWlzhxb+xtggCUSsufJn1FDa06SBDK71y+fpQ+g2zMhMExik6FUv/odkKzOF/xfWVjabCbWBcjJY3MceDA==,
+        integrity: sha512-YLUGiUqqAcW8IXv2Q3mPmeGBKVwY4pn1StGwyGPJbuRdPG03aYTf+EVsbB7pUkYf1w46sfQuvEmfyIFfHf6ZXg==,
       }
     peerDependencies:
       "@firebase/app": 0.x
@@ -2522,10 +2535,31 @@ packages:
       "@firebase/app-compat":
         optional: true
 
+  "@firebase/database-compat@2.1.9":
+    resolution:
+      {
+        integrity: sha512-BMLyRFVS0lqMEQm4fvH5sPzD7QvmrRfp/QoK0+V6mw75HG5JXA4PMpTmeOn0V2TKFiv1nVNU5IO6MJPU86Ph+A==,
+      }
+    engines: { node: ">=24.12.0" }
+    peerDependencies:
+      "@firebase/app": 0.x
+      "@firebase/app-compat": 0.x
+    peerDependenciesMeta:
+      "@firebase/app":
+        optional: true
+      "@firebase/app-compat":
+        optional: true
+
   "@firebase/database-types@1.0.22":
     resolution:
       {
         integrity: sha512-YAZNXsjY9EQQ+pKw/3ax8n5FgolHC7Qew7EY5RceYdl0R2ZP+kCv1O0DkKlcceue8uQCOreHCNN7PWVFpY1Nug==,
+      }
+
+  "@firebase/database-types@1.0.23":
+    resolution:
+      {
+        integrity: sha512-+nSXjrjM7nGvixjfv6nlXDd2El0UC1HVb86TO3rOzVGk/BV/qyfsrBKLZlMfa0q/W1/RIGK0VDStcf/jZ7XpRg==,
       }
 
   "@firebase/database@1.1.6":
@@ -2535,10 +2569,17 @@ packages:
       }
     engines: { node: ">=24.12.0" }
 
-  "@firebase/firestore-compat@0.4.18":
+  "@firebase/database@1.1.7":
     resolution:
       {
-        integrity: sha512-kGtVBhgdDRKj+4SDOtXrWIiIj/EULCxMfJKiTn1mxDmxFx/OQqZP+1BfUXnybILXSTA5gcAEMSD+QZEtS8Y6sA==,
+        integrity: sha512-5NDqCxRUxh39hsL90+vqI3vJJWQtV/jrkoulaKybvuh9Hc91RMMUyZ1EWaHH6oSGOSoXTj4BK3AzbiRevheTeA==,
+      }
+    engines: { node: ">=24.12.0" }
+
+  "@firebase/firestore-compat@0.4.19":
+    resolution:
+      {
+        integrity: sha512-wjFbpKYHOvFVh62pXh1GpPKDx+LTZabHQqcxKJY3+gC+t53eJXP2FdJYXJAAoPyxPD8AZHaYPXVFBw350VwZVg==,
       }
     engines: { node: ">=24.12.0" }
     peerDependencies:
@@ -2554,21 +2595,21 @@ packages:
       "@firebase/app-types": 0.x
       "@firebase/util": 1.x
 
-  "@firebase/firestore@4.20.0":
+  "@firebase/firestore@4.21.0":
     resolution:
       {
-        integrity: sha512-reF9+TgS10kA4lqLrDdP/Za5IRxt5O1FXzowZ32MQn09DQwHQa0gndXgO/p6RmPL+pxwwl8XYdU4qLuFK4XeCg==,
+        integrity: sha512-2TxqkBA//xFACRZhFkq86E91IgzAwh8VXRYrlbeMT05f7xsaNxojVbmwNZZa1FsSq+rQGInAUfFZIyS5oCUAFA==,
       }
     engines: { node: ">=24.12.0" }
     peerDependencies:
       "@firebase/app": 0.x
 
-  "@firebase/functions-compat@0.5.0":
+  "@firebase/functions-compat@0.5.1":
     resolution:
       {
-        integrity: sha512-T3BDIToESZUHt7438wyKYMkRjKg3m1xAIux5fVpNvTRQlDOFLukWniQWBDhJ2znpU9kxMTR6+e31TVo8P15PZw==,
+        integrity: sha512-jdV8MupxUt77VGwN6OiOboZx50u7NrjJRFXv32jNJnr2ZEiwOT5sHJcwWf4Y6Pe0aHwlYnXOts7ri3PyrYV0GQ==,
       }
-    engines: { node: ">=20.0.0" }
+    engines: { node: ">=24.12.0" }
     peerDependencies:
       "@firebase/app": 0.x
       "@firebase/app-compat": 0.x
@@ -2579,19 +2620,19 @@ packages:
         integrity: sha512-Zc0pURjthHXzSj54ZivCkzKDSV1r/wIpnmHdhq82q2yFFPVoncG/ZJjnVMiANvQfeww/QnElhzODpfwUucVwdA==,
       }
 
-  "@firebase/functions@0.14.0":
+  "@firebase/functions@0.15.0":
     resolution:
       {
-        integrity: sha512-DhuYFr0eMhp+s/PNEk6SiMsYkc00+XVOUeKbrl8MOzQNZI3SKQpqoDR1d+keNDAutwmHRWTUAdXBoVPD+xxVUw==,
+        integrity: sha512-5dPAoVUxn0GuSWeGhi2E7yLJk5kcE+GgZcXB25jH9tQRYkX9LwliK2g0NqG4AzVFX+TwRPtcDv4taHDOiG8wzA==,
       }
-    engines: { node: ">=20.0.0" }
+    engines: { node: ">=24.12.0" }
     peerDependencies:
       "@firebase/app": 0.x
 
-  "@firebase/installations-compat@0.2.24":
+  "@firebase/installations-compat@0.2.25":
     resolution:
       {
-        integrity: sha512-8M5nlcWwYt881x83COP2odq5vgf+NgwJh+RMd4LRSv8JI1pxwDfgrDJOERrjTgfC9J5Z0vnQX4b1pdN914e0Zw==,
+        integrity: sha512-WajrcjskfJH0Zx944fNHjdQOoiTPsYgs8RnaBATBtNoaxQrf3XDiHEg2T5RLirfCBH5n5XiCkZYZIfLKBuhDAw==,
       }
     peerDependencies:
       "@firebase/app": 0.x
@@ -2605,10 +2646,10 @@ packages:
     peerDependencies:
       "@firebase/app-types": 0.x
 
-  "@firebase/installations@0.6.24":
+  "@firebase/installations@0.6.25":
     resolution:
       {
-        integrity: sha512-Ui52ey8wHoWqkBbXRKJEKYWylI0JZogZmoLS+o8Anh1bxWtK27ZYjLla1UJAAdC5DCKLJ2qAp0VpJOjg8VOX1g==,
+        integrity: sha512-FY8+T2unLWEhyO3j9gdUV1/alEBjuN96jbl+KrgHXChGdgKtTdB9Imd14Ya+VXaZimi2H2gtR33fXVLPtl+UEg==,
       }
     peerDependencies:
       "@firebase/app": 0.x
@@ -2620,10 +2661,10 @@ packages:
       }
     engines: { node: ">=20.0.0" }
 
-  "@firebase/messaging-compat@0.2.30":
+  "@firebase/messaging-compat@0.2.31":
     resolution:
       {
-        integrity: sha512-m1DPT2ET5x0qYqXLoHwKMAyf1mgZZOhuoE6H6/H4OPsp8zSxMIDEFPaW7MaffPJsCA5J7kHzo+BHVNXK4ZoV+w==,
+        integrity: sha512-JPVsBmIMFXxgD5sBPioPElfOG/YnVQTfyU2z9Gar66JMBKRf3JKMLbf5Jh3BR02bk2z6SFcHt0wkv7OML0hRJg==,
       }
     peerDependencies:
       "@firebase/app": 0.x
@@ -2635,18 +2676,18 @@ packages:
         integrity: sha512-MVzvkKe2V4H2dHu5oOxRfeKQcfTwWmCgnzsC4V1q3ixun5iiL8riCZ2qI35rDhCL4glPGiu0jHxDbpVNuTKfow==,
       }
 
-  "@firebase/messaging@0.13.3":
+  "@firebase/messaging@0.13.4":
     resolution:
       {
-        integrity: sha512-nRXPAp+z0kA3KziJtRY9kktHECvRwaaONzHvislFgllhCwJMscW7icWNQA5IjyP8Uc2+GS/4px8Uz6rx6ftTag==,
+        integrity: sha512-fRRdUoMl4+C/v1VH1XifdMXCGYWHf8uuUdjK4PTgRDhdc/kypfJS885zx46brZJhRjvdAMmQcJrFZSvf3cva4g==,
       }
     peerDependencies:
       "@firebase/app": 0.x
 
-  "@firebase/performance-compat@0.2.27":
+  "@firebase/performance-compat@0.2.28":
     resolution:
       {
-        integrity: sha512-O/ozTf/EbChN94Pk7bd1eUC0PAC36726AwsaiJyC0bZzSBWfLGSWASGPH5pebUWXQPJtGxIJYRkkbX5l0Qa+Hw==,
+        integrity: sha512-4c5v7iA4t674U4UJ9PMZvdd7ey9X2vTUnaCz6vDMjDsv+SFoz2jUlHI3RD9ySwcwsbe/mkoaWxz3iUSxZt+9+A==,
       }
     peerDependencies:
       "@firebase/app": 0.x
@@ -2658,18 +2699,18 @@ packages:
         integrity: sha512-PRzOgB+/M+6AKlEkY8a9xy5Ff5SfZPIh4iShXhn2WAcL/euSbK7bdLqWysHduunNJhGFsXa22Ag3ixqL6rQtYg==,
       }
 
-  "@firebase/performance@0.7.14":
+  "@firebase/performance@0.7.15":
     resolution:
       {
-        integrity: sha512-9PH1XEZVHErxGdbXluvGz4Uyjw4W955H8v7Mv9rHIybRrg5F2Ac2tvf5+mSf5EtnxWNmxrD2WLnvMFaZP4sMrQ==,
+        integrity: sha512-1XpCEvOH+Cn2qdqmvkHq21I+EqlYwlyU+18v6ISrtKKxMFxJ2mYambiot0YOb+oD6f5neBQaB8azNgy94Bll6g==,
       }
     peerDependencies:
       "@firebase/app": 0.x
 
-  "@firebase/remote-config-compat@0.2.31":
+  "@firebase/remote-config-compat@0.2.32":
     resolution:
       {
-        integrity: sha512-dFLula2ecm74Zbed5bWMgnDNh3djFFqn9DjJYgMxoqrlJZjT0MNWnaQQXpkmw2WE9GzyIkaYS7HuxxLW4Fo8NQ==,
+        integrity: sha512-b5WUUoRqrSrC7TSfyCeU2ptcfTQZwl5J8hyOH3Pw2BOhKhnwi5S47qF5KIEY7YpDZ7nfv8JA71u9WbSo2O5Ahw==,
       }
     peerDependencies:
       "@firebase/app": 0.x
@@ -2681,18 +2722,18 @@ packages:
         integrity: sha512-i8k1omVfoAnaT1ZPv2FFjxMZrATYsO/GnFgHEj5+7fAJLzi8wLnGGv1WK06oEAD6ltrWXSO1HzeNyajn/NjMWw==,
       }
 
-  "@firebase/remote-config@0.10.0":
+  "@firebase/remote-config@0.10.1":
     resolution:
       {
-        integrity: sha512-lmVTu4jNvOmnrbPPDjhHpb2BdqiP/bwpQtpLSEaLKsYZ+srS6pS6Wfj5Ng1Dbon/HnpPA7Ph5gkI7l1ageGweQ==,
+        integrity: sha512-nIxZeuH6WigiEPPjdRbtINC3iVCdwXYRpl6pT8Pj4lk18w4+QT3i+IkSQVfD9oPV51+k2NE1nOohCrL68vL+hA==,
       }
     peerDependencies:
       "@firebase/app": 0.x
 
-  "@firebase/storage-compat@0.4.6":
+  "@firebase/storage-compat@0.4.7":
     resolution:
       {
-        integrity: sha512-te0IsqX1bM+OZCJF7jNSKXcMqCA2yYmpshRHjX4axy0lI/P9ZP9GLjEZMVL8wrjUWF4e3cZxMZTbck3Zd5E1hA==,
+        integrity: sha512-tPFfN+azcQPQQz5ZsDNRtV2LMTzkSLyZ7SAWP3ZbXRxvmVqYdZ8sWWiFGABIQ1f9M4Z109pd6734dCIp7tv9EA==,
       }
     engines: { node: ">=24.12.0" }
     peerDependencies:
@@ -2708,10 +2749,10 @@ packages:
       "@firebase/app-types": 0.x
       "@firebase/util": 1.x
 
-  "@firebase/storage@0.14.6":
+  "@firebase/storage@0.14.7":
     resolution:
       {
-        integrity: sha512-9WjohxpjbfcySjCp8kIbd1ZhtmCQFQLqPtDQ+wmZ5PVXimTDjDsSx/RZjwwK89MjCTXB9fCdmvZkJxplZn4W1A==,
+        integrity: sha512-RZoRd6JKjSCcH9p6t8WXhPo/yNZBqUZULE7OhkrdWtB6DAKFH5N0CxfvNWxaRGl2Mt7sphMGxGXS4/Lgtpo+zg==,
       }
     engines: { node: ">=24.12.0" }
     peerDependencies:
@@ -2723,6 +2764,13 @@ packages:
         integrity: sha512-c/z/gaIlaaLZEuGbE6sLUuJ61tskg1JghvhcNQzW948ASBinbVBBRnZTC4b4yt4LaEtJQkYlyzqLHcutFwEIvA==,
       }
     engines: { node: ">=20.0.0" }
+
+  "@firebase/util@1.15.4":
+    resolution:
+      {
+        integrity: sha512-gH8uzWK4Iar/utbiSDqYTaCFVI9rGDGgbGt6eebInKmobQ+jm5aWvDPsFG8YJ9aP+rk/gOYNWa7XFSTS1+aXbA==,
+      }
+    engines: { node: ">=24.12.0" }
 
   "@firebase/webchannel-wrapper@1.0.7":
     resolution:
@@ -3061,13 +3109,6 @@ packages:
       }
     engines: { node: ">=12.10.0" }
 
-  "@grpc/grpc-js@1.9.16":
-    resolution:
-      {
-        integrity: sha512-wE4Ut/olIzfKqp631XrG+wbF0v1vWFN4YL9FyXC2LJiG33DsV7PLzURjrCvY/6je2ntdRkeLpPDluzSRGaVltQ==,
-      }
-    engines: { node: ^8.13.0 || >=10.10.0 }
-
   "@grpc/proto-loader@0.7.15":
     resolution:
       {
@@ -3128,10 +3169,10 @@ packages:
       }
     engines: { node: ">=18.18" }
 
-  "@iconify/json@2.2.567":
+  "@iconify/json@2.2.568":
     resolution:
       {
-        integrity: sha512-ALv+6wVJ/aBPDTuJladb4iqkY6GE7v6PypNrK8ULx3YygU48/yAb+f2LfNB01vh5iCdffELXjsYSqdz3OODTCg==,
+        integrity: sha512-q2oo2xxFJFsN1C/HOtZhQgwjMuZa1giodfmVVnkEryamd/Lnv7EZMqPqsFRTG3TXY6xrHYT/McEDkEd1RHDzMg==,
       }
 
   "@iconify/types@2.0.0":
@@ -3605,10 +3646,10 @@ packages:
       }
     engines: { node: ">= 22" }
 
-  "@intlify/core-base@11.4.27":
+  "@intlify/core-base@11.4.29":
     resolution:
       {
-        integrity: sha512-6xnEyXVXhQhLd1A8X7GqoumJVMKmyXK9GzK+cYNXFEdfQry8kSYW4TezOiPEK/isg25NDSptXA0s10sGj+KRMw==,
+        integrity: sha512-mTVDh0A8MueGyEaYClO2Edk8FD6V/K/ATpUbDcICj+d1EJMMjVhD8vPSGvGBkbT4yU006BS0brUzHqH+KZMPNA==,
       }
     engines: { node: ">= 22" }
 
@@ -3619,10 +3660,10 @@ packages:
       }
     engines: { node: ">= 22" }
 
-  "@intlify/devtools-types@11.4.27":
+  "@intlify/devtools-types@11.4.29":
     resolution:
       {
-        integrity: sha512-6am+17wo4jpCghwSw8xty6odT3sCMBwHEK2PtCTepdvOn4Ge+f6LEXD0tTaeHehppRzsCEqSwWG0mGKcdyaWDw==,
+        integrity: sha512-93Uijm7EEqstbWZi6l/JY4/p2OcZRFWFYyhWSeP0xQTniNGaM7qxz6VBNQq0VI1kdh7qpivw/bjD9wmYAAwECA==,
       }
     engines: { node: ">= 22" }
 
@@ -3645,10 +3686,10 @@ packages:
       }
     engines: { node: ">= 22" }
 
-  "@intlify/message-compiler@11.4.27":
+  "@intlify/message-compiler@11.4.29":
     resolution:
       {
-        integrity: sha512-dXPsbRbhcVRtM7TZ7DWOTEfH7K1JqPYu71pRflDyYeSuwk8NBUGBmx0TJyLJ7cfP6stHcv8d9QkfzMQS96Msbg==,
+        integrity: sha512-BMTdf0GF4pqjqfyjWbJCP5SqzjYMy0XEjXgWYt6jboihuAU+RF0ZoUFWSYwsbeLBDPxVSM54w5PEVhHZGvcPVA==,
       }
     engines: { node: ">= 22" }
 
@@ -3659,10 +3700,10 @@ packages:
       }
     engines: { node: ">= 22" }
 
-  "@intlify/shared@11.4.27":
+  "@intlify/shared@11.4.29":
     resolution:
       {
-        integrity: sha512-LkE3y48/xicwZXLCOjxrARo4gvsaZWMf96WFfKpI9Uw2SujWN45kojyZjnXcuZ65t/taWc9k7dsRIVmG8/Us0Q==,
+        integrity: sha512-pEwiLJe6Toh/XL3i+wShojmqFq24y8nSLcMe5pI49vr+oJXu16lnHqyOzBuJQeRwl6iTJ5j0fkluSCV5n/Vtiw==,
       }
     engines: { node: ">= 22" }
 
@@ -4078,15 +4119,6 @@ packages:
     peerDependencies:
       "@opentelemetry/api": ">=1.10.0 <1.11.0"
 
-  "@opentelemetry/exporter-logs-otlp-http@0.301.2":
-    resolution:
-      {
-        integrity: sha512-l3K1Fp2qaxAS8wKPyjVm7/QfnvJXZZfPuGXa+AYzNeoOk6qxcZwWZhLe9SYemWxDrtPTl3Mj82diLgVzbz54Hw==,
-      }
-    engines: { node: ">=22.15.0" }
-    peerDependencies:
-      "@opentelemetry/api": ^1.10.0
-
   "@opentelemetry/exporter-trace-otlp-grpc@0.52.1":
     resolution:
       {
@@ -4104,15 +4136,6 @@ packages:
     engines: { node: ">=14" }
     peerDependencies:
       "@opentelemetry/api": ^1.0.0
-
-  "@opentelemetry/exporter-trace-otlp-proto@0.301.2":
-    resolution:
-      {
-        integrity: sha512-3MOk/LZJI/5D5Wq6F1B0+TclRwyLZI4hoqOnAl4PcPBfbaBZND5IplOD4tWLV4QtwobYeCyZwP9DpeKBLPWviw==,
-      }
-    engines: { node: ">=22.15.0" }
-    peerDependencies:
-      "@opentelemetry/api": ^1.10.0
 
   "@opentelemetry/exporter-trace-otlp-proto@0.52.1":
     resolution:
@@ -5981,10 +6004,10 @@ packages:
     peerDependencies:
       vite: ^5.2.0 || ^6 || ^7 || ^8
 
-  "@tanstack/hotkeys@0.47.0":
+  "@tanstack/hotkeys@0.49.0":
     resolution:
       {
-        integrity: sha512-sDJDDtwrO2ezL/1uGr7F9eAunopEELdzztG7E2NIRqnLPN8q1/sgTZdakwzufKxELh/yrtkl2CxAst2R6xhC7w==,
+        integrity: sha512-3aZbEBJeI7grV1YZetoyJFyEMBPFf8fu/JmQoxVtE4ka7AwUAv+ER6VLpJHmnqXkRUnWOxfQh/EKmR8gwpHfMw==,
       }
     engines: { node: ">=20" }
 
@@ -6032,10 +6055,10 @@ packages:
         integrity: sha512-bdHBFIYGLvR/yb7slnoR+PdbgxBnLG2emsjxpOrXBbY9scz6hNyCYJqA2oXEF/xOYcy8iyxO413qMgBbwkBjmQ==,
       }
 
-  "@tanstack/vue-hotkeys@0.33.0":
+  "@tanstack/vue-hotkeys@0.35.0":
     resolution:
       {
-        integrity: sha512-LEaDO4QPFAvkpgHx1h8uBxW1tWmQciNa5a7c5Ty/qDP51H6JduELRjHqhthbc5BYfvnAe9wmHs+fduMFxwWQiA==,
+        integrity: sha512-AFFqNGDtsMYAMltGkGvRIXjObJ8R1m219cWJnEFHOZc4n1+luwLi5nNwDR/ON6fBZPbmVTzF46c+T4aUBt3F4A==,
       }
     engines: { node: ">=20" }
     peerDependencies:
@@ -7105,6 +7128,12 @@ packages:
         integrity: sha512-uUyQ2XLEz+EXh34lmS3GhKrkqn/8FU7KUiKRpk347At2bmnMVWss45yz8b4FG/tUtmV1tV/+TVkITItPROyeeQ==,
       }
 
+  "@types/node@26.6.12":
+    resolution:
+      {
+        integrity: sha512-h66s0eBOU3ft10iH445vz5xkINr7pxStqYUwrKDsTPlSFX8cpr95NvPL7//EXRZSWHAS5lhQMp+sRWO5a3teXg==,
+      }
+
   "@types/normalize-package-data@2.4.4":
     resolution:
       {
@@ -7573,22 +7602,10 @@ packages:
         integrity: sha512-FSRyMXkIo+qfYNAUFpPipSvXzsbH7uQ2cIcNIk4/kpcSwoy2osIIrVyuPNG1vW6Anvf6kU8Oib+iYs2hBRoikA==,
       }
 
-  "@vue/compiler-sfc@3.5.46":
-    resolution:
-      {
-        integrity: sha512-hjUvMxGh+QIgegwksfp6BRBYleE/a8veZHvTR6sa+o+bM4HU+WnrUZlhN0X+pDcsl8Lhwmbu72xPvLMk3XUwog==,
-      }
-
   "@vue/compiler-sfc@3.5.47":
     resolution:
       {
         integrity: sha512-T2DRi7JtfgcHcrs8Anx3nR04DXmNvyQ63H6zAWCgKSybqZJFlH+U1A6tMwapFrxJLZC7fklLDP8C9BxIuLnHLQ==,
-      }
-
-  "@vue/compiler-ssr@3.5.46":
-    resolution:
-      {
-        integrity: sha512-qebChL3aP0m1k+TlSf+fZWvOwAf3flBCi5o+n01ykR3DX4mTIWheFltmoiQ12+z66/4cGeXqbB2P7sPWkGhQNQ==,
       }
 
   "@vue/compiler-ssr@3.5.47":
@@ -10334,6 +10351,13 @@ packages:
       }
     engines: { node: ^20.19.0 || ^22.13.0 || >=24 }
 
+  eslint-scope@9.1.3:
+    resolution:
+      {
+        integrity: sha512-2xcpwhZm063GTeitwFjQM9AXfCFCNVJVMbvCmNbFs1H+Q8RTx/VkH3HvfvDmDAvg3xiThSTqZ7XcTMsLsHfitQ==,
+      }
+    engines: { node: ^20.19.0 || ^22.13.0 || >=24 }
+
   eslint-visitor-keys@3.4.3:
     resolution:
       {
@@ -10355,10 +10379,10 @@ packages:
       }
     engines: { node: ^20.19.0 || ^22.13.0 || >=24 }
 
-  eslint@10.16.0:
+  eslint@10.17.0:
     resolution:
       {
-        integrity: sha512-Xu3PRLG/wCaZWZ20gkExUcNqL2mWWsXTR+Lln3Sof4Y9WuA678fH9hrlQ8B6UNwbTnsKdDdBYOd2jxtycXVTGQ==,
+        integrity: sha512-R1P81bAAOJ6qFbOHejCVcrTNSYJkXGLeCbl5Uv6nCUmJwZ5VhCMp/69aFerVxFLe2hfD14vudMFsI9JeLmoMgQ==,
       }
     engines: { node: ^20.19.0 || ^22.13.0 || >=24 }
     hasBin: true
@@ -10733,18 +10757,18 @@ packages:
       graphql:
         optional: true
 
-  firebase-tools@15.38.1:
+  firebase-tools@15.39.0:
     resolution:
       {
-        integrity: sha512-UdP4x/XfVSlAJoeDKy3RdYnJEF1E/XpCbzH2gfAYoT7bcGl4Jh5PLqwibUFmX/QLl8U+kls/eh4XtDXBcc+SzQ==,
+        integrity: sha512-1bCRGT/oAt/NI3ltPJaTFe0PjEx/ZvE54Icac9f2IO4n8rD6bfwaIeHfgpC3xOTIcrJignNaBogjo9WQE0czzA==,
       }
     engines: { node: ">=20.0.0 || >=22.0.0 || >=24.0.0" }
     hasBin: true
 
-  firebase@13.4.0:
+  firebase@13.5.0:
     resolution:
       {
-        integrity: sha512-4B7M7U7eOF4cEaQgmooXNwCm7zAJEuPs+YJdZaGUCe9AGRuZ7Mo5OQhTzlT60Ncr/f3vQsefsxvzJCFK61GM6w==,
+        integrity: sha512-9UzXCKt0Gei0zrrU5C0jGx8huEfgtcjGmKezd+a43QgPe0/E3IK4G5r8Pl76CbaurPuPFLV8N1xVK/IX+mPfkg==,
       }
 
   flat-cache@6.1.23:
@@ -12628,10 +12652,10 @@ packages:
       }
     engines: { node: ">= 0.8.0" }
 
-  lib0@0.2.120:
+  lib0@0.2.121:
     resolution:
       {
-        integrity: sha512-/a2eRImR8sZbmMVKe2we1/KukDQkuPyPf8yol6epvCu2PH6hurjcRI3mdGFFAi0uGoRJGyns99JquZgxwW1tQg==,
+        integrity: sha512-w86wgI9XTeaTaqkl7SRAKE18in8zsPsYXmAEZZddCNj2LiqPk8x76w8ukr6Y4SroVdPJ35Bq2JqG+rJW3GR+tQ==,
       }
     engines: { node: ">=16" }
     hasBin: true
@@ -17596,10 +17620,10 @@ packages:
     peerDependencies:
       eslint: ^8.57.0 || ^9.0.0 || ^10.0.0
 
-  vue-i18n@11.4.27:
+  vue-i18n@11.4.29:
     resolution:
       {
-        integrity: sha512-S/9wjfBvkYq6GbsIjM8Kmr7P5CT1Xw6jmS7cjAFeu/9KqVRECigvkIcV6BtaKUjaj8ocHIF5JVAO56xy+pFEFg==,
+        integrity: sha512-uxTgc7/SgCEcYtFY7EY4Zi0doGB+Y9Al7OUw4fRFsRici8DH0oy7XW3cxevrGxPFd7joGTk3SGU3qJnu3+G39w==,
       }
     engines: { node: ">= 22" }
     peerDependencies:
@@ -17620,13 +17644,13 @@ packages:
       }
     hasBin: true
 
-  vue-router@5.6.1:
+  vue-router@5.7.1:
     resolution:
       {
-        integrity: sha512-CgcxR/XBuqaDKwu0QnSEzosjPq7hbLXVhov5SD8CHmnh6NYjJRHuWFOfJhZvB6XCc7NGYl6sttHRxai+VUJ30g==,
+        integrity: sha512-D1kuSYLISxtBVeS+DZUqImvmuNHJdzI8vUCvfbKb5OhzHxmthYyM8ETDTMoHNhKUukUuNlY14nezAsJcDRAnyA==,
       }
     peerDependencies:
-      "@pinia/colada": ^1.4.9
+      "@pinia/colada": ^2.0.2
       "@vue/compiler-sfc": ^3.5.34 || ^3.6.0-0 || ^4.0.0
       pinia: ^3.0.4 || ^4.0.2
       vite: ^7.3.0 || ^8.0.0
@@ -17667,15 +17691,15 @@ packages:
       typescript:
         optional: true
 
-  vue-sonner@2.0.9:
+  vue-sonner@2.1.0:
     resolution:
       {
-        integrity: sha512-i6BokNlNDL93fpzNxN/LZSn6D6MzlO+i3qXt6iVZne3x1k7R46d5HlFB4P8tYydhgqOrRbIZEsnRd3kG7qGXyw==,
+        integrity: sha512-zGIi3tacP8XUFuhBCyUFjDGTFwn/RG7IYV640Fe6f0W8UrnqlZK8lh0zA1hWOBqyi6iGu7WSvE2xSA0nLRdCAg==,
       }
     peerDependencies:
-      "@nuxt/kit": ^4.0.3
-      "@nuxt/schema": ^4.0.3
-      nuxt: ^4.0.3
+      "@nuxt/kit": ^4.0.3 || ^5.0.0-0
+      "@nuxt/schema": ^4.0.3 || ^5.0.0-0
+      nuxt: ^4.0.3 || ^5.0.0-0
     peerDependenciesMeta:
       "@nuxt/kit":
         optional: true
@@ -19070,14 +19094,14 @@ snapshots:
     dependencies:
       "@codemirror/language": 6.13.1
       "@codemirror/state": 6.7.6
-      "@codemirror/view": 6.44.2
+      "@codemirror/view": 6.44.3
       "@lezer/common": 1.5.7
 
   "@codemirror/commands@6.11.2":
     dependencies:
       "@codemirror/language": 6.13.1
       "@codemirror/state": 6.7.6
-      "@codemirror/view": 6.44.2
+      "@codemirror/view": 6.44.3
       "@lezer/common": 1.5.7
 
   "@codemirror/lang-css@6.3.1":
@@ -19095,7 +19119,7 @@ snapshots:
       "@codemirror/lang-javascript": 6.2.5
       "@codemirror/language": 6.13.1
       "@codemirror/state": 6.7.6
-      "@codemirror/view": 6.44.2
+      "@codemirror/view": 6.44.3
       "@lezer/common": 1.5.7
       "@lezer/css": 1.3.9
       "@lezer/html": 1.3.13
@@ -19106,7 +19130,7 @@ snapshots:
       "@codemirror/language": 6.13.1
       "@codemirror/lint": 6.9.8
       "@codemirror/state": 6.7.6
-      "@codemirror/view": 6.44.2
+      "@codemirror/view": 6.44.3
       "@lezer/common": 1.5.7
       "@lezer/javascript": 1.5.7
 
@@ -19121,7 +19145,7 @@ snapshots:
       "@codemirror/lang-html": 6.4.12
       "@codemirror/language": 6.13.1
       "@codemirror/state": 6.7.6
-      "@codemirror/view": 6.44.2
+      "@codemirror/view": 6.44.3
       "@lezer/common": 1.5.7
       "@lezer/markdown": 1.8.3
 
@@ -19129,7 +19153,7 @@ snapshots:
     dependencies:
       "@codemirror/state": 6.7.6
       "@codemirror/streamparser": 6.0.0
-      "@codemirror/view": 6.44.2
+      "@codemirror/view": 6.44.3
       "@lezer/common": 1.5.7
       "@lezer/highlight": 1.2.5
       "@lezer/lr": 1.4.13
@@ -19138,13 +19162,13 @@ snapshots:
   "@codemirror/lint@6.9.8":
     dependencies:
       "@codemirror/state": 6.7.6
-      "@codemirror/view": 6.44.2
+      "@codemirror/view": 6.44.3
       crelt: 1.0.7
 
   "@codemirror/search@6.7.3":
     dependencies:
       "@codemirror/state": 6.7.6
-      "@codemirror/view": 6.44.2
+      "@codemirror/view": 6.44.3
       crelt: 1.0.7
 
   "@codemirror/state@6.7.6":
@@ -19153,7 +19177,7 @@ snapshots:
 
   "@codemirror/streamparser@6.0.0": {}
 
-  "@codemirror/view@6.44.2":
+  "@codemirror/view@6.44.3":
     dependencies:
       "@codemirror/state": 6.7.6
       crelt: 1.0.7
@@ -19321,9 +19345,9 @@ snapshots:
   "@esbuild/win32-x64@0.28.2":
     optional: true
 
-  "@eslint-community/eslint-utils@4.10.1(eslint@10.16.0(jiti@2.7.0)(supports-color@7.2.0))":
+  "@eslint-community/eslint-utils@4.10.1(eslint@10.17.0(jiti@2.7.0)(supports-color@7.2.0))":
     dependencies:
-      eslint: 10.16.0(jiti@2.7.0)(supports-color@7.2.0)
+      eslint: 10.17.0(jiti@2.7.0)(supports-color@7.2.0)
       eslint-visitor-keys: 3.4.3
 
   "@eslint-community/regexpp@4.12.4": {}
@@ -19369,9 +19393,9 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  "@eslint/js@10.0.1(eslint@10.16.0(jiti@2.7.0)(supports-color@7.2.0))":
+  "@eslint/js@10.0.1(eslint@10.17.0(jiti@2.7.0)(supports-color@7.2.0))":
     optionalDependencies:
-      eslint: 10.16.0(jiti@2.7.0)(supports-color@7.2.0)
+      eslint: 10.17.0(jiti@2.7.0)(supports-color@7.2.0)
 
   "@eslint/object-schema@3.0.5": {}
 
@@ -19382,88 +19406,90 @@ snapshots:
 
   "@fastify/busboy@3.2.6": {}
 
-  "@firebase/ai@3.1.0(@firebase/app-types@0.9.6)(@firebase/app@0.16.7)":
+  "@firebase/ai@3.2.0(@firebase/app-types@0.9.6)(@firebase/app@0.16.8)":
     dependencies:
-      "@firebase/app": 0.16.7
-      "@firebase/app-check-interop-types": 0.3.5
+      "@firebase/app": 0.16.8
+      "@firebase/app-check-interop-types": 0.3.6
       "@firebase/app-types": 0.9.6
-      "@firebase/component": 0.7.5
+      "@firebase/component": 0.7.6
       "@firebase/logger": 0.5.2
-      "@firebase/util": 1.15.3
+      "@firebase/util": 1.15.4
       tslib: 2.9.1
 
-  "@firebase/analytics-compat@0.2.32(@firebase/app-compat@0.5.23)(@firebase/app@0.16.7)":
+  "@firebase/analytics-compat@0.2.33(@firebase/app-compat@0.5.24)(@firebase/app@0.16.8)":
     dependencies:
-      "@firebase/analytics": 0.10.26(@firebase/app@0.16.7)
+      "@firebase/analytics": 0.10.27(@firebase/app@0.16.8)
       "@firebase/analytics-types": 0.8.5
-      "@firebase/app": 0.16.7
-      "@firebase/app-compat": 0.5.23
-      "@firebase/component": 0.7.5
-      "@firebase/util": 1.15.3
+      "@firebase/app": 0.16.8
+      "@firebase/app-compat": 0.5.24
+      "@firebase/component": 0.7.6
+      "@firebase/util": 1.15.4
       tslib: 2.9.1
 
   "@firebase/analytics-types@0.8.5": {}
 
-  "@firebase/analytics@0.10.26(@firebase/app@0.16.7)":
+  "@firebase/analytics@0.10.27(@firebase/app@0.16.8)":
     dependencies:
-      "@firebase/app": 0.16.7
-      "@firebase/component": 0.7.5
-      "@firebase/installations": 0.6.24(@firebase/app@0.16.7)
+      "@firebase/app": 0.16.8
+      "@firebase/component": 0.7.6
+      "@firebase/installations": 0.6.25(@firebase/app@0.16.8)
       "@firebase/logger": 0.5.2
-      "@firebase/util": 1.15.3
+      "@firebase/util": 1.15.4
       tslib: 2.9.1
 
-  "@firebase/app-check-compat@0.4.8(@firebase/app-compat@0.5.23)(@firebase/app@0.16.7)":
+  "@firebase/app-check-compat@0.5.0(@firebase/app-compat@0.5.24)(@firebase/app@0.16.8)":
     dependencies:
-      "@firebase/app": 0.16.7
-      "@firebase/app-check": 0.13.2(@firebase/app@0.16.7)
-      "@firebase/app-check-types": 0.5.5
-      "@firebase/app-compat": 0.5.23
-      "@firebase/component": 0.7.5
+      "@firebase/app": 0.16.8
+      "@firebase/app-check": 0.14.0(@firebase/app@0.16.8)
+      "@firebase/app-check-types": 0.6.0
+      "@firebase/app-compat": 0.5.24
+      "@firebase/component": 0.7.6
       "@firebase/logger": 0.5.2
-      "@firebase/util": 1.15.3
+      "@firebase/util": 1.15.4
       tslib: 2.9.1
 
   "@firebase/app-check-interop-types@0.3.5": {}
 
-  "@firebase/app-check-types@0.5.5": {}
+  "@firebase/app-check-interop-types@0.3.6": {}
 
-  "@firebase/app-check@0.13.2(@firebase/app@0.16.7)":
+  "@firebase/app-check-types@0.6.0": {}
+
+  "@firebase/app-check@0.14.0(@firebase/app@0.16.8)":
     dependencies:
-      "@firebase/app": 0.16.7
-      "@firebase/component": 0.7.5
+      "@firebase/app": 0.16.8
+      "@firebase/component": 0.7.6
       "@firebase/logger": 0.5.2
-      "@firebase/util": 1.15.3
+      "@firebase/util": 1.15.4
       tslib: 2.9.1
 
-  "@firebase/app-compat@0.5.23":
+  "@firebase/app-compat@0.5.24":
     dependencies:
-      "@firebase/app": 0.16.7
-      "@firebase/component": 0.7.5
+      "@firebase/app": 0.16.8
+      "@firebase/component": 0.7.6
       "@firebase/logger": 0.5.2
-      "@firebase/util": 1.15.3
+      "@firebase/util": 1.15.4
       tslib: 2.9.1
 
   "@firebase/app-types@0.9.6":
     dependencies:
       "@firebase/logger": 0.5.2
 
-  "@firebase/app@0.16.7":
+  "@firebase/app@0.16.8":
     dependencies:
-      "@firebase/component": 0.7.5
+      "@firebase/component": 0.7.6
       "@firebase/logger": 0.5.2
-      "@firebase/util": 1.15.3
+      "@firebase/util": 1.15.4
       idb: 7.1.1
       tslib: 2.9.1
 
-  "@firebase/auth-compat@0.6.16(@firebase/app-compat@0.5.23)(@firebase/app-types@0.9.6)(@firebase/app@0.16.7)":
+  "@firebase/auth-compat@0.6.17(@firebase/app-compat@0.5.24)(@firebase/app-types@0.9.6)(@firebase/app@0.16.8)":
     dependencies:
-      "@firebase/app": 0.16.7
-      "@firebase/app-compat": 0.5.23
-      "@firebase/auth": 1.13.11(@firebase/app@0.16.7)
-      "@firebase/auth-types": 0.13.2(@firebase/app-types@0.9.6)(@firebase/util@1.15.3)
-      "@firebase/component": 0.7.5
-      "@firebase/util": 1.15.3
+      "@firebase/app": 0.16.8
+      "@firebase/app-compat": 0.5.24
+      "@firebase/auth": 1.13.12(@firebase/app@0.16.8)
+      "@firebase/auth-types": 0.13.2(@firebase/app-types@0.9.6)(@firebase/util@1.15.4)
+      "@firebase/component": 0.7.6
+      "@firebase/util": 1.15.4
       tslib: 2.9.1
     transitivePeerDependencies:
       - "@firebase/app-types"
@@ -19471,17 +19497,17 @@ snapshots:
 
   "@firebase/auth-interop-types@0.2.6": {}
 
-  "@firebase/auth-types@0.13.2(@firebase/app-types@0.9.6)(@firebase/util@1.15.3)":
+  "@firebase/auth-types@0.13.2(@firebase/app-types@0.9.6)(@firebase/util@1.15.4)":
     dependencies:
       "@firebase/app-types": 0.9.6
-      "@firebase/util": 1.15.3
+      "@firebase/util": 1.15.4
 
-  "@firebase/auth@1.13.11(@firebase/app@0.16.7)":
+  "@firebase/auth@1.13.12(@firebase/app@0.16.8)":
     dependencies:
-      "@firebase/app": 0.16.7
-      "@firebase/component": 0.7.5
+      "@firebase/app": 0.16.8
+      "@firebase/component": 0.7.6
       "@firebase/logger": 0.5.2
-      "@firebase/util": 1.15.3
+      "@firebase/util": 1.15.4
       tslib: 2.9.1
 
   "@firebase/component@0.7.5":
@@ -19489,18 +19515,22 @@ snapshots:
       "@firebase/util": 1.15.3
       tslib: 2.9.1
 
-  "@firebase/crashlytics@0.2.0(@firebase/app-types@0.9.6)(@firebase/app@0.16.7)(supports-color@7.2.0)":
+  "@firebase/component@0.7.6":
     dependencies:
-      "@firebase/app": 0.16.7
+      "@firebase/util": 1.15.4
+      tslib: 2.9.1
+
+  "@firebase/crashlytics@0.2.1(@firebase/app-types@0.9.6)(@firebase/app@0.16.8)(supports-color@7.2.0)":
+    dependencies:
+      "@firebase/app": 0.16.8
       "@firebase/app-types": 0.9.6
-      "@firebase/component": 0.7.5
-      "@firebase/installations": 0.6.24(@firebase/app@0.16.7)
-      "@firebase/util": 1.15.3
+      "@firebase/component": 0.7.6
+      "@firebase/installations": 0.6.25(@firebase/app@0.16.8)
+      "@firebase/util": 1.15.4
       "@opentelemetry/api": 1.10.0
+      "@opentelemetry/browser-api": 0.1.0(@opentelemetry/api@1.10.0)
       "@opentelemetry/browser-instrumentation": 0.11.0(@opentelemetry/api@1.10.0)
       "@opentelemetry/core": 3.1.1(@opentelemetry/api@1.10.0)
-      "@opentelemetry/exporter-logs-otlp-http": 0.301.2(@opentelemetry/api@1.10.0)
-      "@opentelemetry/exporter-trace-otlp-proto": 0.301.2(@opentelemetry/api@1.10.0)
       "@opentelemetry/instrumentation": 0.301.2(@opentelemetry/api@1.10.0)(supports-color@7.2.0)
       "@opentelemetry/instrumentation-document-load": 0.70.1(@opentelemetry/api@1.10.0)(supports-color@7.2.0)
       "@opentelemetry/instrumentation-fetch": 0.301.2(@opentelemetry/api@1.10.0)(supports-color@7.2.0)
@@ -19515,16 +19545,16 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  "@firebase/data-connect@0.7.4(@firebase/app@0.16.7)":
+  "@firebase/data-connect@0.7.5(@firebase/app@0.16.8)":
     dependencies:
-      "@firebase/app": 0.16.7
+      "@firebase/app": 0.16.8
       "@firebase/auth-interop-types": 0.2.6
-      "@firebase/component": 0.7.5
+      "@firebase/component": 0.7.6
       "@firebase/logger": 0.5.2
-      "@firebase/util": 1.15.3
+      "@firebase/util": 1.15.4
       tslib: 2.9.1
 
-  "@firebase/database-compat@2.1.8(@firebase/app-compat@0.5.23)(@firebase/app@0.16.7)":
+  "@firebase/database-compat@2.1.8(@firebase/app-compat@0.5.24)(@firebase/app@0.16.8)":
     dependencies:
       "@firebase/component": 0.7.5
       "@firebase/database": 1.1.6
@@ -19533,13 +19563,30 @@ snapshots:
       "@firebase/util": 1.15.3
       tslib: 2.9.1
     optionalDependencies:
-      "@firebase/app": 0.16.7
-      "@firebase/app-compat": 0.5.23
+      "@firebase/app": 0.16.8
+      "@firebase/app-compat": 0.5.24
+
+  "@firebase/database-compat@2.1.9(@firebase/app-compat@0.5.24)(@firebase/app@0.16.8)":
+    dependencies:
+      "@firebase/component": 0.7.6
+      "@firebase/database": 1.1.7
+      "@firebase/database-types": 1.0.23
+      "@firebase/logger": 0.5.2
+      "@firebase/util": 1.15.4
+      tslib: 2.9.1
+    optionalDependencies:
+      "@firebase/app": 0.16.8
+      "@firebase/app-compat": 0.5.24
 
   "@firebase/database-types@1.0.22":
     dependencies:
       "@firebase/app-types": 0.9.6
       "@firebase/util": 1.15.3
+
+  "@firebase/database-types@1.0.23":
+    dependencies:
+      "@firebase/app-types": 0.9.6
+      "@firebase/util": 1.15.4
 
   "@firebase/database@1.1.6":
     dependencies:
@@ -19551,65 +19598,75 @@ snapshots:
       faye-websocket: 0.11.4
       tslib: 2.9.1
 
-  "@firebase/firestore-compat@0.4.18(@firebase/app-compat@0.5.23)(@firebase/app-types@0.9.6)(@firebase/app@0.16.7)":
+  "@firebase/database@1.1.7":
     dependencies:
-      "@firebase/app": 0.16.7
-      "@firebase/app-compat": 0.5.23
-      "@firebase/component": 0.7.5
-      "@firebase/firestore": 4.20.0(@firebase/app@0.16.7)
-      "@firebase/firestore-types": 3.0.5(@firebase/app-types@0.9.6)(@firebase/util@1.15.3)
-      "@firebase/util": 1.15.3
+      "@firebase/app-check-interop-types": 0.3.6
+      "@firebase/auth-interop-types": 0.2.6
+      "@firebase/component": 0.7.6
+      "@firebase/logger": 0.5.2
+      "@firebase/util": 1.15.4
+      faye-websocket: 0.11.4
+      tslib: 2.9.1
+
+  "@firebase/firestore-compat@0.4.19(@firebase/app-compat@0.5.24)(@firebase/app-types@0.9.6)(@firebase/app@0.16.8)":
+    dependencies:
+      "@firebase/app": 0.16.8
+      "@firebase/app-compat": 0.5.24
+      "@firebase/component": 0.7.6
+      "@firebase/firestore": 4.21.0(@firebase/app@0.16.8)
+      "@firebase/firestore-types": 3.0.5(@firebase/app-types@0.9.6)(@firebase/util@1.15.4)
+      "@firebase/util": 1.15.4
       tslib: 2.9.1
     transitivePeerDependencies:
       - "@firebase/app-types"
 
-  "@firebase/firestore-types@3.0.5(@firebase/app-types@0.9.6)(@firebase/util@1.15.3)":
+  "@firebase/firestore-types@3.0.5(@firebase/app-types@0.9.6)(@firebase/util@1.15.4)":
     dependencies:
       "@firebase/app-types": 0.9.6
-      "@firebase/util": 1.15.3
+      "@firebase/util": 1.15.4
 
-  "@firebase/firestore@4.20.0(@firebase/app@0.16.7)":
+  "@firebase/firestore@4.21.0(@firebase/app@0.16.8)":
     dependencies:
-      "@firebase/app": 0.16.7
-      "@firebase/component": 0.7.5
+      "@firebase/app": 0.16.8
+      "@firebase/component": 0.7.6
       "@firebase/logger": 0.5.2
-      "@firebase/util": 1.15.3
+      "@firebase/util": 1.15.4
       "@firebase/webchannel-wrapper": 1.0.7
-      "@grpc/grpc-js": 1.9.16
-      "@grpc/proto-loader": 0.7.15
+      "@grpc/grpc-js": 1.14.7
+      "@grpc/proto-loader": 0.8.1
       re2js: 2.10.0
       tslib: 2.9.1
 
-  "@firebase/functions-compat@0.5.0(@firebase/app-compat@0.5.23)(@firebase/app@0.16.7)":
+  "@firebase/functions-compat@0.5.1(@firebase/app-compat@0.5.24)(@firebase/app@0.16.8)":
     dependencies:
-      "@firebase/app": 0.16.7
-      "@firebase/app-compat": 0.5.23
-      "@firebase/component": 0.7.5
-      "@firebase/functions": 0.14.0(@firebase/app@0.16.7)
+      "@firebase/app": 0.16.8
+      "@firebase/app-compat": 0.5.24
+      "@firebase/component": 0.7.6
+      "@firebase/functions": 0.15.0(@firebase/app@0.16.8)
       "@firebase/functions-types": 0.6.5
-      "@firebase/util": 1.15.3
+      "@firebase/util": 1.15.4
       tslib: 2.9.1
 
   "@firebase/functions-types@0.6.5": {}
 
-  "@firebase/functions@0.14.0(@firebase/app@0.16.7)":
+  "@firebase/functions@0.15.0(@firebase/app@0.16.8)":
     dependencies:
-      "@firebase/app": 0.16.7
-      "@firebase/app-check-interop-types": 0.3.5
+      "@firebase/app": 0.16.8
+      "@firebase/app-check-interop-types": 0.3.6
       "@firebase/auth-interop-types": 0.2.6
-      "@firebase/component": 0.7.5
+      "@firebase/component": 0.7.6
       "@firebase/messaging-interop-types": 0.2.6
-      "@firebase/util": 1.15.3
+      "@firebase/util": 1.15.4
       tslib: 2.9.1
 
-  "@firebase/installations-compat@0.2.24(@firebase/app-compat@0.5.23)(@firebase/app-types@0.9.6)(@firebase/app@0.16.7)":
+  "@firebase/installations-compat@0.2.25(@firebase/app-compat@0.5.24)(@firebase/app-types@0.9.6)(@firebase/app@0.16.8)":
     dependencies:
-      "@firebase/app": 0.16.7
-      "@firebase/app-compat": 0.5.23
-      "@firebase/component": 0.7.5
-      "@firebase/installations": 0.6.24(@firebase/app@0.16.7)
+      "@firebase/app": 0.16.8
+      "@firebase/app-compat": 0.5.24
+      "@firebase/component": 0.7.6
+      "@firebase/installations": 0.6.25(@firebase/app@0.16.8)
       "@firebase/installations-types": 0.5.5(@firebase/app-types@0.9.6)
-      "@firebase/util": 1.15.3
+      "@firebase/util": 1.15.4
       tslib: 2.9.1
     transitivePeerDependencies:
       - "@firebase/app-types"
@@ -19618,11 +19675,11 @@ snapshots:
     dependencies:
       "@firebase/app-types": 0.9.6
 
-  "@firebase/installations@0.6.24(@firebase/app@0.16.7)":
+  "@firebase/installations@0.6.25(@firebase/app@0.16.8)":
     dependencies:
-      "@firebase/app": 0.16.7
-      "@firebase/component": 0.7.5
-      "@firebase/util": 1.15.3
+      "@firebase/app": 0.16.8
+      "@firebase/component": 0.7.6
+      "@firebase/util": 1.15.4
       idb: 7.1.1
       tslib: 2.9.1
 
@@ -19630,97 +19687,101 @@ snapshots:
     dependencies:
       tslib: 2.9.1
 
-  "@firebase/messaging-compat@0.2.30(@firebase/app-compat@0.5.23)(@firebase/app@0.16.7)":
+  "@firebase/messaging-compat@0.2.31(@firebase/app-compat@0.5.24)(@firebase/app@0.16.8)":
     dependencies:
-      "@firebase/app": 0.16.7
-      "@firebase/app-compat": 0.5.23
-      "@firebase/component": 0.7.5
-      "@firebase/messaging": 0.13.3(@firebase/app@0.16.7)
-      "@firebase/util": 1.15.3
+      "@firebase/app": 0.16.8
+      "@firebase/app-compat": 0.5.24
+      "@firebase/component": 0.7.6
+      "@firebase/messaging": 0.13.4(@firebase/app@0.16.8)
+      "@firebase/util": 1.15.4
       tslib: 2.9.1
 
   "@firebase/messaging-interop-types@0.2.6": {}
 
-  "@firebase/messaging@0.13.3(@firebase/app@0.16.7)":
+  "@firebase/messaging@0.13.4(@firebase/app@0.16.8)":
     dependencies:
-      "@firebase/app": 0.16.7
-      "@firebase/component": 0.7.5
-      "@firebase/installations": 0.6.24(@firebase/app@0.16.7)
+      "@firebase/app": 0.16.8
+      "@firebase/component": 0.7.6
+      "@firebase/installations": 0.6.25(@firebase/app@0.16.8)
       "@firebase/messaging-interop-types": 0.2.6
-      "@firebase/util": 1.15.3
+      "@firebase/util": 1.15.4
       idb: 7.1.1
       tslib: 2.9.1
 
-  "@firebase/performance-compat@0.2.27(@firebase/app-compat@0.5.23)(@firebase/app@0.16.7)":
+  "@firebase/performance-compat@0.2.28(@firebase/app-compat@0.5.24)(@firebase/app@0.16.8)":
     dependencies:
-      "@firebase/app": 0.16.7
-      "@firebase/app-compat": 0.5.23
-      "@firebase/component": 0.7.5
+      "@firebase/app": 0.16.8
+      "@firebase/app-compat": 0.5.24
+      "@firebase/component": 0.7.6
       "@firebase/logger": 0.5.2
-      "@firebase/performance": 0.7.14(@firebase/app@0.16.7)
+      "@firebase/performance": 0.7.15(@firebase/app@0.16.8)
       "@firebase/performance-types": 0.2.5
-      "@firebase/util": 1.15.3
+      "@firebase/util": 1.15.4
       tslib: 2.9.1
 
   "@firebase/performance-types@0.2.5": {}
 
-  "@firebase/performance@0.7.14(@firebase/app@0.16.7)":
+  "@firebase/performance@0.7.15(@firebase/app@0.16.8)":
     dependencies:
-      "@firebase/app": 0.16.7
-      "@firebase/component": 0.7.5
-      "@firebase/installations": 0.6.24(@firebase/app@0.16.7)
+      "@firebase/app": 0.16.8
+      "@firebase/component": 0.7.6
+      "@firebase/installations": 0.6.25(@firebase/app@0.16.8)
       "@firebase/logger": 0.5.2
-      "@firebase/util": 1.15.3
+      "@firebase/util": 1.15.4
       tslib: 2.9.1
       web-vitals: 4.2.4
 
-  "@firebase/remote-config-compat@0.2.31(@firebase/app-compat@0.5.23)(@firebase/app@0.16.7)":
+  "@firebase/remote-config-compat@0.2.32(@firebase/app-compat@0.5.24)(@firebase/app@0.16.8)":
     dependencies:
-      "@firebase/app": 0.16.7
-      "@firebase/app-compat": 0.5.23
-      "@firebase/component": 0.7.5
+      "@firebase/app": 0.16.8
+      "@firebase/app-compat": 0.5.24
+      "@firebase/component": 0.7.6
       "@firebase/logger": 0.5.2
-      "@firebase/remote-config": 0.10.0(@firebase/app@0.16.7)
+      "@firebase/remote-config": 0.10.1(@firebase/app@0.16.8)
       "@firebase/remote-config-types": 0.5.2
-      "@firebase/util": 1.15.3
+      "@firebase/util": 1.15.4
       tslib: 2.9.1
 
   "@firebase/remote-config-types@0.5.2": {}
 
-  "@firebase/remote-config@0.10.0(@firebase/app@0.16.7)":
+  "@firebase/remote-config@0.10.1(@firebase/app@0.16.8)":
     dependencies:
-      "@firebase/app": 0.16.7
-      "@firebase/component": 0.7.5
-      "@firebase/installations": 0.6.24(@firebase/app@0.16.7)
+      "@firebase/app": 0.16.8
+      "@firebase/component": 0.7.6
+      "@firebase/installations": 0.6.25(@firebase/app@0.16.8)
       "@firebase/logger": 0.5.2
-      "@firebase/util": 1.15.3
+      "@firebase/util": 1.15.4
       tslib: 2.9.1
 
-  "@firebase/storage-compat@0.4.6(@firebase/app-compat@0.5.23)(@firebase/app-types@0.9.6)(@firebase/app@0.16.7)":
+  "@firebase/storage-compat@0.4.7(@firebase/app-compat@0.5.24)(@firebase/app-types@0.9.6)(@firebase/app@0.16.8)":
     dependencies:
-      "@firebase/app": 0.16.7
-      "@firebase/app-compat": 0.5.23
-      "@firebase/component": 0.7.5
-      "@firebase/storage": 0.14.6(@firebase/app@0.16.7)
-      "@firebase/storage-types": 0.8.5(@firebase/app-types@0.9.6)(@firebase/util@1.15.3)
-      "@firebase/util": 1.15.3
+      "@firebase/app": 0.16.8
+      "@firebase/app-compat": 0.5.24
+      "@firebase/component": 0.7.6
+      "@firebase/storage": 0.14.7(@firebase/app@0.16.8)
+      "@firebase/storage-types": 0.8.5(@firebase/app-types@0.9.6)(@firebase/util@1.15.4)
+      "@firebase/util": 1.15.4
       tslib: 2.9.1
     transitivePeerDependencies:
       - "@firebase/app-types"
 
-  "@firebase/storage-types@0.8.5(@firebase/app-types@0.9.6)(@firebase/util@1.15.3)":
+  "@firebase/storage-types@0.8.5(@firebase/app-types@0.9.6)(@firebase/util@1.15.4)":
     dependencies:
       "@firebase/app-types": 0.9.6
-      "@firebase/util": 1.15.3
+      "@firebase/util": 1.15.4
 
-  "@firebase/storage@0.14.6(@firebase/app@0.16.7)":
+  "@firebase/storage@0.14.7(@firebase/app@0.16.8)":
     dependencies:
-      "@firebase/app": 0.16.7
-      "@firebase/component": 0.7.5
-      "@firebase/util": 1.15.3
+      "@firebase/app": 0.16.8
+      "@firebase/component": 0.7.6
+      "@firebase/util": 1.15.4
       tslib: 2.9.1
 
   "@firebase/util@1.15.3":
+    dependencies:
+      tslib: 2.9.1
+
+  "@firebase/util@1.15.4":
     dependencies:
       tslib: 2.9.1
 
@@ -19755,9 +19816,9 @@ snapshots:
 
   "@fontsource-variable/geist@5.3.1": {}
 
-  "@genkit-ai/ai@1.45.0(@google-cloud/firestore@7.11.6(supports-color@7.2.0))(firebase-admin@14.6.0(@firebase/app-compat@0.5.23)(@firebase/app@0.16.7)(supports-color@7.2.0))(firebase@13.4.0(supports-color@7.2.0))(genkit@1.45.0(@google-cloud/firestore@7.11.6(supports-color@7.2.0))(firebase-admin@14.6.0(@firebase/app-compat@0.5.23)(@firebase/app@0.16.7)(supports-color@7.2.0))(firebase@13.4.0(supports-color@7.2.0))(supports-color@7.2.0))(supports-color@7.2.0)":
+  "@genkit-ai/ai@1.45.0(@google-cloud/firestore@7.11.6(supports-color@7.2.0))(firebase-admin@14.6.0(@firebase/app-compat@0.5.24)(@firebase/app@0.16.8)(supports-color@7.2.0))(firebase@13.5.0(supports-color@7.2.0))(genkit@1.45.0(@google-cloud/firestore@7.11.6(supports-color@7.2.0))(firebase-admin@14.6.0(@firebase/app-compat@0.5.24)(@firebase/app@0.16.8)(supports-color@7.2.0))(firebase@13.5.0(supports-color@7.2.0))(supports-color@7.2.0))(supports-color@7.2.0)":
     dependencies:
-      "@genkit-ai/core": 1.45.0(@google-cloud/firestore@7.11.6(supports-color@7.2.0))(firebase-admin@14.6.0(@firebase/app-compat@0.5.23)(@firebase/app@0.16.7)(supports-color@7.2.0))(firebase@13.4.0(supports-color@7.2.0))(genkit@1.45.0(@google-cloud/firestore@7.11.6(supports-color@7.2.0))(firebase-admin@14.6.0(@firebase/app-compat@0.5.23)(@firebase/app@0.16.7)(supports-color@7.2.0))(firebase@13.4.0(supports-color@7.2.0))(supports-color@7.2.0))(supports-color@7.2.0)
+      "@genkit-ai/core": 1.45.0(@google-cloud/firestore@7.11.6(supports-color@7.2.0))(firebase-admin@14.6.0(@firebase/app-compat@0.5.24)(@firebase/app@0.16.8)(supports-color@7.2.0))(firebase@13.5.0(supports-color@7.2.0))(genkit@1.45.0(@google-cloud/firestore@7.11.6(supports-color@7.2.0))(firebase-admin@14.6.0(@firebase/app-compat@0.5.24)(@firebase/app@0.16.8)(supports-color@7.2.0))(firebase@13.5.0(supports-color@7.2.0))(supports-color@7.2.0))(supports-color@7.2.0)
       "@opentelemetry/api": 1.10.0
       "@types/node": 20.19.43
       colorette: 2.0.20
@@ -19778,23 +19839,23 @@ snapshots:
       - supports-color
       - utf-8-validate
 
-  "@genkit-ai/anthropic@0.8.0(genkit@1.45.0(@google-cloud/firestore@7.11.6(supports-color@7.2.0))(firebase-admin@14.6.0(@firebase/app-compat@0.5.23)(@firebase/app@0.16.7)(supports-color@7.2.0))(firebase@13.4.0(supports-color@7.2.0))(supports-color@7.2.0))(zod@4.6.7)":
+  "@genkit-ai/anthropic@0.8.0(genkit@1.45.0(@google-cloud/firestore@7.11.6(supports-color@7.2.0))(firebase-admin@14.6.0(@firebase/app-compat@0.5.24)(@firebase/app@0.16.8)(supports-color@7.2.0))(firebase@13.5.0(supports-color@7.2.0))(supports-color@7.2.0))(zod@4.6.7)":
     dependencies:
       "@anthropic-ai/sdk": 0.97.1(zod@4.6.7)
-      genkit: 1.45.0(@google-cloud/firestore@7.11.6(supports-color@7.2.0))(firebase-admin@14.6.0(@firebase/app-compat@0.5.23)(@firebase/app@0.16.7)(supports-color@7.2.0))(firebase@13.4.0(supports-color@7.2.0))(supports-color@7.2.0)
+      genkit: 1.45.0(@google-cloud/firestore@7.11.6(supports-color@7.2.0))(firebase-admin@14.6.0(@firebase/app-compat@0.5.24)(@firebase/app@0.16.8)(supports-color@7.2.0))(firebase@13.5.0(supports-color@7.2.0))(supports-color@7.2.0)
     transitivePeerDependencies:
       - zod
 
-  "@genkit-ai/compat-oai@1.45.0(genkit@1.45.0(@google-cloud/firestore@7.11.6(supports-color@7.2.0))(firebase-admin@14.6.0(@firebase/app-compat@0.5.23)(@firebase/app@0.16.7)(supports-color@7.2.0))(firebase@13.4.0(supports-color@7.2.0))(supports-color@7.2.0))(ws@8.23.1)(zod@4.6.7)":
+  "@genkit-ai/compat-oai@1.45.0(genkit@1.45.0(@google-cloud/firestore@7.11.6(supports-color@7.2.0))(firebase-admin@14.6.0(@firebase/app-compat@0.5.24)(@firebase/app@0.16.8)(supports-color@7.2.0))(firebase@13.5.0(supports-color@7.2.0))(supports-color@7.2.0))(ws@8.23.1)(zod@4.6.7)":
     dependencies:
-      genkit: 1.45.0(@google-cloud/firestore@7.11.6(supports-color@7.2.0))(firebase-admin@14.6.0(@firebase/app-compat@0.5.23)(@firebase/app@0.16.7)(supports-color@7.2.0))(firebase@13.4.0(supports-color@7.2.0))(supports-color@7.2.0)
+      genkit: 1.45.0(@google-cloud/firestore@7.11.6(supports-color@7.2.0))(firebase-admin@14.6.0(@firebase/app-compat@0.5.24)(@firebase/app@0.16.8)(supports-color@7.2.0))(firebase@13.5.0(supports-color@7.2.0))(supports-color@7.2.0)
       openai: 4.104.0(ws@8.23.1)(zod@4.6.7)
     transitivePeerDependencies:
       - encoding
       - ws
       - zod
 
-  "@genkit-ai/core@1.45.0(@google-cloud/firestore@7.11.6(supports-color@7.2.0))(firebase-admin@14.6.0(@firebase/app-compat@0.5.23)(@firebase/app@0.16.7)(supports-color@7.2.0))(firebase@13.4.0(supports-color@7.2.0))(genkit@1.45.0(@google-cloud/firestore@7.11.6(supports-color@7.2.0))(firebase-admin@14.6.0(@firebase/app-compat@0.5.23)(@firebase/app@0.16.7)(supports-color@7.2.0))(firebase@13.4.0(supports-color@7.2.0))(supports-color@7.2.0))(supports-color@7.2.0)":
+  "@genkit-ai/core@1.45.0(@google-cloud/firestore@7.11.6(supports-color@7.2.0))(firebase-admin@14.6.0(@firebase/app-compat@0.5.24)(@firebase/app@0.16.8)(supports-color@7.2.0))(firebase@13.5.0(supports-color@7.2.0))(genkit@1.45.0(@google-cloud/firestore@7.11.6(supports-color@7.2.0))(firebase-admin@14.6.0(@firebase/app-compat@0.5.24)(@firebase/app@0.16.8)(supports-color@7.2.0))(firebase@13.5.0(supports-color@7.2.0))(supports-color@7.2.0))(supports-color@7.2.0)":
     dependencies:
       "@opentelemetry/api": 1.10.0
       "@opentelemetry/api-logs": 0.52.1
@@ -19818,7 +19879,7 @@ snapshots:
       zod-to-json-schema: 3.25.2(zod@3.25.76)
     optionalDependencies:
       "@cfworker/json-schema": 4.1.7
-      "@genkit-ai/firebase": 1.45.0(@google-cloud/firestore@7.11.6(supports-color@7.2.0))(firebase-admin@14.6.0(@firebase/app-compat@0.5.23)(@firebase/app@0.16.7)(supports-color@7.2.0))(firebase@13.4.0(supports-color@7.2.0))(genkit@1.45.0(@google-cloud/firestore@7.11.6(supports-color@7.2.0))(firebase-admin@14.6.0(@firebase/app-compat@0.5.23)(@firebase/app@0.16.7)(supports-color@7.2.0))(firebase@13.4.0(supports-color@7.2.0))(supports-color@7.2.0))(supports-color@7.2.0)
+      "@genkit-ai/firebase": 1.45.0(@google-cloud/firestore@7.11.6(supports-color@7.2.0))(firebase-admin@14.6.0(@firebase/app-compat@0.5.24)(@firebase/app@0.16.8)(supports-color@7.2.0))(firebase@13.5.0(supports-color@7.2.0))(genkit@1.45.0(@google-cloud/firestore@7.11.6(supports-color@7.2.0))(firebase-admin@14.6.0(@firebase/app-compat@0.5.24)(@firebase/app@0.16.8)(supports-color@7.2.0))(firebase@13.5.0(supports-color@7.2.0))(supports-color@7.2.0))(supports-color@7.2.0)
     transitivePeerDependencies:
       - "@google-cloud/firestore"
       - bufferutil
@@ -19829,19 +19890,19 @@ snapshots:
       - supports-color
       - utf-8-validate
 
-  "@genkit-ai/firebase@1.45.0(@google-cloud/firestore@7.11.6(supports-color@7.2.0))(firebase-admin@14.6.0(@firebase/app-compat@0.5.23)(@firebase/app@0.16.7)(supports-color@7.2.0))(firebase@13.4.0(supports-color@7.2.0))(genkit@1.45.0(@google-cloud/firestore@7.11.6(supports-color@7.2.0))(firebase-admin@14.6.0(@firebase/app-compat@0.5.23)(@firebase/app@0.16.7)(supports-color@7.2.0))(firebase@13.4.0(supports-color@7.2.0))(supports-color@7.2.0))(supports-color@7.2.0)":
+  "@genkit-ai/firebase@1.45.0(@google-cloud/firestore@7.11.6(supports-color@7.2.0))(firebase-admin@14.6.0(@firebase/app-compat@0.5.24)(@firebase/app@0.16.8)(supports-color@7.2.0))(firebase@13.5.0(supports-color@7.2.0))(genkit@1.45.0(@google-cloud/firestore@7.11.6(supports-color@7.2.0))(firebase-admin@14.6.0(@firebase/app-compat@0.5.24)(@firebase/app@0.16.8)(supports-color@7.2.0))(firebase@13.5.0(supports-color@7.2.0))(supports-color@7.2.0))(supports-color@7.2.0)":
     dependencies:
-      "@genkit-ai/google-cloud": 1.45.0(genkit@1.45.0(@google-cloud/firestore@7.11.6(supports-color@7.2.0))(firebase-admin@14.6.0(@firebase/app-compat@0.5.23)(@firebase/app@0.16.7)(supports-color@7.2.0))(firebase@13.4.0(supports-color@7.2.0))(supports-color@7.2.0))(supports-color@7.2.0)
+      "@genkit-ai/google-cloud": 1.45.0(genkit@1.45.0(@google-cloud/firestore@7.11.6(supports-color@7.2.0))(firebase-admin@14.6.0(@firebase/app-compat@0.5.24)(@firebase/app@0.16.8)(supports-color@7.2.0))(firebase@13.5.0(supports-color@7.2.0))(supports-color@7.2.0))(supports-color@7.2.0)
       "@google-cloud/firestore": 7.11.6(supports-color@7.2.0)
-      firebase-admin: 14.6.0(@firebase/app-compat@0.5.23)(@firebase/app@0.16.7)(supports-color@7.2.0)
-      genkit: 1.45.0(@google-cloud/firestore@7.11.6(supports-color@7.2.0))(firebase-admin@14.6.0(@firebase/app-compat@0.5.23)(@firebase/app@0.16.7)(supports-color@7.2.0))(firebase@13.4.0(supports-color@7.2.0))(supports-color@7.2.0)
+      firebase-admin: 14.6.0(@firebase/app-compat@0.5.24)(@firebase/app@0.16.8)(supports-color@7.2.0)
+      genkit: 1.45.0(@google-cloud/firestore@7.11.6(supports-color@7.2.0))(firebase-admin@14.6.0(@firebase/app-compat@0.5.24)(@firebase/app@0.16.8)(supports-color@7.2.0))(firebase@13.5.0(supports-color@7.2.0))(supports-color@7.2.0)
     optionalDependencies:
-      firebase: 13.4.0(supports-color@7.2.0)
+      firebase: 13.5.0(supports-color@7.2.0)
     transitivePeerDependencies:
       - encoding
       - supports-color
 
-  "@genkit-ai/google-cloud@1.45.0(genkit@1.45.0(@google-cloud/firestore@7.11.6(supports-color@7.2.0))(firebase-admin@14.6.0(@firebase/app-compat@0.5.23)(@firebase/app@0.16.7)(supports-color@7.2.0))(firebase@13.4.0(supports-color@7.2.0))(supports-color@7.2.0))(supports-color@7.2.0)":
+  "@genkit-ai/google-cloud@1.45.0(genkit@1.45.0(@google-cloud/firestore@7.11.6(supports-color@7.2.0))(firebase-admin@14.6.0(@firebase/app-compat@0.5.24)(@firebase/app@0.16.8)(supports-color@7.2.0))(firebase@13.5.0(supports-color@7.2.0))(supports-color@7.2.0))(supports-color@7.2.0)":
     dependencies:
       "@google-cloud/firestore": 7.11.6(supports-color@7.2.0)
       "@google-cloud/logging-winston": 6.0.2(supports-color@7.2.0)(winston@3.19.0)
@@ -19859,7 +19920,7 @@ snapshots:
       "@opentelemetry/sdk-metrics": 1.25.1(@opentelemetry/api@1.10.0)
       "@opentelemetry/sdk-node": 0.52.1(@opentelemetry/api@1.10.0)(supports-color@7.2.0)
       "@opentelemetry/sdk-trace-base": 1.25.1(@opentelemetry/api@1.10.0)
-      genkit: 1.45.0(@google-cloud/firestore@7.11.6(supports-color@7.2.0))(firebase-admin@14.6.0(@firebase/app-compat@0.5.23)(@firebase/app@0.16.7)(supports-color@7.2.0))(firebase@13.4.0(supports-color@7.2.0))(supports-color@7.2.0)
+      genkit: 1.45.0(@google-cloud/firestore@7.11.6(supports-color@7.2.0))(firebase-admin@14.6.0(@firebase/app-compat@0.5.24)(@firebase/app@0.16.8)(supports-color@7.2.0))(firebase@13.5.0(supports-color@7.2.0))(supports-color@7.2.0)
       google-auth-library: 9.15.1(supports-color@7.2.0)
       node-fetch: 3.3.2
       winston: 3.19.0
@@ -19867,18 +19928,18 @@ snapshots:
       - encoding
       - supports-color
 
-  "@genkit-ai/google-genai@1.45.0(genkit@1.45.0(@google-cloud/firestore@7.11.6(supports-color@7.2.0))(firebase-admin@14.6.0(@firebase/app-compat@0.5.23)(@firebase/app@0.16.7)(supports-color@7.2.0))(firebase@13.4.0(supports-color@7.2.0))(supports-color@7.2.0))(supports-color@7.2.0)":
+  "@genkit-ai/google-genai@1.45.0(genkit@1.45.0(@google-cloud/firestore@7.11.6(supports-color@7.2.0))(firebase-admin@14.6.0(@firebase/app-compat@0.5.24)(@firebase/app@0.16.8)(supports-color@7.2.0))(firebase@13.5.0(supports-color@7.2.0))(supports-color@7.2.0))(supports-color@7.2.0)":
     dependencies:
-      genkit: 1.45.0(@google-cloud/firestore@7.11.6(supports-color@7.2.0))(firebase-admin@14.6.0(@firebase/app-compat@0.5.23)(@firebase/app@0.16.7)(supports-color@7.2.0))(firebase@13.4.0(supports-color@7.2.0))(supports-color@7.2.0)
+      genkit: 1.45.0(@google-cloud/firestore@7.11.6(supports-color@7.2.0))(firebase-admin@14.6.0(@firebase/app-compat@0.5.24)(@firebase/app@0.16.8)(supports-color@7.2.0))(firebase@13.5.0(supports-color@7.2.0))(supports-color@7.2.0)
       google-auth-library: 9.15.1(supports-color@7.2.0)
       jsonpath-plus: 10.4.0
     transitivePeerDependencies:
       - encoding
       - supports-color
 
-  "@genkit-ai/middleware@0.13.0(genkit@1.45.0(@google-cloud/firestore@7.11.6(supports-color@7.2.0))(firebase-admin@14.6.0(@firebase/app-compat@0.5.23)(@firebase/app@0.16.7)(supports-color@7.2.0))(firebase@13.4.0(supports-color@7.2.0))(supports-color@7.2.0))":
+  "@genkit-ai/middleware@0.13.0(genkit@1.45.0(@google-cloud/firestore@7.11.6(supports-color@7.2.0))(firebase-admin@14.6.0(@firebase/app-compat@0.5.24)(@firebase/app@0.16.8)(supports-color@7.2.0))(firebase@13.5.0(supports-color@7.2.0))(supports-color@7.2.0))":
     dependencies:
-      genkit: 1.45.0(@google-cloud/firestore@7.11.6(supports-color@7.2.0))(firebase-admin@14.6.0(@firebase/app-compat@0.5.23)(@firebase/app@0.16.7)(supports-color@7.2.0))(firebase@13.4.0(supports-color@7.2.0))(supports-color@7.2.0)
+      genkit: 1.45.0(@google-cloud/firestore@7.11.6(supports-color@7.2.0))(firebase-admin@14.6.0(@firebase/app-compat@0.5.24)(@firebase/app@0.16.8)(supports-color@7.2.0))(firebase@13.5.0(supports-color@7.2.0))(supports-color@7.2.0)
       mime-types: 3.0.2
 
   "@google-cloud/cloud-sql-connector@1.13.1(supports-color@7.2.0)":
@@ -20123,11 +20184,6 @@ snapshots:
       "@grpc/proto-loader": 0.8.1
       "@js-sdsl/ordered-map": 4.4.2
 
-  "@grpc/grpc-js@1.9.16":
-    dependencies:
-      "@grpc/proto-loader": 0.7.15
-      "@types/node": 26.6.11
-
   "@grpc/proto-loader@0.7.15":
     dependencies:
       lodash.camelcase: 4.3.0
@@ -20162,7 +20218,7 @@ snapshots:
 
   "@humanwhocodes/retry@0.4.3": {}
 
-  "@iconify/json@2.2.567":
+  "@iconify/json@2.2.568":
     dependencies:
       "@iconify/types": 2.0.0
       pathe: 2.0.3
@@ -20283,128 +20339,128 @@ snapshots:
 
   "@inquirer/ansi@1.0.2": {}
 
-  "@inquirer/checkbox@4.3.2(@types/node@26.6.11)":
+  "@inquirer/checkbox@4.3.2(@types/node@26.6.12)":
     dependencies:
       "@inquirer/ansi": 1.0.2
-      "@inquirer/core": 10.3.2(@types/node@26.6.11)
+      "@inquirer/core": 10.3.2(@types/node@26.6.12)
       "@inquirer/figures": 1.0.15
-      "@inquirer/type": 3.0.10(@types/node@26.6.11)
+      "@inquirer/type": 3.0.10(@types/node@26.6.12)
       yoctocolors-cjs: 2.1.3
     optionalDependencies:
-      "@types/node": 26.6.11
+      "@types/node": 26.6.12
 
-  "@inquirer/confirm@5.1.21(@types/node@26.6.11)":
+  "@inquirer/confirm@5.1.21(@types/node@26.6.12)":
     dependencies:
-      "@inquirer/core": 10.3.2(@types/node@26.6.11)
-      "@inquirer/type": 3.0.10(@types/node@26.6.11)
+      "@inquirer/core": 10.3.2(@types/node@26.6.12)
+      "@inquirer/type": 3.0.10(@types/node@26.6.12)
     optionalDependencies:
-      "@types/node": 26.6.11
+      "@types/node": 26.6.12
 
-  "@inquirer/core@10.3.2(@types/node@26.6.11)":
+  "@inquirer/core@10.3.2(@types/node@26.6.12)":
     dependencies:
       "@inquirer/ansi": 1.0.2
       "@inquirer/figures": 1.0.15
-      "@inquirer/type": 3.0.10(@types/node@26.6.11)
+      "@inquirer/type": 3.0.10(@types/node@26.6.12)
       cli-width: 4.1.0
       mute-stream: 2.0.0
       signal-exit: 4.1.0
       wrap-ansi: 6.2.0
       yoctocolors-cjs: 2.1.3
     optionalDependencies:
-      "@types/node": 26.6.11
+      "@types/node": 26.6.12
 
-  "@inquirer/editor@4.2.23(@types/node@26.6.11)":
+  "@inquirer/editor@4.2.23(@types/node@26.6.12)":
     dependencies:
-      "@inquirer/core": 10.3.2(@types/node@26.6.11)
-      "@inquirer/external-editor": 1.0.3(@types/node@26.6.11)
-      "@inquirer/type": 3.0.10(@types/node@26.6.11)
+      "@inquirer/core": 10.3.2(@types/node@26.6.12)
+      "@inquirer/external-editor": 1.0.3(@types/node@26.6.12)
+      "@inquirer/type": 3.0.10(@types/node@26.6.12)
     optionalDependencies:
-      "@types/node": 26.6.11
+      "@types/node": 26.6.12
 
-  "@inquirer/expand@4.0.23(@types/node@26.6.11)":
+  "@inquirer/expand@4.0.23(@types/node@26.6.12)":
     dependencies:
-      "@inquirer/core": 10.3.2(@types/node@26.6.11)
-      "@inquirer/type": 3.0.10(@types/node@26.6.11)
+      "@inquirer/core": 10.3.2(@types/node@26.6.12)
+      "@inquirer/type": 3.0.10(@types/node@26.6.12)
       yoctocolors-cjs: 2.1.3
     optionalDependencies:
-      "@types/node": 26.6.11
+      "@types/node": 26.6.12
 
-  "@inquirer/external-editor@1.0.3(@types/node@26.6.11)":
+  "@inquirer/external-editor@1.0.3(@types/node@26.6.12)":
     dependencies:
       chardet: 2.2.0
       iconv-lite: 0.7.3
     optionalDependencies:
-      "@types/node": 26.6.11
+      "@types/node": 26.6.12
 
   "@inquirer/figures@1.0.15": {}
 
-  "@inquirer/input@4.3.1(@types/node@26.6.11)":
+  "@inquirer/input@4.3.1(@types/node@26.6.12)":
     dependencies:
-      "@inquirer/core": 10.3.2(@types/node@26.6.11)
-      "@inquirer/type": 3.0.10(@types/node@26.6.11)
+      "@inquirer/core": 10.3.2(@types/node@26.6.12)
+      "@inquirer/type": 3.0.10(@types/node@26.6.12)
     optionalDependencies:
-      "@types/node": 26.6.11
+      "@types/node": 26.6.12
 
-  "@inquirer/number@3.0.23(@types/node@26.6.11)":
+  "@inquirer/number@3.0.23(@types/node@26.6.12)":
     dependencies:
-      "@inquirer/core": 10.3.2(@types/node@26.6.11)
-      "@inquirer/type": 3.0.10(@types/node@26.6.11)
+      "@inquirer/core": 10.3.2(@types/node@26.6.12)
+      "@inquirer/type": 3.0.10(@types/node@26.6.12)
     optionalDependencies:
-      "@types/node": 26.6.11
+      "@types/node": 26.6.12
 
-  "@inquirer/password@4.0.23(@types/node@26.6.11)":
-    dependencies:
-      "@inquirer/ansi": 1.0.2
-      "@inquirer/core": 10.3.2(@types/node@26.6.11)
-      "@inquirer/type": 3.0.10(@types/node@26.6.11)
-    optionalDependencies:
-      "@types/node": 26.6.11
-
-  "@inquirer/prompts@7.10.1(@types/node@26.6.11)":
-    dependencies:
-      "@inquirer/checkbox": 4.3.2(@types/node@26.6.11)
-      "@inquirer/confirm": 5.1.21(@types/node@26.6.11)
-      "@inquirer/editor": 4.2.23(@types/node@26.6.11)
-      "@inquirer/expand": 4.0.23(@types/node@26.6.11)
-      "@inquirer/input": 4.3.1(@types/node@26.6.11)
-      "@inquirer/number": 3.0.23(@types/node@26.6.11)
-      "@inquirer/password": 4.0.23(@types/node@26.6.11)
-      "@inquirer/rawlist": 4.1.11(@types/node@26.6.11)
-      "@inquirer/search": 3.2.2(@types/node@26.6.11)
-      "@inquirer/select": 4.4.2(@types/node@26.6.11)
-    optionalDependencies:
-      "@types/node": 26.6.11
-
-  "@inquirer/rawlist@4.1.11(@types/node@26.6.11)":
-    dependencies:
-      "@inquirer/core": 10.3.2(@types/node@26.6.11)
-      "@inquirer/type": 3.0.10(@types/node@26.6.11)
-      yoctocolors-cjs: 2.1.3
-    optionalDependencies:
-      "@types/node": 26.6.11
-
-  "@inquirer/search@3.2.2(@types/node@26.6.11)":
-    dependencies:
-      "@inquirer/core": 10.3.2(@types/node@26.6.11)
-      "@inquirer/figures": 1.0.15
-      "@inquirer/type": 3.0.10(@types/node@26.6.11)
-      yoctocolors-cjs: 2.1.3
-    optionalDependencies:
-      "@types/node": 26.6.11
-
-  "@inquirer/select@4.4.2(@types/node@26.6.11)":
+  "@inquirer/password@4.0.23(@types/node@26.6.12)":
     dependencies:
       "@inquirer/ansi": 1.0.2
-      "@inquirer/core": 10.3.2(@types/node@26.6.11)
-      "@inquirer/figures": 1.0.15
-      "@inquirer/type": 3.0.10(@types/node@26.6.11)
+      "@inquirer/core": 10.3.2(@types/node@26.6.12)
+      "@inquirer/type": 3.0.10(@types/node@26.6.12)
+    optionalDependencies:
+      "@types/node": 26.6.12
+
+  "@inquirer/prompts@7.10.1(@types/node@26.6.12)":
+    dependencies:
+      "@inquirer/checkbox": 4.3.2(@types/node@26.6.12)
+      "@inquirer/confirm": 5.1.21(@types/node@26.6.12)
+      "@inquirer/editor": 4.2.23(@types/node@26.6.12)
+      "@inquirer/expand": 4.0.23(@types/node@26.6.12)
+      "@inquirer/input": 4.3.1(@types/node@26.6.12)
+      "@inquirer/number": 3.0.23(@types/node@26.6.12)
+      "@inquirer/password": 4.0.23(@types/node@26.6.12)
+      "@inquirer/rawlist": 4.1.11(@types/node@26.6.12)
+      "@inquirer/search": 3.2.2(@types/node@26.6.12)
+      "@inquirer/select": 4.4.2(@types/node@26.6.12)
+    optionalDependencies:
+      "@types/node": 26.6.12
+
+  "@inquirer/rawlist@4.1.11(@types/node@26.6.12)":
+    dependencies:
+      "@inquirer/core": 10.3.2(@types/node@26.6.12)
+      "@inquirer/type": 3.0.10(@types/node@26.6.12)
       yoctocolors-cjs: 2.1.3
     optionalDependencies:
-      "@types/node": 26.6.11
+      "@types/node": 26.6.12
 
-  "@inquirer/type@3.0.10(@types/node@26.6.11)":
+  "@inquirer/search@3.2.2(@types/node@26.6.12)":
+    dependencies:
+      "@inquirer/core": 10.3.2(@types/node@26.6.12)
+      "@inquirer/figures": 1.0.15
+      "@inquirer/type": 3.0.10(@types/node@26.6.12)
+      yoctocolors-cjs: 2.1.3
     optionalDependencies:
-      "@types/node": 26.6.11
+      "@types/node": 26.6.12
+
+  "@inquirer/select@4.4.2(@types/node@26.6.12)":
+    dependencies:
+      "@inquirer/ansi": 1.0.2
+      "@inquirer/core": 10.3.2(@types/node@26.6.12)
+      "@inquirer/figures": 1.0.15
+      "@inquirer/type": 3.0.10(@types/node@26.6.12)
+      yoctocolors-cjs: 2.1.3
+    optionalDependencies:
+      "@types/node": 26.6.12
+
+  "@inquirer/type@3.0.10(@types/node@26.6.12)":
+    optionalDependencies:
+      "@types/node": 26.6.12
 
   "@internationalized/date@3.12.4":
     dependencies:
@@ -20414,7 +20470,7 @@ snapshots:
     dependencies:
       "@swc/helpers": 0.5.24
 
-  "@intlify/bundle-utils@11.2.9(vue-i18n@11.4.27(vue@3.5.47(typescript@6.0.3)))":
+  "@intlify/bundle-utils@11.2.9(vue-i18n@11.4.29(vue@3.5.47(typescript@6.0.3)))":
     dependencies:
       "@intlify/message-compiler": 11.4.24
       "@intlify/shared": 11.4.24
@@ -20424,7 +20480,7 @@ snapshots:
       source-map-js: 1.3.0
       yaml-eslint-parser: 1.3.2
     optionalDependencies:
-      vue-i18n: 11.4.27(vue@3.5.47(typescript@6.0.3))
+      vue-i18n: 11.4.29(vue@3.5.47(typescript@6.0.3))
 
   "@intlify/core-base@11.4.24":
     dependencies:
@@ -20432,30 +20488,30 @@ snapshots:
       "@intlify/message-compiler": 11.4.24
       "@intlify/shared": 11.4.24
 
-  "@intlify/core-base@11.4.27":
+  "@intlify/core-base@11.4.29":
     dependencies:
-      "@intlify/devtools-types": 11.4.27
-      "@intlify/message-compiler": 11.4.27
-      "@intlify/shared": 11.4.27
+      "@intlify/devtools-types": 11.4.29
+      "@intlify/message-compiler": 11.4.29
+      "@intlify/shared": 11.4.29
 
   "@intlify/devtools-types@11.4.24":
     dependencies:
       "@intlify/core-base": 11.4.24
       "@intlify/shared": 11.4.24
 
-  "@intlify/devtools-types@11.4.27":
+  "@intlify/devtools-types@11.4.29":
     dependencies:
-      "@intlify/core-base": 11.4.27
-      "@intlify/shared": 11.4.27
+      "@intlify/core-base": 11.4.29
+      "@intlify/shared": 11.4.29
 
-  "@intlify/eslint-plugin-vue-i18n@4.5.1(eslint@10.16.0(jiti@2.7.0)(supports-color@7.2.0))(jsonc-eslint-parser@2.4.2)(supports-color@7.2.0)(vue-eslint-parser@10.5.1(eslint@10.16.0(jiti@2.7.0)(supports-color@7.2.0))(supports-color@7.2.0))(yaml-eslint-parser@1.3.2)":
+  "@intlify/eslint-plugin-vue-i18n@4.5.1(eslint@10.17.0(jiti@2.7.0)(supports-color@7.2.0))(jsonc-eslint-parser@2.4.2)(supports-color@7.2.0)(vue-eslint-parser@10.5.1(eslint@10.17.0(jiti@2.7.0)(supports-color@7.2.0))(supports-color@7.2.0))(yaml-eslint-parser@1.3.2)":
     dependencies:
       "@eslint/eslintrc": 3.3.7(supports-color@7.2.0)
       "@intlify/core-base": 11.4.24
       "@intlify/message-compiler": 11.4.24
       debug: 4.4.3(supports-color@7.2.0)
-      eslint: 10.16.0(jiti@2.7.0)(supports-color@7.2.0)
-      eslint-compat-utils: 0.6.5(eslint@10.16.0(jiti@2.7.0)(supports-color@7.2.0))
+      eslint: 10.17.0(jiti@2.7.0)(supports-color@7.2.0)
+      eslint-compat-utils: 0.6.5(eslint@10.17.0(jiti@2.7.0)(supports-color@7.2.0))
       glob: 10.5.0
       globals: 17.15.0
       ignore: 7.0.17
@@ -20467,7 +20523,7 @@ snapshots:
       parse5: 7.3.0
       semver: 7.8.6
       synckit: 0.11.13
-      vue-eslint-parser: 10.5.1(eslint@10.16.0(jiti@2.7.0)(supports-color@7.2.0))(supports-color@7.2.0)
+      vue-eslint-parser: 10.5.1(eslint@10.17.0(jiti@2.7.0)(supports-color@7.2.0))(supports-color@7.2.0)
       yaml-eslint-parser: 1.3.2
     transitivePeerDependencies:
       - supports-color
@@ -20477,20 +20533,20 @@ snapshots:
       "@intlify/shared": 11.4.24
       source-map-js: 1.3.0
 
-  "@intlify/message-compiler@11.4.27":
+  "@intlify/message-compiler@11.4.29":
     dependencies:
-      "@intlify/shared": 11.4.27
+      "@intlify/shared": 11.4.29
       source-map-js: 1.3.0
 
   "@intlify/shared@11.4.24": {}
 
-  "@intlify/shared@11.4.27": {}
+  "@intlify/shared@11.4.29": {}
 
-  "@intlify/unplugin-vue-i18n@11.2.9(rollup@4.69.1)(supports-color@7.2.0)(vite@8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0(supports-color@7.2.0))(terser@5.51.4)(yaml@2.9.1))(vue-i18n@11.4.27(vue@3.5.47(typescript@6.0.3)))(vue@3.5.47(typescript@6.0.3))":
+  "@intlify/unplugin-vue-i18n@11.2.9(rollup@4.69.1)(supports-color@7.2.0)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0(supports-color@7.2.0))(terser@5.51.4)(yaml@2.9.1))(vue-i18n@11.4.29(vue@3.5.47(typescript@6.0.3)))(vue@3.5.47(typescript@6.0.3))":
     dependencies:
-      "@intlify/bundle-utils": 11.2.9(vue-i18n@11.4.27(vue@3.5.47(typescript@6.0.3)))
+      "@intlify/bundle-utils": 11.2.9(vue-i18n@11.4.29(vue@3.5.47(typescript@6.0.3)))
       "@intlify/shared": 11.4.24
-      "@intlify/vue-i18n-extensions": 9.1.0(@intlify/shared@11.4.24)(vue-i18n@11.4.27(vue@3.5.47(typescript@6.0.3)))(vue@3.5.47(typescript@6.0.3))
+      "@intlify/vue-i18n-extensions": 9.1.0(@intlify/shared@11.4.24)(vue-i18n@11.4.29(vue@3.5.47(typescript@6.0.3)))(vue@3.5.47(typescript@6.0.3))
       "@rollup/pluginutils": 5.5.1(rollup@4.69.1)
       debug: 4.4.3(supports-color@7.2.0)
       pathe: 2.0.3
@@ -20499,20 +20555,20 @@ snapshots:
       unplugin: 2.3.11
       vue: 3.5.47(typescript@6.0.3)
     optionalDependencies:
-      vite: 8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0(supports-color@7.2.0))(terser@5.51.4)(yaml@2.9.1)
-      vue-i18n: 11.4.27(vue@3.5.47(typescript@6.0.3))
+      vite: 8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0(supports-color@7.2.0))(terser@5.51.4)(yaml@2.9.1)
+      vue-i18n: 11.4.29(vue@3.5.47(typescript@6.0.3))
     transitivePeerDependencies:
       - rollup
       - supports-color
 
-  "@intlify/vue-i18n-extensions@9.1.0(@intlify/shared@11.4.24)(vue-i18n@11.4.27(vue@3.5.47(typescript@6.0.3)))(vue@3.5.47(typescript@6.0.3))":
+  "@intlify/vue-i18n-extensions@9.1.0(@intlify/shared@11.4.24)(vue-i18n@11.4.29(vue@3.5.47(typescript@6.0.3)))(vue@3.5.47(typescript@6.0.3))":
     dependencies:
       "@babel/parser": 7.29.15
       "@vue/compiler-dom": 3.5.46
     optionalDependencies:
       "@intlify/shared": 11.4.24
       vue: 3.5.47(typescript@6.0.3)
-      vue-i18n: 11.4.27(vue@3.5.47(typescript@6.0.3))
+      vue-i18n: 11.4.29(vue@3.5.47(typescript@6.0.3))
 
   "@isaacs/cliui@8.0.2":
     dependencies:
@@ -20861,13 +20917,6 @@ snapshots:
       "@opentelemetry/api": 1.10.0
       "@opentelemetry/semantic-conventions": 1.45.0
 
-  "@opentelemetry/exporter-logs-otlp-http@0.301.2(@opentelemetry/api@1.10.0)":
-    dependencies:
-      "@opentelemetry/api": 1.10.0
-      "@opentelemetry/otlp-exporter-base": 0.301.2(@opentelemetry/api@1.10.0)
-      "@opentelemetry/otlp-transformer": 0.301.2(@opentelemetry/api@1.10.0)
-      "@opentelemetry/sdk-logs": 3.1.1(@opentelemetry/api@1.10.0)
-
   "@opentelemetry/exporter-trace-otlp-grpc@0.52.1(@opentelemetry/api@1.10.0)":
     dependencies:
       "@grpc/grpc-js": 1.14.7
@@ -20886,13 +20935,6 @@ snapshots:
       "@opentelemetry/otlp-transformer": 0.52.1(@opentelemetry/api@1.10.0)
       "@opentelemetry/resources": 1.25.1(@opentelemetry/api@1.10.0)
       "@opentelemetry/sdk-trace-base": 1.25.1(@opentelemetry/api@1.10.0)
-
-  "@opentelemetry/exporter-trace-otlp-proto@0.301.2(@opentelemetry/api@1.10.0)":
-    dependencies:
-      "@opentelemetry/api": 1.10.0
-      "@opentelemetry/otlp-exporter-base": 0.301.2(@opentelemetry/api@1.10.0)
-      "@opentelemetry/otlp-transformer": 0.301.2(@opentelemetry/api@1.10.0)
-      "@opentelemetry/sdk-trace": 3.1.1(@opentelemetry/api@1.10.0)
 
   "@opentelemetry/exporter-trace-otlp-proto@0.52.1(@opentelemetry/api@1.10.0)":
     dependencies:
@@ -21977,14 +22019,14 @@ snapshots:
       postcss-selector-parser: 6.0.10
       tailwindcss: 4.3.5
 
-  "@tailwindcss/vite@4.3.5(vite@8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0(supports-color@7.2.0))(terser@5.51.4)(yaml@2.9.1))":
+  "@tailwindcss/vite@4.3.5(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0(supports-color@7.2.0))(terser@5.51.4)(yaml@2.9.1))":
     dependencies:
       "@tailwindcss/node": 4.3.5
       "@tailwindcss/oxide": 4.3.5
       tailwindcss: 4.3.5
-      vite: 8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0(supports-color@7.2.0))(terser@5.51.4)(yaml@2.9.1)
+      vite: 8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0(supports-color@7.2.0))(terser@5.51.4)(yaml@2.9.1)
 
-  "@tanstack/hotkeys@0.47.0": {}
+  "@tanstack/hotkeys@0.49.0": {}
 
   "@tanstack/match-sorter-utils@9.2.6":
     dependencies:
@@ -22009,9 +22051,9 @@ snapshots:
 
   "@tanstack/virtual-core@3.19.16": {}
 
-  "@tanstack/vue-hotkeys@0.33.0(vue@3.5.47(typescript@6.0.3))":
+  "@tanstack/vue-hotkeys@0.35.0(vue@3.5.47(typescript@6.0.3))":
     dependencies:
-      "@tanstack/hotkeys": 0.47.0
+      "@tanstack/hotkeys": 0.49.0
       vue: 3.5.47(typescript@6.0.3)
 
   "@tanstack/vue-query@5.108.7(vue@3.5.47(typescript@6.0.3))":
@@ -22417,7 +22459,7 @@ snapshots:
 
   "@tiptap/y-tiptap@3.3.2(prosemirror-model@1.25.13)(prosemirror-state@1.4.4)(prosemirror-view@1.42.6)(y-protocols@1.0.7(yjs@13.6.33))(yjs@13.6.33)":
     dependencies:
-      lib0: 0.2.120
+      lib0: 0.2.121
       prosemirror-model: 1.25.13
       prosemirror-state: 1.4.4
       prosemirror-transform: 1.12.7
@@ -22680,6 +22722,10 @@ snapshots:
     dependencies:
       undici-types: 8.9.0
 
+  "@types/node@26.6.12":
+    dependencies:
+      undici-types: 8.9.0
+
   "@types/normalize-package-data@2.4.4": {}
 
   "@types/nprogress@0.2.3": {}
@@ -22696,7 +22742,7 @@ snapshots:
 
   "@types/qrcode@1.5.6":
     dependencies:
-      "@types/node": 26.6.11
+      "@types/node": 26.6.12
 
   "@types/qs@6.15.1": {}
 
@@ -22707,7 +22753,7 @@ snapshots:
   "@types/request@2.48.13":
     dependencies:
       "@types/caseless": 0.12.5
-      "@types/node": 26.6.11
+      "@types/node": 26.6.12
       "@types/tough-cookie": 4.0.5
       form-data: 2.5.6
 
@@ -22779,15 +22825,15 @@ snapshots:
 
   "@types/web-bluetooth@0.0.22": {}
 
-  "@typescript-eslint/eslint-plugin@8.75.0(@typescript-eslint/parser@8.75.0(eslint@10.16.0(jiti@2.7.0)(supports-color@7.2.0))(supports-color@7.2.0)(typescript@6.0.3))(eslint@10.16.0(jiti@2.7.0)(supports-color@7.2.0))(supports-color@7.2.0)(typescript@6.0.3)":
+  "@typescript-eslint/eslint-plugin@8.75.0(@typescript-eslint/parser@8.75.0(eslint@10.17.0(jiti@2.7.0)(supports-color@7.2.0))(supports-color@7.2.0)(typescript@6.0.3))(eslint@10.17.0(jiti@2.7.0)(supports-color@7.2.0))(supports-color@7.2.0)(typescript@6.0.3)":
     dependencies:
       "@eslint-community/regexpp": 4.12.4
-      "@typescript-eslint/parser": 8.75.0(eslint@10.16.0(jiti@2.7.0)(supports-color@7.2.0))(supports-color@7.2.0)(typescript@6.0.3)
+      "@typescript-eslint/parser": 8.75.0(eslint@10.17.0(jiti@2.7.0)(supports-color@7.2.0))(supports-color@7.2.0)(typescript@6.0.3)
       "@typescript-eslint/scope-manager": 8.75.0
-      "@typescript-eslint/type-utils": 8.75.0(eslint@10.16.0(jiti@2.7.0)(supports-color@7.2.0))(supports-color@7.2.0)(typescript@6.0.3)
-      "@typescript-eslint/utils": 8.75.0(eslint@10.16.0(jiti@2.7.0)(supports-color@7.2.0))(supports-color@7.2.0)(typescript@6.0.3)
+      "@typescript-eslint/type-utils": 8.75.0(eslint@10.17.0(jiti@2.7.0)(supports-color@7.2.0))(supports-color@7.2.0)(typescript@6.0.3)
+      "@typescript-eslint/utils": 8.75.0(eslint@10.17.0(jiti@2.7.0)(supports-color@7.2.0))(supports-color@7.2.0)(typescript@6.0.3)
       "@typescript-eslint/visitor-keys": 8.75.0
-      eslint: 10.16.0(jiti@2.7.0)(supports-color@7.2.0)
+      eslint: 10.17.0(jiti@2.7.0)(supports-color@7.2.0)
       ignore: 7.0.17
       natural-compare: 1.4.0
       ts-api-utils: 2.5.0(typescript@6.0.3)
@@ -22796,14 +22842,14 @@ snapshots:
       - "@typescript/native"
       - supports-color
 
-  "@typescript-eslint/parser@8.75.0(eslint@10.16.0(jiti@2.7.0)(supports-color@7.2.0))(supports-color@7.2.0)(typescript@6.0.3)":
+  "@typescript-eslint/parser@8.75.0(eslint@10.17.0(jiti@2.7.0)(supports-color@7.2.0))(supports-color@7.2.0)(typescript@6.0.3)":
     dependencies:
       "@typescript-eslint/scope-manager": 8.75.0
       "@typescript-eslint/types": 8.75.0
       "@typescript-eslint/typescript-estree": 8.75.0(supports-color@7.2.0)(typescript@6.0.3)
       "@typescript-eslint/visitor-keys": 8.75.0
       debug: 4.4.3(supports-color@7.2.0)
-      eslint: 10.16.0(jiti@2.7.0)(supports-color@7.2.0)
+      eslint: 10.17.0(jiti@2.7.0)(supports-color@7.2.0)
       typescript: 6.0.3
     transitivePeerDependencies:
       - "@typescript/native"
@@ -22827,13 +22873,13 @@ snapshots:
     dependencies:
       typescript: 6.0.3
 
-  "@typescript-eslint/type-utils@8.75.0(eslint@10.16.0(jiti@2.7.0)(supports-color@7.2.0))(supports-color@7.2.0)(typescript@6.0.3)":
+  "@typescript-eslint/type-utils@8.75.0(eslint@10.17.0(jiti@2.7.0)(supports-color@7.2.0))(supports-color@7.2.0)(typescript@6.0.3)":
     dependencies:
       "@typescript-eslint/types": 8.75.0
       "@typescript-eslint/typescript-estree": 8.75.0(supports-color@7.2.0)(typescript@6.0.3)
-      "@typescript-eslint/utils": 8.75.0(eslint@10.16.0(jiti@2.7.0)(supports-color@7.2.0))(supports-color@7.2.0)(typescript@6.0.3)
+      "@typescript-eslint/utils": 8.75.0(eslint@10.17.0(jiti@2.7.0)(supports-color@7.2.0))(supports-color@7.2.0)(typescript@6.0.3)
       debug: 4.4.3(supports-color@7.2.0)
-      eslint: 10.16.0(jiti@2.7.0)(supports-color@7.2.0)
+      eslint: 10.17.0(jiti@2.7.0)(supports-color@7.2.0)
       ts-api-utils: 2.5.0(typescript@6.0.3)
       typescript: 6.0.3
     transitivePeerDependencies:
@@ -22857,13 +22903,13 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  "@typescript-eslint/utils@8.75.0(eslint@10.16.0(jiti@2.7.0)(supports-color@7.2.0))(supports-color@7.2.0)(typescript@6.0.3)":
+  "@typescript-eslint/utils@8.75.0(eslint@10.17.0(jiti@2.7.0)(supports-color@7.2.0))(supports-color@7.2.0)(typescript@6.0.3)":
     dependencies:
-      "@eslint-community/eslint-utils": 4.10.1(eslint@10.16.0(jiti@2.7.0)(supports-color@7.2.0))
+      "@eslint-community/eslint-utils": 4.10.1(eslint@10.17.0(jiti@2.7.0)(supports-color@7.2.0))
       "@typescript-eslint/scope-manager": 8.75.0
       "@typescript-eslint/types": 8.75.0
       "@typescript-eslint/typescript-estree": 8.75.0(supports-color@7.2.0)(typescript@6.0.3)
-      eslint: 10.16.0(jiti@2.7.0)(supports-color@7.2.0)
+      eslint: 10.17.0(jiti@2.7.0)(supports-color@7.2.0)
       typescript: 6.0.3
     transitivePeerDependencies:
       - "@typescript/native"
@@ -22876,18 +22922,18 @@ snapshots:
 
   "@ungap/structured-clone@1.4.0": {}
 
-  "@unhead/bundler@3.5.5(@oxc-project/types@0.160.0)(esbuild@0.28.2)(lightningcss@1.33.0)(oxc-parser@0.151.0)(rolldown@1.3.4)(rollup@4.69.1)(unhead@3.5.5(esbuild@0.28.2)(rolldown@1.3.4)(rollup@4.69.1)(vite@8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0(supports-color@7.2.0))(terser@5.51.4)(yaml@2.9.1)))(vite@8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0(supports-color@7.2.0))(terser@5.51.4)(yaml@2.9.1))":
+  "@unhead/bundler@3.5.5(@oxc-project/types@0.160.0)(esbuild@0.28.2)(lightningcss@1.33.0)(oxc-parser@0.151.0)(rolldown@1.3.4)(rollup@4.69.1)(unhead@3.5.5(esbuild@0.28.2)(rolldown@1.3.4)(rollup@4.69.1)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0(supports-color@7.2.0))(terser@5.51.4)(yaml@2.9.1)))(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0(supports-color@7.2.0))(terser@5.51.4)(yaml@2.9.1))":
     dependencies:
       magic-string: 1.4.5
       oxc-walker: 1.1.1(@oxc-project/types@0.160.0)(oxc-parser@0.151.0)(rolldown@1.3.4)
-      unhead: 3.5.5(esbuild@0.28.2)(rolldown@1.3.4)(rollup@4.69.1)(vite@8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0(supports-color@7.2.0))(terser@5.51.4)(yaml@2.9.1))
-      unplugin: 3.7.0(esbuild@0.28.2)(rolldown@1.3.4)(rollup@4.69.1)(vite@8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0(supports-color@7.2.0))(terser@5.51.4)(yaml@2.9.1))
+      unhead: 3.5.5(esbuild@0.28.2)(rolldown@1.3.4)(rollup@4.69.1)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0(supports-color@7.2.0))(terser@5.51.4)(yaml@2.9.1))
+      unplugin: 3.7.0(esbuild@0.28.2)(rolldown@1.3.4)(rollup@4.69.1)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0(supports-color@7.2.0))(terser@5.51.4)(yaml@2.9.1))
     optionalDependencies:
       esbuild: 0.28.2
       lightningcss: 1.33.0
       oxc-parser: 0.151.0
       rolldown: 1.3.4
-      vite: 8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0(supports-color@7.2.0))(terser@5.51.4)(yaml@2.9.1)
+      vite: 8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0(supports-color@7.2.0))(terser@5.51.4)(yaml@2.9.1)
     transitivePeerDependencies:
       - "@farmfe/core"
       - "@oxc-project/types"
@@ -22897,14 +22943,14 @@ snapshots:
       - rollup
       - unloader
 
-  "@unhead/vue@3.5.5(@oxc-project/types@0.160.0)(esbuild@0.28.2)(lightningcss@1.33.0)(oxc-parser@0.151.0)(rolldown@1.3.4)(rollup@4.69.1)(vite@8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0(supports-color@7.2.0))(terser@5.51.4)(yaml@2.9.1))(vue@3.5.47(typescript@6.0.3))":
+  "@unhead/vue@3.5.5(@oxc-project/types@0.160.0)(esbuild@0.28.2)(lightningcss@1.33.0)(oxc-parser@0.151.0)(rolldown@1.3.4)(rollup@4.69.1)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0(supports-color@7.2.0))(terser@5.51.4)(yaml@2.9.1))(vue@3.5.47(typescript@6.0.3))":
     dependencies:
-      "@unhead/bundler": 3.5.5(@oxc-project/types@0.160.0)(esbuild@0.28.2)(lightningcss@1.33.0)(oxc-parser@0.151.0)(rolldown@1.3.4)(rollup@4.69.1)(unhead@3.5.5(esbuild@0.28.2)(rolldown@1.3.4)(rollup@4.69.1)(vite@8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0(supports-color@7.2.0))(terser@5.51.4)(yaml@2.9.1)))(vite@8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0(supports-color@7.2.0))(terser@5.51.4)(yaml@2.9.1))
-      unhead: 3.5.5(esbuild@0.28.2)(rolldown@1.3.4)(rollup@4.69.1)(vite@8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0(supports-color@7.2.0))(terser@5.51.4)(yaml@2.9.1))
-      unplugin: 3.7.0(esbuild@0.28.2)(rolldown@1.3.4)(rollup@4.69.1)(vite@8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0(supports-color@7.2.0))(terser@5.51.4)(yaml@2.9.1))
+      "@unhead/bundler": 3.5.5(@oxc-project/types@0.160.0)(esbuild@0.28.2)(lightningcss@1.33.0)(oxc-parser@0.151.0)(rolldown@1.3.4)(rollup@4.69.1)(unhead@3.5.5(esbuild@0.28.2)(rolldown@1.3.4)(rollup@4.69.1)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0(supports-color@7.2.0))(terser@5.51.4)(yaml@2.9.1)))(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0(supports-color@7.2.0))(terser@5.51.4)(yaml@2.9.1))
+      unhead: 3.5.5(esbuild@0.28.2)(rolldown@1.3.4)(rollup@4.69.1)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0(supports-color@7.2.0))(terser@5.51.4)(yaml@2.9.1))
+      unplugin: 3.7.0(esbuild@0.28.2)(rolldown@1.3.4)(rollup@4.69.1)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0(supports-color@7.2.0))(terser@5.51.4)(yaml@2.9.1))
       vue: 3.5.47(typescript@6.0.3)
     optionalDependencies:
-      vite: 8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0(supports-color@7.2.0))(terser@5.51.4)(yaml@2.9.1)
+      vite: 8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0(supports-color@7.2.0))(terser@5.51.4)(yaml@2.9.1)
     transitivePeerDependencies:
       - "@farmfe/core"
       - "@oxc-project/types"
@@ -23008,31 +23054,31 @@ snapshots:
       d3-selection: 3.0.1
       d3-transition: 3.0.2(d3-selection@3.0.1)
 
-  "@vite-pwa/assets-generator@2.0.0(@types/node@26.6.11)":
+  "@vite-pwa/assets-generator@2.0.0(@types/node@26.6.12)":
     dependencies:
       cac: 7.1.1
       consola: 3.4.2
       picocolors: 1.1.1
-      sharp: 0.35.6(@types/node@26.6.11)
-      sharp-ico: 0.1.5(@types/node@26.6.11)
+      sharp: 0.35.6(@types/node@26.6.12)
+      sharp-ico: 0.1.5(@types/node@26.6.12)
       unconfig: 7.5.0
     transitivePeerDependencies:
       - "@types/node"
 
-  "@vitejs/plugin-vue@6.1.1(vite@8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0(supports-color@7.2.0))(terser@5.51.4)(yaml@2.9.1))(vue@3.5.47(typescript@6.0.3))":
+  "@vitejs/plugin-vue@6.1.1(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0(supports-color@7.2.0))(terser@5.51.4)(yaml@2.9.1))(vue@3.5.47(typescript@6.0.3))":
     dependencies:
       "@rolldown/pluginutils": 1.1.1
-      vite: 8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0(supports-color@7.2.0))(terser@5.51.4)(yaml@2.9.1)
+      vite: 8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0(supports-color@7.2.0))(terser@5.51.4)(yaml@2.9.1)
       vue: 3.5.47(typescript@6.0.3)
 
-  "@vitest/mocker@5.1.2(vite@8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0(supports-color@7.2.0))(terser@5.51.4)(yaml@2.9.1))":
+  "@vitest/mocker@5.1.2(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0(supports-color@7.2.0))(terser@5.51.4)(yaml@2.9.1))":
     dependencies:
       "@jridgewell/trace-mapping": 0.3.31
       "@vitest/spy": 5.1.2
       estree-walker: 3.0.3
       magic-string: 1.4.5
     optionalDependencies:
-      vite: 8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0(supports-color@7.2.0))(terser@5.51.4)(yaml@2.9.1)
+      vite: 8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0(supports-color@7.2.0))(terser@5.51.4)(yaml@2.9.1)
 
   "@vitest/spy@5.1.2": {}
 
@@ -23062,7 +23108,7 @@ snapshots:
 
   "@vue-macros/common@3.1.4(vue@3.5.47(typescript@6.0.3))":
     dependencies:
-      "@vue/compiler-sfc": 3.5.46
+      "@vue/compiler-sfc": 3.5.47
       ast-kit: 2.2.0
       local-pkg: 1.2.1
       magic-string-ast: 1.0.3
@@ -23096,18 +23142,6 @@ snapshots:
       "@vue/compiler-core": 3.5.47
       "@vue/shared": 3.5.47
 
-  "@vue/compiler-sfc@3.5.46":
-    dependencies:
-      "@babel/parser": 7.29.15
-      "@vue/compiler-core": 3.5.46
-      "@vue/compiler-dom": 3.5.46
-      "@vue/compiler-ssr": 3.5.46
-      "@vue/shared": 3.5.46
-      estree-walker: 2.0.2
-      magic-string: 0.30.21
-      postcss: 8.5.34
-      source-map-js: 1.3.0
-
   "@vue/compiler-sfc@3.5.47":
     dependencies:
       "@babel/parser": 7.29.15
@@ -23119,11 +23153,6 @@ snapshots:
       magic-string: 0.30.21
       postcss: 8.5.34
       source-map-js: 1.3.0
-
-  "@vue/compiler-ssr@3.5.46":
-    dependencies:
-      "@vue/compiler-dom": 3.5.46
-      "@vue/shared": 3.5.46
 
   "@vue/compiler-ssr@3.5.47":
     dependencies:
@@ -23895,7 +23924,7 @@ snapshots:
       "@codemirror/lint": 6.9.8
       "@codemirror/search": 6.7.3
       "@codemirror/state": 6.7.6
-      "@codemirror/view": 6.44.2
+      "@codemirror/view": 6.44.3
 
   color-convert@2.0.1:
     dependencies:
@@ -24808,36 +24837,36 @@ snapshots:
 
   escape-string-regexp@5.0.0: {}
 
-  eslint-compat-utils@0.6.5(eslint@10.16.0(jiti@2.7.0)(supports-color@7.2.0)):
+  eslint-compat-utils@0.6.5(eslint@10.17.0(jiti@2.7.0)(supports-color@7.2.0)):
     dependencies:
-      eslint: 10.16.0(jiti@2.7.0)(supports-color@7.2.0)
+      eslint: 10.17.0(jiti@2.7.0)(supports-color@7.2.0)
       semver: 7.8.6
 
-  eslint-config-prettier@10.2.0(eslint@10.16.0(jiti@2.7.0)(supports-color@7.2.0)):
+  eslint-config-prettier@10.2.0(eslint@10.17.0(jiti@2.7.0)(supports-color@7.2.0)):
     dependencies:
-      eslint: 10.16.0(jiti@2.7.0)(supports-color@7.2.0)
+      eslint: 10.17.0(jiti@2.7.0)(supports-color@7.2.0)
 
-  eslint-plugin-prettier@5.5.7(eslint-config-prettier@10.2.0(eslint@10.16.0(jiti@2.7.0)(supports-color@7.2.0)))(eslint@10.16.0(jiti@2.7.0)(supports-color@7.2.0))(prettier@3.10.2):
+  eslint-plugin-prettier@5.5.7(eslint-config-prettier@10.2.0(eslint@10.17.0(jiti@2.7.0)(supports-color@7.2.0)))(eslint@10.17.0(jiti@2.7.0)(supports-color@7.2.0))(prettier@3.10.2):
     dependencies:
-      eslint: 10.16.0(jiti@2.7.0)(supports-color@7.2.0)
+      eslint: 10.17.0(jiti@2.7.0)(supports-color@7.2.0)
       prettier: 3.10.2
       prettier-linter-helpers: 1.0.1
       synckit: 0.12.3
     optionalDependencies:
-      eslint-config-prettier: 10.2.0(eslint@10.16.0(jiti@2.7.0)(supports-color@7.2.0))
+      eslint-config-prettier: 10.2.0(eslint@10.17.0(jiti@2.7.0)(supports-color@7.2.0))
 
-  eslint-plugin-vue@10.13.0(@typescript-eslint/parser@8.75.0(eslint@10.16.0(jiti@2.7.0)(supports-color@7.2.0))(supports-color@7.2.0)(typescript@6.0.3))(eslint@10.16.0(jiti@2.7.0)(supports-color@7.2.0))(vue-eslint-parser@10.5.1(eslint@10.16.0(jiti@2.7.0)(supports-color@7.2.0))(supports-color@7.2.0)):
+  eslint-plugin-vue@10.13.0(@typescript-eslint/parser@8.75.0(eslint@10.17.0(jiti@2.7.0)(supports-color@7.2.0))(supports-color@7.2.0)(typescript@6.0.3))(eslint@10.17.0(jiti@2.7.0)(supports-color@7.2.0))(vue-eslint-parser@10.5.1(eslint@10.17.0(jiti@2.7.0)(supports-color@7.2.0))(supports-color@7.2.0)):
     dependencies:
-      "@eslint-community/eslint-utils": 4.10.1(eslint@10.16.0(jiti@2.7.0)(supports-color@7.2.0))
-      eslint: 10.16.0(jiti@2.7.0)(supports-color@7.2.0)
+      "@eslint-community/eslint-utils": 4.10.1(eslint@10.17.0(jiti@2.7.0)(supports-color@7.2.0))
+      eslint: 10.17.0(jiti@2.7.0)(supports-color@7.2.0)
       natural-compare: 1.4.0
       nth-check: 2.1.1
       postcss-selector-parser: 7.2.1
       semver: 7.8.6
-      vue-eslint-parser: 10.5.1(eslint@10.16.0(jiti@2.7.0)(supports-color@7.2.0))(supports-color@7.2.0)
+      vue-eslint-parser: 10.5.1(eslint@10.17.0(jiti@2.7.0)(supports-color@7.2.0))(supports-color@7.2.0)
       xml-name-validator: 5.0.0
     optionalDependencies:
-      "@typescript-eslint/parser": 8.75.0(eslint@10.16.0(jiti@2.7.0)(supports-color@7.2.0))(supports-color@7.2.0)(typescript@6.0.3)
+      "@typescript-eslint/parser": 8.75.0(eslint@10.17.0(jiti@2.7.0)(supports-color@7.2.0))(supports-color@7.2.0)(typescript@6.0.3)
 
   eslint-scope@9.1.2:
     dependencies:
@@ -24846,15 +24875,20 @@ snapshots:
       esrecurse: 4.3.0
       estraverse: 5.3.0
 
+  eslint-scope@9.1.3:
+    dependencies:
+      "@types/estree": 1.0.11
+      estraverse: 5.3.0
+
   eslint-visitor-keys@3.4.3: {}
 
   eslint-visitor-keys@4.2.1: {}
 
   eslint-visitor-keys@5.0.1: {}
 
-  eslint@10.16.0(jiti@2.7.0)(supports-color@7.2.0):
+  eslint@10.17.0(jiti@2.7.0)(supports-color@7.2.0):
     dependencies:
-      "@eslint-community/eslint-utils": 4.10.1(eslint@10.16.0(jiti@2.7.0)(supports-color@7.2.0))
+      "@eslint-community/eslint-utils": 4.10.1(eslint@10.17.0(jiti@2.7.0)(supports-color@7.2.0))
       "@eslint-community/regexpp": 4.12.4
       "@eslint/config-array": 0.23.7(supports-color@7.2.0)
       "@eslint/config-helpers": 0.7.0
@@ -24868,7 +24902,7 @@ snapshots:
       cross-spawn: 7.1.2
       debug: 4.4.3(supports-color@7.2.0)
       escape-string-regexp: 4.0.0
-      eslint-scope: 9.1.2
+      eslint-scope: 9.1.3
       eslint-visitor-keys: 5.0.1
       espree: 11.2.0
       esquery: 1.7.0
@@ -25176,10 +25210,10 @@ snapshots:
       locate-path: 6.0.0
       path-exists: 4.0.0
 
-  firebase-admin@14.6.0(@firebase/app-compat@0.5.23)(@firebase/app@0.16.7)(supports-color@7.2.0):
+  firebase-admin@14.6.0(@firebase/app-compat@0.5.24)(@firebase/app@0.16.8)(supports-color@7.2.0):
     dependencies:
       "@fastify/busboy": 3.2.6
-      "@firebase/database-compat": 2.1.8(@firebase/app-compat@0.5.23)(@firebase/app@0.16.7)
+      "@firebase/database-compat": 2.1.8(@firebase/app-compat@0.5.24)(@firebase/app@0.16.8)
       "@firebase/database-types": 1.0.22
       fast-deep-equal: 3.1.3
       google-auth-library: 11.3.4(supports-color@7.2.0)
@@ -25193,24 +25227,24 @@ snapshots:
       - "@firebase/app-compat"
       - supports-color
 
-  firebase-functions@7.4.0(firebase-admin@14.6.0(@firebase/app-compat@0.5.23)(@firebase/app@0.16.7)(supports-color@7.2.0))(supports-color@7.2.0):
+  firebase-functions@7.4.0(firebase-admin@14.6.0(@firebase/app-compat@0.5.24)(@firebase/app@0.16.8)(supports-color@7.2.0))(supports-color@7.2.0):
     dependencies:
       "@types/cors": 2.8.19
       "@types/express": 5.0.6
       cors: 2.8.6
       express: 5.3.0(supports-color@7.2.0)
-      firebase-admin: 14.6.0(@firebase/app-compat@0.5.23)(@firebase/app@0.16.7)(supports-color@7.2.0)
+      firebase-admin: 14.6.0(@firebase/app-compat@0.5.24)(@firebase/app@0.16.8)(supports-color@7.2.0)
       protobufjs: 7.6.6
     transitivePeerDependencies:
       - supports-color
 
-  firebase-tools@15.38.1(@cfworker/json-schema@4.1.7)(@types/node@26.6.11)(bare-buffer@3.7.4)(supports-color@7.2.0):
+  firebase-tools@15.39.0(@cfworker/json-schema@4.1.7)(@types/node@26.6.12)(bare-buffer@3.7.4)(supports-color@7.2.0):
     dependencies:
       "@electric-sql/pglite": 0.3.16
       "@electric-sql/pglite-tools": 0.2.21(@electric-sql/pglite@0.3.16)
       "@google-cloud/cloud-sql-connector": 1.13.1(supports-color@7.2.0)
       "@google-cloud/pubsub": 5.3.1(supports-color@7.2.0)
-      "@inquirer/prompts": 7.10.1(@types/node@26.6.11)
+      "@inquirer/prompts": 7.10.1(@types/node@26.6.12)
       "@modelcontextprotocol/sdk": 1.32.2(@cfworker/json-schema@4.1.7)(supports-color@7.2.0)(zod@4.6.7)
       abort-controller: 3.0.0
       ajv: 8.20.0
@@ -25235,7 +25269,7 @@ snapshots:
       fs-extra: 10.1.0
       fuzzy: 0.1.3
       gaxios: 6.7.1(supports-color@7.2.0)
-      glob: 10.5.0
+      glob: 14.0.7
       google-auth-library: 9.15.1(supports-color@7.2.0)
       ignore: 7.0.17
       js-yaml: 4.3.2
@@ -25284,37 +25318,37 @@ snapshots:
       - supports-color
       - utf-8-validate
 
-  firebase@13.4.0(supports-color@7.2.0):
+  firebase@13.5.0(supports-color@7.2.0):
     dependencies:
-      "@firebase/ai": 3.1.0(@firebase/app-types@0.9.6)(@firebase/app@0.16.7)
-      "@firebase/analytics": 0.10.26(@firebase/app@0.16.7)
-      "@firebase/analytics-compat": 0.2.32(@firebase/app-compat@0.5.23)(@firebase/app@0.16.7)
-      "@firebase/app": 0.16.7
-      "@firebase/app-check": 0.13.2(@firebase/app@0.16.7)
-      "@firebase/app-check-compat": 0.4.8(@firebase/app-compat@0.5.23)(@firebase/app@0.16.7)
-      "@firebase/app-compat": 0.5.23
+      "@firebase/ai": 3.2.0(@firebase/app-types@0.9.6)(@firebase/app@0.16.8)
+      "@firebase/analytics": 0.10.27(@firebase/app@0.16.8)
+      "@firebase/analytics-compat": 0.2.33(@firebase/app-compat@0.5.24)(@firebase/app@0.16.8)
+      "@firebase/app": 0.16.8
+      "@firebase/app-check": 0.14.0(@firebase/app@0.16.8)
+      "@firebase/app-check-compat": 0.5.0(@firebase/app-compat@0.5.24)(@firebase/app@0.16.8)
+      "@firebase/app-compat": 0.5.24
       "@firebase/app-types": 0.9.6
-      "@firebase/auth": 1.13.11(@firebase/app@0.16.7)
-      "@firebase/auth-compat": 0.6.16(@firebase/app-compat@0.5.23)(@firebase/app-types@0.9.6)(@firebase/app@0.16.7)
-      "@firebase/crashlytics": 0.2.0(@firebase/app-types@0.9.6)(@firebase/app@0.16.7)(supports-color@7.2.0)
-      "@firebase/data-connect": 0.7.4(@firebase/app@0.16.7)
-      "@firebase/database": 1.1.6
-      "@firebase/database-compat": 2.1.8(@firebase/app-compat@0.5.23)(@firebase/app@0.16.7)
-      "@firebase/firestore": 4.20.0(@firebase/app@0.16.7)
-      "@firebase/firestore-compat": 0.4.18(@firebase/app-compat@0.5.23)(@firebase/app-types@0.9.6)(@firebase/app@0.16.7)
-      "@firebase/functions": 0.14.0(@firebase/app@0.16.7)
-      "@firebase/functions-compat": 0.5.0(@firebase/app-compat@0.5.23)(@firebase/app@0.16.7)
-      "@firebase/installations": 0.6.24(@firebase/app@0.16.7)
-      "@firebase/installations-compat": 0.2.24(@firebase/app-compat@0.5.23)(@firebase/app-types@0.9.6)(@firebase/app@0.16.7)
-      "@firebase/messaging": 0.13.3(@firebase/app@0.16.7)
-      "@firebase/messaging-compat": 0.2.30(@firebase/app-compat@0.5.23)(@firebase/app@0.16.7)
-      "@firebase/performance": 0.7.14(@firebase/app@0.16.7)
-      "@firebase/performance-compat": 0.2.27(@firebase/app-compat@0.5.23)(@firebase/app@0.16.7)
-      "@firebase/remote-config": 0.10.0(@firebase/app@0.16.7)
-      "@firebase/remote-config-compat": 0.2.31(@firebase/app-compat@0.5.23)(@firebase/app@0.16.7)
-      "@firebase/storage": 0.14.6(@firebase/app@0.16.7)
-      "@firebase/storage-compat": 0.4.6(@firebase/app-compat@0.5.23)(@firebase/app-types@0.9.6)(@firebase/app@0.16.7)
-      "@firebase/util": 1.15.3
+      "@firebase/auth": 1.13.12(@firebase/app@0.16.8)
+      "@firebase/auth-compat": 0.6.17(@firebase/app-compat@0.5.24)(@firebase/app-types@0.9.6)(@firebase/app@0.16.8)
+      "@firebase/crashlytics": 0.2.1(@firebase/app-types@0.9.6)(@firebase/app@0.16.8)(supports-color@7.2.0)
+      "@firebase/data-connect": 0.7.5(@firebase/app@0.16.8)
+      "@firebase/database": 1.1.7
+      "@firebase/database-compat": 2.1.9(@firebase/app-compat@0.5.24)(@firebase/app@0.16.8)
+      "@firebase/firestore": 4.21.0(@firebase/app@0.16.8)
+      "@firebase/firestore-compat": 0.4.19(@firebase/app-compat@0.5.24)(@firebase/app-types@0.9.6)(@firebase/app@0.16.8)
+      "@firebase/functions": 0.15.0(@firebase/app@0.16.8)
+      "@firebase/functions-compat": 0.5.1(@firebase/app-compat@0.5.24)(@firebase/app@0.16.8)
+      "@firebase/installations": 0.6.25(@firebase/app@0.16.8)
+      "@firebase/installations-compat": 0.2.25(@firebase/app-compat@0.5.24)(@firebase/app-types@0.9.6)(@firebase/app@0.16.8)
+      "@firebase/messaging": 0.13.4(@firebase/app@0.16.8)
+      "@firebase/messaging-compat": 0.2.31(@firebase/app-compat@0.5.24)(@firebase/app@0.16.8)
+      "@firebase/performance": 0.7.15(@firebase/app@0.16.8)
+      "@firebase/performance-compat": 0.2.28(@firebase/app-compat@0.5.24)(@firebase/app@0.16.8)
+      "@firebase/remote-config": 0.10.1(@firebase/app@0.16.8)
+      "@firebase/remote-config-compat": 0.2.32(@firebase/app-compat@0.5.24)(@firebase/app@0.16.8)
+      "@firebase/storage": 0.14.7(@firebase/app@0.16.8)
+      "@firebase/storage-compat": 0.4.7(@firebase/app-compat@0.5.24)(@firebase/app-types@0.9.6)(@firebase/app@0.16.8)
+      "@firebase/util": 1.15.4
     transitivePeerDependencies:
       - "@angular/core"
       - "@angular/router"
@@ -25335,13 +25369,13 @@ snapshots:
 
   fn.name@1.1.0: {}
 
-  fontaine@1.1.0(esbuild@0.28.2)(postcss@8.5.34)(rolldown@1.3.4)(rollup@4.69.1)(vite@8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0(supports-color@7.2.0))(terser@5.51.4)(yaml@2.9.1)):
+  fontaine@1.1.0(esbuild@0.28.2)(postcss@8.5.34)(rolldown@1.3.4)(rollup@4.69.1)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0(supports-color@7.2.0))(terser@5.51.4)(yaml@2.9.1)):
     dependencies:
       "@capsizecss/unpack": 4.0.1
       css-tree: 3.2.1
       fontkitten: 1.0.3
       magic-string: 1.4.5
-      unplugin: 3.7.0(esbuild@0.28.2)(rolldown@1.3.4)(rollup@4.69.1)(vite@8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0(supports-color@7.2.0))(terser@5.51.4)(yaml@2.9.1))
+      unplugin: 3.7.0(esbuild@0.28.2)(rolldown@1.3.4)(rollup@4.69.1)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0(supports-color@7.2.0))(terser@5.51.4)(yaml@2.9.1))
     optionalDependencies:
       postcss: 8.5.34
     transitivePeerDependencies:
@@ -25533,10 +25567,10 @@ snapshots:
 
   generator-function@2.0.1: {}
 
-  genkit@1.45.0(@google-cloud/firestore@7.11.6(supports-color@7.2.0))(firebase-admin@14.6.0(@firebase/app-compat@0.5.23)(@firebase/app@0.16.7)(supports-color@7.2.0))(firebase@13.4.0(supports-color@7.2.0))(supports-color@7.2.0):
+  genkit@1.45.0(@google-cloud/firestore@7.11.6(supports-color@7.2.0))(firebase-admin@14.6.0(@firebase/app-compat@0.5.24)(@firebase/app@0.16.8)(supports-color@7.2.0))(firebase@13.5.0(supports-color@7.2.0))(supports-color@7.2.0):
     dependencies:
-      "@genkit-ai/ai": 1.45.0(@google-cloud/firestore@7.11.6(supports-color@7.2.0))(firebase-admin@14.6.0(@firebase/app-compat@0.5.23)(@firebase/app@0.16.7)(supports-color@7.2.0))(firebase@13.4.0(supports-color@7.2.0))(genkit@1.45.0(@google-cloud/firestore@7.11.6(supports-color@7.2.0))(firebase-admin@14.6.0(@firebase/app-compat@0.5.23)(@firebase/app@0.16.7)(supports-color@7.2.0))(firebase@13.4.0(supports-color@7.2.0))(supports-color@7.2.0))(supports-color@7.2.0)
-      "@genkit-ai/core": 1.45.0(@google-cloud/firestore@7.11.6(supports-color@7.2.0))(firebase-admin@14.6.0(@firebase/app-compat@0.5.23)(@firebase/app@0.16.7)(supports-color@7.2.0))(firebase@13.4.0(supports-color@7.2.0))(genkit@1.45.0(@google-cloud/firestore@7.11.6(supports-color@7.2.0))(firebase-admin@14.6.0(@firebase/app-compat@0.5.23)(@firebase/app@0.16.7)(supports-color@7.2.0))(firebase@13.4.0(supports-color@7.2.0))(supports-color@7.2.0))(supports-color@7.2.0)
+      "@genkit-ai/ai": 1.45.0(@google-cloud/firestore@7.11.6(supports-color@7.2.0))(firebase-admin@14.6.0(@firebase/app-compat@0.5.24)(@firebase/app@0.16.8)(supports-color@7.2.0))(firebase@13.5.0(supports-color@7.2.0))(genkit@1.45.0(@google-cloud/firestore@7.11.6(supports-color@7.2.0))(firebase-admin@14.6.0(@firebase/app-compat@0.5.24)(@firebase/app@0.16.8)(supports-color@7.2.0))(firebase@13.5.0(supports-color@7.2.0))(supports-color@7.2.0))(supports-color@7.2.0)
+      "@genkit-ai/core": 1.45.0(@google-cloud/firestore@7.11.6(supports-color@7.2.0))(firebase-admin@14.6.0(@firebase/app-compat@0.5.24)(@firebase/app@0.16.8)(supports-color@7.2.0))(firebase@13.5.0(supports-color@7.2.0))(genkit@1.45.0(@google-cloud/firestore@7.11.6(supports-color@7.2.0))(firebase-admin@14.6.0(@firebase/app-compat@0.5.24)(@firebase/app@0.16.8)(supports-color@7.2.0))(firebase@13.5.0(supports-color@7.2.0))(supports-color@7.2.0))(supports-color@7.2.0)
       uuid: 10.0.0
     transitivePeerDependencies:
       - "@google-cloud/firestore"
@@ -26506,7 +26540,7 @@ snapshots:
       prelude-ls: 1.2.1
       type-check: 0.4.0
 
-  lib0@0.2.120:
+  lib0@0.2.121:
     dependencies:
       isomorphic.js: 0.2.5
 
@@ -26772,7 +26806,7 @@ snapshots:
 
   markstream-core@2.0.35: {}
 
-  markstream-vue@2.0.35(katex@0.19.1)(mermaid@12.4.1)(stream-diffs@0.0.7(@shikijs/themes@4.6.1)(vue@3.5.47(typescript@6.0.3)))(vue-i18n@11.4.27(vue@3.5.47(typescript@6.0.3)))(vue@3.5.47(typescript@6.0.3)):
+  markstream-vue@2.0.35(katex@0.19.1)(mermaid@12.4.1)(stream-diffs@0.0.7(@shikijs/themes@4.6.1)(vue@3.5.47(typescript@6.0.3)))(vue-i18n@11.4.29(vue@3.5.47(typescript@6.0.3)))(vue@3.5.47(typescript@6.0.3)):
     dependencies:
       "@chenglou/pretext": 1.0.0
       "@floating-ui/dom": 1.8.0
@@ -26783,7 +26817,7 @@ snapshots:
       katex: 0.19.1
       mermaid: 12.4.1
       stream-diffs: 0.0.7(@shikijs/themes@4.6.1)(vue@3.5.47(typescript@6.0.3))
-      vue-i18n: 11.4.27(vue@3.5.47(typescript@6.0.3))
+      vue-i18n: 11.4.29(vue@3.5.47(typescript@6.0.3))
 
   math-intrinsics@1.1.0: {}
 
@@ -28290,7 +28324,7 @@ snapshots:
       "@protobufjs/path": 1.1.2
       "@protobufjs/pool": 1.1.0
       "@protobufjs/utf8": 1.1.2
-      "@types/node": 26.6.11
+      "@types/node": 26.6.12
       long: 5.3.2
 
   protocol-buffers-schema@3.6.1: {}
@@ -28842,7 +28876,7 @@ snapshots:
 
   setprototypeof@1.2.0: {}
 
-  shadcn-vue@2.9.0(@cfworker/json-schema@4.1.7)(@volar/typescript@2.4.33(typescript@6.0.3))(@vue/language-core@3.4.1)(esbuild@0.28.2)(eslint@10.16.0(jiti@2.7.0)(supports-color@7.2.0))(supports-color@7.2.0):
+  shadcn-vue@2.9.0(@cfworker/json-schema@4.1.7)(@volar/typescript@2.4.33(typescript@6.0.3))(@vue/language-core@3.4.1)(esbuild@0.28.2)(eslint@10.17.0(jiti@2.7.0)(supports-color@7.2.0))(supports-color@7.2.0):
     dependencies:
       "@dotenvx/dotenvx": 2.38.2
       "@modelcontextprotocol/sdk": 1.32.2(@cfworker/json-schema@4.1.7)(supports-color@7.2.0)(zod@3.25.76)
@@ -28879,7 +28913,7 @@ snapshots:
       undici: 8.14.0
       validate-npm-package-name: 8.0.0
       vue: 3.5.47(typescript@5.9.3)
-      vue-metamorph: 3.3.4(eslint@10.16.0(jiti@2.7.0)(supports-color@7.2.0))(supports-color@7.2.0)
+      vue-metamorph: 3.3.4(eslint@10.17.0(jiti@2.7.0)(supports-color@7.2.0))(supports-color@7.2.0)
       vue-sfc-transformer: 0.3.6(@volar/typescript@2.4.33(typescript@6.0.3))(@vue/compiler-core@3.5.46)(@vue/language-core@3.4.1)(esbuild@0.28.2)(rolldown@1.3.4)(typescript@5.9.3)(vue@3.5.47(typescript@5.9.3))
       zod: 3.25.76
       zod-to-json-schema: 3.25.2(zod@3.25.76)
@@ -28893,15 +28927,15 @@ snapshots:
       - magicast
       - supports-color
 
-  sharp-ico@0.1.5(@types/node@26.6.11):
+  sharp-ico@0.1.5(@types/node@26.6.12):
     dependencies:
       decode-ico: 0.4.1
       ico-endec: 0.1.6
-      sharp: 0.35.6(@types/node@26.6.11)
+      sharp: 0.35.6(@types/node@26.6.12)
     transitivePeerDependencies:
       - "@types/node"
 
-  sharp@0.35.6(@types/node@26.6.11):
+  sharp@0.35.6(@types/node@26.6.12):
     dependencies:
       "@img/colour": 1.1.0
       detect-libc: 2.1.2
@@ -28932,7 +28966,7 @@ snapshots:
       "@img/sharp-win32-arm64": 0.35.6
       "@img/sharp-win32-ia32": 0.35.6
       "@img/sharp-win32-x64": 0.35.6
-      "@types/node": 26.6.11
+      "@types/node": 26.6.12
 
   shebang-command@2.0.0:
     dependencies:
@@ -29211,9 +29245,9 @@ snapshots:
     dependencies:
       js-tokens: 10.0.2
 
-  stripe@23.3.0(@types/node@26.6.11):
+  stripe@23.3.0(@types/node@26.6.12):
     optionalDependencies:
-      "@types/node": 26.6.11
+      "@types/node": 26.6.12
 
   striptags@3.2.0: {}
 
@@ -29579,13 +29613,13 @@ snapshots:
     dependencies:
       is-typedarray: 1.0.0
 
-  typescript-eslint@8.75.0(eslint@10.16.0(jiti@2.7.0)(supports-color@7.2.0))(supports-color@7.2.0)(typescript@6.0.3):
+  typescript-eslint@8.75.0(eslint@10.17.0(jiti@2.7.0)(supports-color@7.2.0))(supports-color@7.2.0)(typescript@6.0.3):
     dependencies:
-      "@typescript-eslint/eslint-plugin": 8.75.0(@typescript-eslint/parser@8.75.0(eslint@10.16.0(jiti@2.7.0)(supports-color@7.2.0))(supports-color@7.2.0)(typescript@6.0.3))(eslint@10.16.0(jiti@2.7.0)(supports-color@7.2.0))(supports-color@7.2.0)(typescript@6.0.3)
-      "@typescript-eslint/parser": 8.75.0(eslint@10.16.0(jiti@2.7.0)(supports-color@7.2.0))(supports-color@7.2.0)(typescript@6.0.3)
+      "@typescript-eslint/eslint-plugin": 8.75.0(@typescript-eslint/parser@8.75.0(eslint@10.17.0(jiti@2.7.0)(supports-color@7.2.0))(supports-color@7.2.0)(typescript@6.0.3))(eslint@10.17.0(jiti@2.7.0)(supports-color@7.2.0))(supports-color@7.2.0)(typescript@6.0.3)
+      "@typescript-eslint/parser": 8.75.0(eslint@10.17.0(jiti@2.7.0)(supports-color@7.2.0))(supports-color@7.2.0)(typescript@6.0.3)
       "@typescript-eslint/typescript-estree": 8.75.0(supports-color@7.2.0)(typescript@6.0.3)
-      "@typescript-eslint/utils": 8.75.0(eslint@10.16.0(jiti@2.7.0)(supports-color@7.2.0))(supports-color@7.2.0)(typescript@6.0.3)
-      eslint: 10.16.0(jiti@2.7.0)(supports-color@7.2.0)
+      "@typescript-eslint/utils": 8.75.0(eslint@10.17.0(jiti@2.7.0)(supports-color@7.2.0))(supports-color@7.2.0)(typescript@6.0.3)
+      eslint: 10.17.0(jiti@2.7.0)(supports-color@7.2.0)
       typescript: 6.0.3
     transitivePeerDependencies:
       - "@typescript/native"
@@ -29642,12 +29676,12 @@ snapshots:
 
   undici@8.14.0: {}
 
-  unhead@3.5.5(esbuild@0.28.2)(rolldown@1.3.4)(rollup@4.69.1)(vite@8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0(supports-color@7.2.0))(terser@5.51.4)(yaml@2.9.1)):
+  unhead@3.5.5(esbuild@0.28.2)(rolldown@1.3.4)(rollup@4.69.1)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0(supports-color@7.2.0))(terser@5.51.4)(yaml@2.9.1)):
     dependencies:
       hookable: 6.1.2
-      unplugin: 3.7.0(esbuild@0.28.2)(rolldown@1.3.4)(rollup@4.69.1)(vite@8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0(supports-color@7.2.0))(terser@5.51.4)(yaml@2.9.1))
+      unplugin: 3.7.0(esbuild@0.28.2)(rolldown@1.3.4)(rollup@4.69.1)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0(supports-color@7.2.0))(terser@5.51.4)(yaml@2.9.1))
     optionalDependencies:
-      vite: 8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0(supports-color@7.2.0))(terser@5.51.4)(yaml@2.9.1)
+      vite: 8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0(supports-color@7.2.0))(terser@5.51.4)(yaml@2.9.1)
     transitivePeerDependencies:
       - "@farmfe/core"
       - "@rsbuild/core"
@@ -29674,7 +29708,7 @@ snapshots:
 
   unicorn-magic@0.1.0: {}
 
-  unimport@6.5.0(esbuild@0.28.2)(oxc-parser@0.151.0)(rolldown@1.3.4)(rollup@4.69.1)(vite@8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0(supports-color@7.2.0))(terser@5.51.4)(yaml@2.9.1)):
+  unimport@6.5.0(esbuild@0.28.2)(oxc-parser@0.151.0)(rolldown@1.3.4)(rollup@4.69.1)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0(supports-color@7.2.0))(terser@5.51.4)(yaml@2.9.1)):
     dependencies:
       acorn: 8.19.0
       escape-string-regexp: 5.0.0
@@ -29688,7 +29722,7 @@ snapshots:
       scule: 1.3.0
       strip-literal: 4.0.0
       tinyglobby: 0.2.17
-      unplugin: 3.7.0(esbuild@0.28.2)(rolldown@1.3.4)(rollup@4.69.1)(vite@8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0(supports-color@7.2.0))(terser@5.51.4)(yaml@2.9.1))
+      unplugin: 3.7.0(esbuild@0.28.2)(rolldown@1.3.4)(rollup@4.69.1)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0(supports-color@7.2.0))(terser@5.51.4)(yaml@2.9.1))
       unplugin-utils: 0.3.2
     optionalDependencies:
       oxc-parser: 0.151.0
@@ -29735,13 +29769,13 @@ snapshots:
 
   unpipe@1.0.0: {}
 
-  unplugin-auto-import@21.1.0(@vueuse/core@15.1.0(vue@3.5.47(typescript@6.0.3)))(esbuild@0.28.2)(oxc-parser@0.151.0)(rolldown@1.3.4)(rollup@4.69.1)(vite@8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0(supports-color@7.2.0))(terser@5.51.4)(yaml@2.9.1)):
+  unplugin-auto-import@21.1.0(@vueuse/core@15.1.0(vue@3.5.47(typescript@6.0.3)))(esbuild@0.28.2)(oxc-parser@0.151.0)(rolldown@1.3.4)(rollup@4.69.1)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0(supports-color@7.2.0))(terser@5.51.4)(yaml@2.9.1)):
     dependencies:
       local-pkg: 1.2.1
       magic-string: 1.4.5
       picomatch: 4.0.7
-      unimport: 6.5.0(esbuild@0.28.2)(oxc-parser@0.151.0)(rolldown@1.3.4)(rollup@4.69.1)(vite@8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0(supports-color@7.2.0))(terser@5.51.4)(yaml@2.9.1))
-      unplugin: 3.7.0(esbuild@0.28.2)(rolldown@1.3.4)(rollup@4.69.1)(vite@8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0(supports-color@7.2.0))(terser@5.51.4)(yaml@2.9.1))
+      unimport: 6.5.0(esbuild@0.28.2)(oxc-parser@0.151.0)(rolldown@1.3.4)(rollup@4.69.1)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0(supports-color@7.2.0))(terser@5.51.4)(yaml@2.9.1))
+      unplugin: 3.7.0(esbuild@0.28.2)(rolldown@1.3.4)(rollup@4.69.1)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0(supports-color@7.2.0))(terser@5.51.4)(yaml@2.9.1))
       unplugin-utils: 0.3.2
     optionalDependencies:
       "@vueuse/core": 15.1.0(vue@3.5.47(typescript@6.0.3))
@@ -29758,15 +29792,15 @@ snapshots:
       - vite
       - webpack
 
-  unplugin-fonts@2.1.0(esbuild@0.28.2)(postcss@8.5.34)(rolldown@1.3.4)(rollup@4.69.1)(vite@8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0(supports-color@7.2.0))(terser@5.51.4)(yaml@2.9.1)):
+  unplugin-fonts@2.1.0(esbuild@0.28.2)(postcss@8.5.34)(rolldown@1.3.4)(rollup@4.69.1)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0(supports-color@7.2.0))(terser@5.51.4)(yaml@2.9.1)):
     dependencies:
       css-tree: 3.2.1
-      fontaine: 1.1.0(esbuild@0.28.2)(postcss@8.5.34)(rolldown@1.3.4)(rollup@4.69.1)(vite@8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0(supports-color@7.2.0))(terser@5.51.4)(yaml@2.9.1))
+      fontaine: 1.1.0(esbuild@0.28.2)(postcss@8.5.34)(rolldown@1.3.4)(rollup@4.69.1)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0(supports-color@7.2.0))(terser@5.51.4)(yaml@2.9.1))
       magic-string: 1.4.5
       pathe: 2.0.3
       tinyglobby: 0.2.17
-      unplugin: 3.7.0(esbuild@0.28.2)(rolldown@1.3.4)(rollup@4.69.1)(vite@8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0(supports-color@7.2.0))(terser@5.51.4)(yaml@2.9.1))
-      vite: 8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0(supports-color@7.2.0))(terser@5.51.4)(yaml@2.9.1)
+      unplugin: 3.7.0(esbuild@0.28.2)(rolldown@1.3.4)(rollup@4.69.1)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0(supports-color@7.2.0))(terser@5.51.4)(yaml@2.9.1))
+      vite: 8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0(supports-color@7.2.0))(terser@5.51.4)(yaml@2.9.1)
     transitivePeerDependencies:
       - "@farmfe/core"
       - "@rsbuild/core"
@@ -29779,15 +29813,15 @@ snapshots:
       - unloader
       - webpack
 
-  unplugin-icons@24.0.0(@vue/compiler-sfc@3.5.46)(esbuild@0.28.2)(rolldown@1.3.4)(rollup@4.69.1)(vite@8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0(supports-color@7.2.0))(terser@5.51.4)(yaml@2.9.1)):
+  unplugin-icons@24.0.0(@vue/compiler-sfc@3.5.47)(esbuild@0.28.2)(rolldown@1.3.4)(rollup@4.69.1)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0(supports-color@7.2.0))(terser@5.51.4)(yaml@2.9.1)):
     dependencies:
       "@antfu/install-pkg": 1.1.0
       "@iconify/utils": 3.1.7
       local-pkg: 1.2.1
       obug: 2.2.1
-      unplugin: 3.7.0(esbuild@0.28.2)(rolldown@1.3.4)(rollup@4.69.1)(vite@8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0(supports-color@7.2.0))(terser@5.51.4)(yaml@2.9.1))
+      unplugin: 3.7.0(esbuild@0.28.2)(rolldown@1.3.4)(rollup@4.69.1)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0(supports-color@7.2.0))(terser@5.51.4)(yaml@2.9.1))
     optionalDependencies:
-      "@vue/compiler-sfc": 3.5.46
+      "@vue/compiler-sfc": 3.5.47
     transitivePeerDependencies:
       - "@farmfe/core"
       - "@rsbuild/core"
@@ -29800,7 +29834,7 @@ snapshots:
       - vite
       - webpack
 
-  unplugin-turbo-console@3.0.0(cac@7.1.1)(esbuild@0.28.2)(rolldown@1.3.4)(rollup@4.69.1)(srvx@1.0.8)(vite@8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0(supports-color@7.2.0))(terser@5.51.4)(yaml@2.9.1))(vue@3.5.47(typescript@6.0.3)):
+  unplugin-turbo-console@3.0.0(cac@7.1.1)(esbuild@0.28.2)(rolldown@1.3.4)(rollup@4.69.1)(srvx@1.0.8)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0(supports-color@7.2.0))(terser@5.51.4)(yaml@2.9.1))(vue@3.5.47(typescript@6.0.3)):
     dependencies:
       "@devframes/service-open": 1.4.0(devframe@1.4.0(cac@7.1.1)(srvx@1.0.8))
       devframe: 1.4.0(cac@7.1.1)(srvx@1.0.8)
@@ -29810,11 +29844,11 @@ snapshots:
       mrmime: 2.0.1
       oxc-parser: 0.151.0
       pathe: 2.0.3
-      unplugin: 3.7.0(esbuild@0.28.2)(rolldown@1.3.4)(rollup@4.69.1)(vite@8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0(supports-color@7.2.0))(terser@5.51.4)(yaml@2.9.1))
+      unplugin: 3.7.0(esbuild@0.28.2)(rolldown@1.3.4)(rollup@4.69.1)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0(supports-color@7.2.0))(terser@5.51.4)(yaml@2.9.1))
     optionalDependencies:
       esbuild: 0.28.2
       rollup: 4.69.1
-      vite: 8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0(supports-color@7.2.0))(terser@5.51.4)(yaml@2.9.1)
+      vite: 8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0(supports-color@7.2.0))(terser@5.51.4)(yaml@2.9.1)
       vue: 3.5.47(typescript@6.0.3)
     transitivePeerDependencies:
       - "@devframes/agentic"
@@ -29832,7 +29866,7 @@ snapshots:
       pathe: 2.0.3
       picomatch: 4.0.7
 
-  unplugin-vue-components@32.1.0(esbuild@0.28.2)(rolldown@1.3.4)(rollup@4.69.1)(vite@8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0(supports-color@7.2.0))(terser@5.51.4)(yaml@2.9.1))(vue@3.5.47(typescript@6.0.3)):
+  unplugin-vue-components@32.1.0(esbuild@0.28.2)(rolldown@1.3.4)(rollup@4.69.1)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0(supports-color@7.2.0))(terser@5.51.4)(yaml@2.9.1))(vue@3.5.47(typescript@6.0.3)):
     dependencies:
       chokidar: 5.0.0
       local-pkg: 1.2.1
@@ -29841,7 +29875,7 @@ snapshots:
       obug: 2.2.1
       picomatch: 4.0.7
       tinyglobby: 0.2.17
-      unplugin: 3.7.0(esbuild@0.28.2)(rolldown@1.3.4)(rollup@4.69.1)(vite@8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0(supports-color@7.2.0))(terser@5.51.4)(yaml@2.9.1))
+      unplugin: 3.7.0(esbuild@0.28.2)(rolldown@1.3.4)(rollup@4.69.1)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0(supports-color@7.2.0))(terser@5.51.4)(yaml@2.9.1))
       unplugin-utils: 0.3.2
       vue: 3.5.47(typescript@6.0.3)
     transitivePeerDependencies:
@@ -29863,7 +29897,7 @@ snapshots:
       picomatch: 4.0.7
       webpack-virtual-modules: 0.6.2
 
-  unplugin@3.7.0(esbuild@0.28.2)(rolldown@1.3.4)(rollup@4.69.1)(vite@8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0(supports-color@7.2.0))(terser@5.51.4)(yaml@2.9.1)):
+  unplugin@3.7.0(esbuild@0.28.2)(rolldown@1.3.4)(rollup@4.69.1)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0(supports-color@7.2.0))(terser@5.51.4)(yaml@2.9.1)):
     dependencies:
       "@jridgewell/remapping": 2.3.5
       "@rolldown/pluginutils": 1.1.1
@@ -29873,7 +29907,7 @@ snapshots:
       esbuild: 0.28.2
       rolldown: 1.3.4
       rollup: 4.69.1
-      vite: 8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0(supports-color@7.2.0))(terser@5.51.4)(yaml@2.9.1)
+      vite: 8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0(supports-color@7.2.0))(terser@5.51.4)(yaml@2.9.1)
 
   untyped@2.0.0:
     dependencies:
@@ -29966,57 +30000,57 @@ snapshots:
       "@types/unist": 3.0.3
       vfile-message: 4.0.4
 
-  vite-plugin-checker@1.1.0(eslint@10.16.0(jiti@2.7.0)(supports-color@7.2.0))(meow@14.1.0)(optionator@0.9.4)(stylelint@18.2.0)(typescript@6.0.3)(vite@8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0(supports-color@7.2.0))(terser@5.51.4)(yaml@2.9.1))(vue-tsc@3.4.1(typescript@6.0.3)):
+  vite-plugin-checker@1.1.0(eslint@10.17.0(jiti@2.7.0)(supports-color@7.2.0))(meow@14.1.0)(optionator@0.9.4)(stylelint@18.2.0)(typescript@6.0.3)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0(supports-color@7.2.0))(terser@5.51.4)(yaml@2.9.1))(vue-tsc@3.4.1(typescript@6.0.3)):
     dependencies:
       "@babel/code-frame": 8.0.6
       chokidar: 6.0.0
       clickable-path: 0.1.1
       picomatch: 4.0.7
       tinyexec: 1.4.0
-      vite: 8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0(supports-color@7.2.0))(terser@5.51.4)(yaml@2.9.1)
+      vite: 8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0(supports-color@7.2.0))(terser@5.51.4)(yaml@2.9.1)
     optionalDependencies:
-      eslint: 10.16.0(jiti@2.7.0)(supports-color@7.2.0)
+      eslint: 10.17.0(jiti@2.7.0)(supports-color@7.2.0)
       meow: 14.1.0
       optionator: 0.9.4
       stylelint: 18.2.0
       typescript: 6.0.3
       vue-tsc: 3.4.1(typescript@6.0.3)
 
-  vite-plugin-image-optimizer@2.0.3(sharp@0.35.6(@types/node@26.6.11))(svgo@4.1.0)(vite@8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0(supports-color@7.2.0))(terser@5.51.4)(yaml@2.9.1)):
+  vite-plugin-image-optimizer@2.0.3(sharp@0.35.6(@types/node@26.6.12))(svgo@4.1.0)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0(supports-color@7.2.0))(terser@5.51.4)(yaml@2.9.1)):
     dependencies:
       ansi-colors: 4.1.3
       pathe: 2.0.3
-      vite: 8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0(supports-color@7.2.0))(terser@5.51.4)(yaml@2.9.1)
+      vite: 8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0(supports-color@7.2.0))(terser@5.51.4)(yaml@2.9.1)
     optionalDependencies:
-      sharp: 0.35.6(@types/node@26.6.11)
+      sharp: 0.35.6(@types/node@26.6.12)
       svgo: 4.1.0
 
-  vite-plugin-pwa@2.0.0(@vite-pwa/assets-generator@2.0.0(@types/node@26.6.11))(supports-color@7.2.0)(vite@8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0(supports-color@7.2.0))(terser@5.51.4)(yaml@2.9.1))(workbox-build@7.4.1(supports-color@7.2.0))(workbox-window@7.4.1):
+  vite-plugin-pwa@2.0.0(@vite-pwa/assets-generator@2.0.0(@types/node@26.6.12))(supports-color@7.2.0)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0(supports-color@7.2.0))(terser@5.51.4)(yaml@2.9.1))(workbox-build@7.4.1(supports-color@7.2.0))(workbox-window@7.4.1):
     dependencies:
       debug: 4.4.3(supports-color@7.2.0)
       pretty-bytes: 6.1.1
       tinyglobby: 0.2.17
-      vite: 8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0(supports-color@7.2.0))(terser@5.51.4)(yaml@2.9.1)
+      vite: 8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0(supports-color@7.2.0))(terser@5.51.4)(yaml@2.9.1)
       workbox-build: 7.4.1(supports-color@7.2.0)
       workbox-window: 7.4.1
     optionalDependencies:
-      "@vite-pwa/assets-generator": 2.0.0(@types/node@26.6.11)
+      "@vite-pwa/assets-generator": 2.0.0(@types/node@26.6.12)
     transitivePeerDependencies:
       - supports-color
 
   vite-plugin-sitemap@0.11.0: {}
 
-  vite-plugin-vue-layouts@0.11.0(supports-color@7.2.0)(vite@8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0(supports-color@7.2.0))(terser@5.51.4)(yaml@2.9.1))(vue-router@5.6.1(@vue/compiler-sfc@3.5.46)(esbuild@0.28.2)(pinia@4.1.0(@vue/devtools-api@8.2.1)(typescript@6.0.3)(vue@3.5.47(typescript@6.0.3)))(rolldown@1.3.4)(rollup@4.69.1)(vite@8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0(supports-color@7.2.0))(terser@5.51.4)(yaml@2.9.1))(vue@3.5.47(typescript@6.0.3)))(vue@3.5.47(typescript@6.0.3)):
+  vite-plugin-vue-layouts@0.11.0(supports-color@7.2.0)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0(supports-color@7.2.0))(terser@5.51.4)(yaml@2.9.1))(vue-router@5.7.1(@vue/compiler-sfc@3.5.47)(esbuild@0.28.2)(pinia@4.1.0(@vue/devtools-api@8.2.1)(typescript@6.0.3)(vue@3.5.47(typescript@6.0.3)))(rolldown@1.3.4)(rollup@4.69.1)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0(supports-color@7.2.0))(terser@5.51.4)(yaml@2.9.1))(vue@3.5.47(typescript@6.0.3)))(vue@3.5.47(typescript@6.0.3)):
     dependencies:
       debug: 4.4.3(supports-color@7.2.0)
       fast-glob: 3.3.3
-      vite: 8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0(supports-color@7.2.0))(terser@5.51.4)(yaml@2.9.1)
+      vite: 8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0(supports-color@7.2.0))(terser@5.51.4)(yaml@2.9.1)
       vue: 3.5.47(typescript@6.0.3)
-      vue-router: 5.6.1(@vue/compiler-sfc@3.5.46)(esbuild@0.28.2)(pinia@4.1.0(@vue/devtools-api@8.2.1)(typescript@6.0.3)(vue@3.5.47(typescript@6.0.3)))(rolldown@1.3.4)(rollup@4.69.1)(vite@8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0(supports-color@7.2.0))(terser@5.51.4)(yaml@2.9.1))(vue@3.5.47(typescript@6.0.3))
+      vue-router: 5.7.1(@vue/compiler-sfc@3.5.47)(esbuild@0.28.2)(pinia@4.1.0(@vue/devtools-api@8.2.1)(typescript@6.0.3)(vue@3.5.47(typescript@6.0.3)))(rolldown@1.3.4)(rollup@4.69.1)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0(supports-color@7.2.0))(terser@5.51.4)(yaml@2.9.1))(vue@3.5.47(typescript@6.0.3))
     transitivePeerDependencies:
       - supports-color
 
-  vite@8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0(supports-color@7.2.0))(terser@5.51.4)(yaml@2.9.1):
+  vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0(supports-color@7.2.0))(terser@5.51.4)(yaml@2.9.1):
     dependencies:
       lightningcss: 1.33.0
       picomatch: 4.0.7
@@ -30024,7 +30058,7 @@ snapshots:
       rolldown: 1.4.0
       tinyglobby: 0.2.17
     optionalDependencies:
-      "@types/node": 26.6.11
+      "@types/node": 26.6.12
       esbuild: 0.28.2
       fsevents: 2.3.3
       jiti: 2.7.0
@@ -30033,10 +30067,10 @@ snapshots:
       terser: 5.51.4
       yaml: 2.9.1
 
-  vitest@5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.11)(vite@8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0(supports-color@7.2.0))(terser@5.51.4)(yaml@2.9.1)):
+  vitest@5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0(supports-color@7.2.0))(terser@5.51.4)(yaml@2.9.1)):
     dependencies:
       "@types/chai": 5.2.3
-      "@vitest/mocker": 5.1.2(vite@8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0(supports-color@7.2.0))(terser@5.51.4)(yaml@2.9.1))
+      "@vitest/mocker": 5.1.2(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0(supports-color@7.2.0))(terser@5.51.4)(yaml@2.9.1))
       chai: 6.3.0
       es-module-lexer: 2.3.2
       expect-type: 1.4.0
@@ -30047,11 +30081,11 @@ snapshots:
       tinybench: 6.2.5
       tinyexec: 1.4.0
       tinyglobby: 0.2.17
-      vite: 8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0(supports-color@7.2.0))(terser@5.51.4)(yaml@2.9.1)
+      vite: 8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0(supports-color@7.2.0))(terser@5.51.4)(yaml@2.9.1)
       why-is-node-running: 3.2.1
     optionalDependencies:
       "@opentelemetry/api": 1.10.0
-      "@types/node": 26.6.11
+      "@types/node": 26.6.12
     transitivePeerDependencies:
       - msw
 
@@ -30074,10 +30108,10 @@ snapshots:
     dependencies:
       vue: 3.5.47(typescript@6.0.3)
 
-  vue-eslint-parser@10.5.1(eslint@10.16.0(jiti@2.7.0)(supports-color@7.2.0))(supports-color@7.2.0):
+  vue-eslint-parser@10.5.1(eslint@10.17.0(jiti@2.7.0)(supports-color@7.2.0))(supports-color@7.2.0):
     dependencies:
       debug: 4.4.3(supports-color@7.2.0)
-      eslint: 10.16.0(jiti@2.7.0)(supports-color@7.2.0)
+      eslint: 10.17.0(jiti@2.7.0)(supports-color@7.2.0)
       eslint-scope: 9.1.2
       eslint-visitor-keys: 5.0.1
       espree: 11.2.0
@@ -30086,11 +30120,11 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  vue-i18n@11.4.27(vue@3.5.47(typescript@6.0.3)):
+  vue-i18n@11.4.29(vue@3.5.47(typescript@6.0.3)):
     dependencies:
-      "@intlify/core-base": 11.4.27
-      "@intlify/devtools-types": 11.4.27
-      "@intlify/shared": 11.4.27
+      "@intlify/core-base": 11.4.29
+      "@intlify/devtools-types": 11.4.29
+      "@intlify/shared": 11.4.29
       "@vue/devtools-api": 6.6.4
       vue: 3.5.47(typescript@6.0.3)
 
@@ -30102,7 +30136,7 @@ snapshots:
     transitivePeerDependencies:
       - typescript
 
-  vue-metamorph@3.3.4(eslint@10.16.0(jiti@2.7.0)(supports-color@7.2.0))(supports-color@7.2.0):
+  vue-metamorph@3.3.4(eslint@10.17.0(jiti@2.7.0)(supports-color@7.2.0))(supports-color@7.2.0):
     dependencies:
       "@babel/parser": 8.0.0-alpha.12
       ast-types-x: 1.18.0
@@ -30123,12 +30157,12 @@ snapshots:
       postcss-styl: 0.12.3(supports-color@7.2.0)
       recast-x: 1.0.5
       table: 6.10.2
-      vue-eslint-parser: 10.5.1(eslint@10.16.0(jiti@2.7.0)(supports-color@7.2.0))(supports-color@7.2.0)
+      vue-eslint-parser: 10.5.1(eslint@10.17.0(jiti@2.7.0)(supports-color@7.2.0))(supports-color@7.2.0)
     transitivePeerDependencies:
       - eslint
       - supports-color
 
-  vue-router@5.6.1(@vue/compiler-sfc@3.5.46)(esbuild@0.28.2)(pinia@4.1.0(@vue/devtools-api@8.2.1)(typescript@6.0.3)(vue@3.5.47(typescript@6.0.3)))(rolldown@1.3.4)(rollup@4.69.1)(vite@8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0(supports-color@7.2.0))(terser@5.51.4)(yaml@2.9.1))(vue@3.5.47(typescript@6.0.3)):
+  vue-router@5.7.1(@vue/compiler-sfc@3.5.47)(esbuild@0.28.2)(pinia@4.1.0(@vue/devtools-api@8.2.1)(typescript@6.0.3)(vue@3.5.47(typescript@6.0.3)))(rolldown@1.3.4)(rollup@4.69.1)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0(supports-color@7.2.0))(terser@5.51.4)(yaml@2.9.1))(vue@3.5.47(typescript@6.0.3)):
     dependencies:
       "@vue-macros/common": 3.1.4(vue@3.5.47(typescript@6.0.3))
       "@vue/devtools-api": 8.2.1
@@ -30144,13 +30178,13 @@ snapshots:
       picomatch: 4.0.7
       scule: 1.3.0
       tinyglobby: 0.2.17
-      unplugin: 3.7.0(esbuild@0.28.2)(rolldown@1.3.4)(rollup@4.69.1)(vite@8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0(supports-color@7.2.0))(terser@5.51.4)(yaml@2.9.1))
+      unplugin: 3.7.0(esbuild@0.28.2)(rolldown@1.3.4)(rollup@4.69.1)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0(supports-color@7.2.0))(terser@5.51.4)(yaml@2.9.1))
       unplugin-utils: 0.3.2
       vue: 3.5.47(typescript@6.0.3)
     optionalDependencies:
-      "@vue/compiler-sfc": 3.5.46
+      "@vue/compiler-sfc": 3.5.47
       pinia: 4.1.0(@vue/devtools-api@8.2.1)(typescript@6.0.3)(vue@3.5.47(typescript@6.0.3))
-      vite: 8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0(supports-color@7.2.0))(terser@5.51.4)(yaml@2.9.1)
+      vite: 8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0(supports-color@7.2.0))(terser@5.51.4)(yaml@2.9.1)
     transitivePeerDependencies:
       - "@farmfe/core"
       - "@rsbuild/core"
@@ -30174,7 +30208,7 @@ snapshots:
       rolldown: 1.3.4
       typescript: 5.9.3
 
-  vue-sonner@2.0.9: {}
+  vue-sonner@2.1.0: {}
 
   vue-tsc@3.4.1(typescript@6.0.3):
     dependencies:
@@ -30202,13 +30236,13 @@ snapshots:
     optionalDependencies:
       typescript: 6.0.3
 
-  vuefire@3.2.3(consola@3.4.2)(firebase@13.4.0(supports-color@7.2.0))(vue@3.5.47(typescript@6.0.3)):
+  vuefire@3.2.3(consola@3.4.2)(firebase@13.5.0(supports-color@7.2.0))(vue@3.5.47(typescript@6.0.3)):
     dependencies:
       vue: 3.5.47(typescript@6.0.3)
       vue-demi: 0.14.10(vue@3.5.47(typescript@6.0.3))
     optionalDependencies:
       consola: 3.4.2
-      firebase: 13.4.0(supports-color@7.2.0)
+      firebase: 13.5.0(supports-color@7.2.0)
 
   w3c-keyname@2.2.8: {}
 
@@ -30508,16 +30542,16 @@ snapshots:
 
   xterminal@2.2.3: {}
 
-  y-codemirror.next@0.3.6(@codemirror/state@6.7.6)(@codemirror/view@6.44.2)(yjs@13.6.33):
+  y-codemirror.next@0.3.6(@codemirror/state@6.7.6)(@codemirror/view@6.44.3)(yjs@13.6.33):
     dependencies:
       "@codemirror/state": 6.7.6
-      "@codemirror/view": 6.44.2
-      lib0: 0.2.120
+      "@codemirror/view": 6.44.3
+      lib0: 0.2.121
       yjs: 13.6.33
 
   y-protocols@1.0.7(yjs@13.6.33):
     dependencies:
-      lib0: 0.2.120
+      lib0: 0.2.121
       yjs: 13.6.33
 
   y18n@4.0.3: {}
@@ -30580,7 +30614,7 @@ snapshots:
 
   yjs@13.6.33:
     dependencies:
-      lib0: 0.2.120
+      lib0: 0.2.121
 
   yocto-queue@0.1.0: {}
 

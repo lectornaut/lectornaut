@@ -436,7 +436,19 @@ export const useFileTreeStore = defineStore("fileTree", () => {
     queryClient.getQueryCache().subscribe((event) => {
       if (event.type !== "updated" && event.type !== "added") return
       const coords = folderRegistry.get(event.query.queryHash)
-      if (coords) syncFolderToBuckets(coords)
+      if (!coords) return
+      // `streamIntoCache` invalidates a key whose listener died after
+      // hydration (token blip, revoked access) so observers re-run their
+      // queryFn. Folder keys have no observer/queryFn — they're streamed by
+      // hand — so re-open the folder's listener ourselves, or it stays frozen
+      // until collapsed. (Expired optimistic holds invalidate too; a fresh
+      // listener is the right answer there as well.) Deferred: the
+      // re-subscribe removes and rebuilds this very query mid-notify.
+      if (event.type === "updated" && event.action.type === "invalidate") {
+        queueMicrotask(() => resubscribeFolder(coords))
+        return
+      }
+      syncFolderToBuckets(coords)
     })
   }
 
@@ -472,6 +484,17 @@ export const useFileTreeStore = defineStore("fileTree", () => {
 
     const fKey = folderNodesKey(scope, teamId, workspaceId, parentId)
     folderRegistry.set(hashKey(fKey), { scope, teamId, workspaceId, parentId })
+    // No `useQuery` observes folder keys, so under the default 5-min gcTime
+    // the entry was garbage-collected → `streamIntoCache`'s gc teardown closed
+    // the folder's onSnapshot while `subs[parentId]` stayed set, freezing the
+    // folder (no remote/agent edits) for the session. Lifetime is explicit
+    // here (`subs` + LRU + collapse → removeQueries), so never gc. Defaults
+    // apply when the entry is BUILT: drop any pre-existing entry (restored
+    // cache, earlier optimistic write) so it's rebuilt under them — the bucket
+    // mirror keeps rendering meanwhile (removal isn't bridged).
+    // ponytail: one defaults entry per folder ever opened, never pruned.
+    queryClient.setQueryDefaults(fKey, { gcTime: Infinity })
+    queryClient.removeQueries({ queryKey: fKey, exact: true })
 
     let isActive = true
 
@@ -524,6 +547,24 @@ export const useFileTreeStore = defineStore("fileTree", () => {
       queryClient.removeQueries({ queryKey: fKey, exact: true })
       setParentLoading(scope, teamId, workspaceId, parentId, false)
     }
+  }
+
+  const resubscribeFolder = ({
+    scope,
+    teamId,
+    workspaceId,
+    parentId,
+  }: {
+    scope: WorkspaceNodeScope
+    teamId: string
+    workspaceId: string
+    parentId: string
+  }) => {
+    const subs = subscriptions[workspaceKey(scope, teamId, workspaceId)]
+    // Collapsed / evicted / workspace gone since: nothing to revive.
+    if (!subs?.[parentId]) return
+    unsubscribeChildren(scope, teamId, workspaceId, parentId)
+    subscribeChildren(scope, teamId, workspaceId, parentId)
   }
 
   const unsubscribeChildren = (

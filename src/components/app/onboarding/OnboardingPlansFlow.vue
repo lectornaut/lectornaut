@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import { settingsPlans } from "@/helpers/defaults"
 import type {
   BillingCatalog,
   BillingInterval,
@@ -27,32 +28,8 @@ const emit = defineEmits<{
 
 const { t } = useI18n()
 
-const planOptions: Array<{
-  id: BillingPlanKey
-  titleKey: string
-  descriptionKey: string
-}> = [
-  {
-    id: "personal",
-    titleKey: "settings.plans.subscriptionPlan.personal.title",
-    descriptionKey: "settings.plans.subscriptionPlan.personal.description",
-  },
-  {
-    id: "professional",
-    titleKey: "settings.plans.subscriptionPlan.professional.title",
-    descriptionKey: "settings.plans.subscriptionPlan.professional.description",
-  },
-  {
-    id: "business",
-    titleKey: "settings.plans.subscriptionPlan.business.title",
-    descriptionKey: "settings.plans.subscriptionPlan.business.description",
-  },
-  {
-    id: "enterprise",
-    titleKey: "settings.plans.subscriptionPlan.enterprise.title",
-    descriptionKey: "settings.plans.subscriptionPlan.enterprise.description",
-  },
-]
+// Same plan copy + highlights as Settings → Plans (single source).
+const planOptions = settingsPlans
 
 const selectedPlanKeyModel = computed({
   get: () => props.selectedPlanKey,
@@ -115,6 +92,11 @@ const getPriceLabel = (planKey: BillingPlanKey, interval: BillingInterval) => {
   return formatCurrencyAmount(price.unitAmount, price.currency)
 }
 
+// Price cards follow the chosen term; monthly until one is picked.
+const displayInterval = computed<BillingInterval>(
+  () => props.selectedInterval ?? "month"
+)
+
 const getTotalPriceLabel = (
   planKey: BillingPlanKey,
   interval: BillingInterval
@@ -134,160 +116,141 @@ const getTotalPriceLabel = (
 </script>
 
 <template>
-  <div class="p-4">
-    <FieldGroup>
-      <FieldSet>
-        <Field orientation="vertical">
-          <FieldContent>
-            <FieldLabel>{{ t("pages.welcome.content.plans") }}</FieldLabel>
-            <FieldDescription>
-              {{ t("pages.welcome.content.plansDescription") }}
-            </FieldDescription>
-          </FieldContent>
-          <Alert v-if="hasActivePlan">
-            <AlertDescription>
-              {{
-                t("pages.welcome.plans.activeSummary", {
-                  plan: activePlanLabel,
-                  interval: activeIntervalLabel,
-                  status: statusLabel,
-                })
-              }}
-              <br />
-              {{ t("pages.welcome.plans.activeReadOnly") }}
-              <br />
-              {{
-                t("pages.welcome.plans.quantitySummary", {
-                  seats: seatCountLabel,
-                })
-              }}
-            </AlertDescription>
-          </Alert>
-          <Alert v-else-if="!canManageBilling">
-            <AlertDescription>
-              {{ t("pages.welcome.plans.noPermission") }}
-            </AlertDescription>
-          </Alert>
-        </Field>
-      </FieldSet>
+  <FieldGroup>
+    <Alert v-if="hasActivePlan">
+      <AlertDescription>
+        {{
+          t("pages.welcome.plans.activeSummary", {
+            plan: activePlanLabel,
+            interval: activeIntervalLabel,
+            status: statusLabel,
+          })
+        }}
+        &middot;
+        {{
+          t("pages.welcome.plans.quantitySummary", { seats: seatCountLabel })
+        }}
+      </AlertDescription>
+    </Alert>
+    <Alert v-else-if="!canManageBilling">
+      <AlertDescription>
+        {{ t("pages.welcome.plans.noPermission") }}
+      </AlertDescription>
+    </Alert>
 
-      <FieldSeparator />
+    <FieldSet>
+      <FieldLegend variant="label">
+        {{ t("settings.plans.subscriptionTerm.label") }}
+      </FieldLegend>
+      <FieldDescription>
+        {{ t("settings.plans.subscriptionTerm.description") }}
+      </FieldDescription>
+      <RadioGroup
+        :model-value="selectedIntervalModel"
+        :disabled="disableInputs"
+        class="grid grid-cols-2 gap-2"
+        @update:model-value="
+          (value) => (selectedIntervalModel = value as BillingInterval | null)
+        "
+      >
+        <FieldLabel
+          v-for="option in [
+            {
+              id: 'month',
+              title: t('settings.plans.subscriptionTerm.monthly'),
+              description: t('pages.welcome.plans.monthlyDescription'),
+            },
+            {
+              id: 'year',
+              title: t('settings.plans.subscriptionTerm.annually'),
+              description: t('pages.welcome.plans.annualDescription'),
+            },
+          ]"
+          :key="option.id"
+          :for="`onboarding-plan-interval-${option.id}`"
+          class="bg-secondary/50 has-data-checked:bg-secondary has-data-checked:border-primary/60"
+        >
+          <Field orientation="horizontal">
+            <RadioGroupItem
+              :id="`onboarding-plan-interval-${option.id}`"
+              :value="option.id"
+            />
+            <FieldContent>
+              <FieldTitle>{{ option.title }}</FieldTitle>
+              <FieldDescription>{{ option.description }}</FieldDescription>
+            </FieldContent>
+          </Field>
+        </FieldLabel>
+      </RadioGroup>
+    </FieldSet>
 
-      <FieldSet>
-        <Field orientation="vertical">
-          <FieldContent>
-            <FieldLabel for="onboarding-plan-key">
-              {{ t("settings.plans.subscriptionPlan.label") }}
-            </FieldLabel>
-            <FieldDescription>
-              {{ t("settings.plans.subscriptionPlan.description") }}
-            </FieldDescription>
-          </FieldContent>
-          <RadioGroup
-            :model-value="selectedPlanKeyModel"
-            :disabled="disableInputs"
-            class="grid grid-cols-1 gap-2"
-            @update:model-value="
-              (value) => (selectedPlanKeyModel = value as BillingPlanKey | null)
-            "
-          >
-            <FieldLabel
-              v-for="plan in planOptions"
-              :key="plan.id"
-              :for="`onboarding-plan-${plan.id}`"
+    <FieldSet class="@container">
+      <FieldLegend variant="label">
+        {{ t("settings.plans.subscriptionPlan.label") }}
+      </FieldLegend>
+      <FieldDescription>
+        {{ t("settings.plans.subscriptionPlan.description") }}
+      </FieldDescription>
+      <!-- Cards stretch to the row's height and pin the price block to the
+           bottom, so prices line up whatever the highlight count. -->
+      <RadioGroup
+        :model-value="selectedPlanKeyModel"
+        :disabled="disableInputs"
+        class="grid grid-cols-1 gap-2 @xl:grid-cols-2 @3xl:grid-cols-4"
+        @update:model-value="
+          (value) => (selectedPlanKeyModel = value as BillingPlanKey | null)
+        "
+      >
+        <FieldLabel
+          v-for="plan in planOptions"
+          :key="plan.id"
+          :for="`onboarding-plan-${plan.id}`"
+          class="bg-secondary/50 has-data-checked:bg-secondary has-data-checked:border-primary/60 h-full"
+        >
+          <Field class="h-full">
+            <div class="flex items-start justify-between gap-3">
+              <FieldContent>
+                <FieldTitle>{{ t(plan.titleKey) }}</FieldTitle>
+                <FieldDescription>{{
+                  t(plan.descriptionKey)
+                }}</FieldDescription>
+              </FieldContent>
+              <RadioGroupItem
+                :id="`onboarding-plan-${plan.id}`"
+                :value="plan.id"
+                class="mt-px"
+              />
+            </div>
+            <ul
+              class="text-muted-foreground marker:text-muted-foreground/60 list-outside list-disc space-y-1 pl-4 text-sm"
             >
-              <Field orientation="horizontal">
-                <RadioGroupItem
-                  :id="`onboarding-plan-${plan.id}`"
-                  :value="plan.id"
-                />
-                <FieldContent>
-                  <FieldTitle>
-                    {{ t(plan.titleKey) }}
-                  </FieldTitle>
-                  <FieldDescription>
-                    {{ t(plan.descriptionKey) }}
-                  </FieldDescription>
-                  <FieldDescription>
-                    {{
-                      t("pages.welcome.plans.pricingSummaryPerSeat", {
-                        monthly: getPriceLabel(plan.id, "month"),
-                        annual: getPriceLabel(plan.id, "year"),
-                      })
-                    }}
-                  </FieldDescription>
-                  <FieldDescription>
-                    {{
-                      t("pages.welcome.plans.pricingSummaryTotal", {
-                        monthly: getTotalPriceLabel(plan.id, "month"),
-                        annual: getTotalPriceLabel(plan.id, "year"),
-                        seats: seatCountLabel,
-                      })
-                    }}
-                  </FieldDescription>
-                </FieldContent>
-              </Field>
-            </FieldLabel>
-          </RadioGroup>
-        </Field>
-      </FieldSet>
-
-      <FieldSeparator />
-
-      <FieldSet>
-        <Field orientation="vertical">
-          <FieldContent>
-            <FieldLabel for="onboarding-plan-interval">
-              {{ t("settings.plans.subscriptionTerm.label") }}
-            </FieldLabel>
-            <FieldDescription>
-              {{ t("settings.plans.subscriptionTerm.description") }}
-            </FieldDescription>
-          </FieldContent>
-          <RadioGroup
-            :model-value="selectedIntervalModel"
-            :disabled="disableInputs"
-            class="grid grid-cols-1 gap-2"
-            @update:model-value="
-              (value) =>
-                (selectedIntervalModel = value as BillingInterval | null)
-            "
-          >
-            <FieldLabel for="onboarding-plan-interval-month">
-              <Field orientation="horizontal">
-                <RadioGroupItem
-                  id="onboarding-plan-interval-month"
-                  value="month"
-                />
-                <FieldContent>
-                  <FieldTitle>
-                    {{ t("settings.plans.subscriptionTerm.monthly") }}
-                  </FieldTitle>
-                  <FieldDescription>
-                    {{ t("pages.welcome.plans.monthlyDescription") }}
-                  </FieldDescription>
-                </FieldContent>
-              </Field>
-            </FieldLabel>
-            <FieldLabel for="onboarding-plan-interval-year">
-              <Field orientation="horizontal">
-                <RadioGroupItem
-                  id="onboarding-plan-interval-year"
-                  value="year"
-                />
-                <FieldContent>
-                  <FieldTitle>
-                    {{ t("settings.plans.subscriptionTerm.annually") }}
-                  </FieldTitle>
-                  <FieldDescription>
-                    {{ t("pages.welcome.plans.annualDescription") }}
-                  </FieldDescription>
-                </FieldContent>
-              </Field>
-            </FieldLabel>
-          </RadioGroup>
-        </Field>
-      </FieldSet>
-    </FieldGroup>
-  </div>
+              <li v-for="highlight in plan.highlights" :key="highlight">
+                {{ highlight }}
+              </li>
+            </ul>
+            <div class="mt-auto pt-2">
+              <p class="text-lg font-semibold tabular-nums">
+                {{ getPriceLabel(plan.id, displayInterval) }}
+                <span class="text-muted-foreground text-sm font-normal">
+                  {{
+                    displayInterval === "year"
+                      ? t("pages.welcome.plans.perSeatYear")
+                      : t("pages.welcome.plans.perSeatMonth")
+                  }}
+                </span>
+              </p>
+              <p class="text-muted-foreground text-xs tabular-nums">
+                {{
+                  t("pages.welcome.plans.totalFor", {
+                    total: getTotalPriceLabel(plan.id, displayInterval),
+                    seats: seatCountLabel,
+                  })
+                }}
+              </p>
+            </div>
+          </Field>
+        </FieldLabel>
+      </RadioGroup>
+    </FieldSet>
+  </FieldGroup>
 </template>

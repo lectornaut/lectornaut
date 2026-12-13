@@ -226,10 +226,20 @@ export const useTeamStore = defineStore("teams", () => {
 
   const isLoading = computed(() => {
     if (isAuthLoading.value) return true
-    if (currentTeamId.value) {
-      return isTeamDocLoading.value && !currentTeam.value
-    }
-    return false
+    if (!currentTeamId.value || currentTeam.value) return false
+    // A selection we can't resolve YET is loading, not "no team": while the
+    // memberships list is loading (incl. its retries) or cache-restored-but-
+    // unconfirmed, `teamDocRef` is disabled and `currentTeam` is null —
+    // showing TeamSelector then is a false "pick a team" on every token blip /
+    // reload. A TERMINAL error must release the gate (an errored query has no
+    // more loading to do — spinning would be forever): TeamSelector is the
+    // usable fallback, and queryClient refetches errored queries on the next
+    // fresh token / `online`, which resolves the team again.
+    return (
+      isTeamDocLoading.value ||
+      isMembershipLoading.value ||
+      (isMembershipStale.value && !isMembershipError.value)
+    )
   })
 
   const isTeamPending = computed(

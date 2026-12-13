@@ -126,6 +126,24 @@ if (import.meta.hot) {
   handleHotUpdate(router)
 }
 
+/**
+ * The ONE reader of `?redirect=`. The value rides in sign-in email links, so
+ * anyone can craft it: only in-app absolute paths pass (`//host` and `/\host`
+ * are protocol-relative escapes). Guest-only targets (/enter…) would bounce a
+ * signed-in user straight back, so they fall back too.
+ */
+export const resolveRedirect = (value: unknown, fallback = "/start") => {
+  if (
+    typeof value !== "string" ||
+    !value.startsWith("/") ||
+    value.startsWith("//") ||
+    value.startsWith("/\\")
+  ) {
+    return fallback
+  }
+  return router.resolve(value).meta.requiresGuest ? fallback : value
+}
+
 // Snapshot the page scroller as we leave an entry. On a push, `history.state`
 // still describes the page being left, so this is exact and needs no scroll
 // event (those are frame-driven and can lag the click). On back/forward the
@@ -156,19 +174,14 @@ router.beforeEach((to, from) => {
   }
 
   if (to.meta.requiresUser && !user) {
-    return {
-      path: "/enter",
-      query: {
-        redirect: to.fullPath,
-      },
-    }
+    // Signing in just to land on the sign-out page is pointless: drop it.
+    return to.path === "/exit"
+      ? { path: "/enter" }
+      : { path: "/enter", query: { redirect: to.fullPath } }
   }
 
   if (to.meta.requiresGuest && user) {
-    return {
-      path:
-        typeof to.query.redirect === "string" ? to.query.redirect : "/start",
-    }
+    return resolveRedirect(to.query.redirect)
   }
 
   if (to.path !== from.path) NProgress.start()

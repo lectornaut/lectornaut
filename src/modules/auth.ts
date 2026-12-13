@@ -16,7 +16,7 @@ import { generateRandomString } from "@/helpers/utilities"
 import { auth } from "@/modules/firebase"
 import { i18n } from "@/modules/i18n"
 import { emitter } from "@/modules/mitt"
-import { router } from "@/modules/router"
+import { resolveRedirect, router } from "@/modules/router"
 import { setDefaultUserData } from "@/queries/setDefaultUserData"
 import { syncCurrentUserAccountProfile } from "@/queries/userSettings"
 import { invoke } from "@tauri-apps/api/core"
@@ -137,8 +137,8 @@ export const sendAuthenticateEmail = async (email: string) => {
     urlObj.searchParams.append("target", "web")
   }
 
-  const redirect = router.currentRoute.value.query.redirect
-  if (typeof redirect === "string") {
+  const redirect = resolveRedirect(router.currentRoute.value.query.redirect, "")
+  if (redirect) {
     urlObj.searchParams.append("redirect", redirect)
   }
 
@@ -212,14 +212,17 @@ export const finishAuthentication = async (result: UserCredential) => {
     void setDefaultUserData().catch((error) => {
       console.error("[auth] Failed to initialize default user data:", error)
     })
-    await router.push("/welcome")
+    // A deep link (an invitation, a shared doc) beats onboarding: an invitee
+    // joins that team instead of being asked to create their own.
+    await router.push(
+      resolveRedirect(router.currentRoute.value.query.redirect, "/welcome")
+    )
   } else {
     void syncCurrentUserAccountProfile().catch((error) => {
       console.error("[auth] Failed to refresh user profile metadata:", error)
     })
 
-    const redirect = router.currentRoute.value.query.redirect
-    await router.push(typeof redirect === "string" ? redirect : "/start")
+    await router.push(resolveRedirect(router.currentRoute.value.query.redirect))
   }
 }
 

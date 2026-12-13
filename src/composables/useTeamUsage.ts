@@ -16,12 +16,13 @@
  * does not reset on a plan change, which is why `exceedsPlan()` exists: a
  * downgrade whose allowance is below this month's usage stops agents at once.
  */
-import { firestore } from "@/modules/firebase"
 import { useAgentConfigStore } from "@/stores/agentConfigStore"
 import { useAuthStore } from "@/stores/authStore"
 import { useBillingStore } from "@/stores/billingStore"
 import { useMembershipStore } from "@/stores/membershipStore"
 import { useWorkspaceStore } from "@/stores/workspaceStore"
+import type { ITeamUsage } from "@/types/domain"
+import { getTeamUsageRef } from "@/utils/firebase/firebase-helpers"
 import { useDocumentQuery } from "@/utils/firebase/firebase-query"
 import {
   MONTHLY_COST_CAP_MIN_CENTS,
@@ -34,19 +35,11 @@ import {
   resolveEffectiveTokenAllowance,
   type BillingPlanKey,
 } from "@lectornaut/shared/domain"
-import { doc, type DocumentReference } from "firebase/firestore"
 import { storeToRefs } from "pinia"
 import { computed } from "vue"
 
-export interface TeamUsageDoc {
-  /** "YYYY-MM" — written by the server alongside the counters. */
-  month?: string
-  totalTokens?: number
-  inputTokens?: number
-  outputTokens?: number
-  turnCount?: number
-  estimatedCostUsd?: number
-}
+/** `teams/{teamId}/usage/{YYYY-MM}` row shape (see `teamUsageSchema`). */
+export type TeamUsageDoc = ITeamUsage
 
 /** Mirrors `currentUsageMonthKey` (functions/usageMetering.ts): UTC "YYYY-MM". */
 export const toUsageMonthKey = (d: Date): string =>
@@ -71,10 +64,7 @@ export function useTeamUsage() {
   const usageRef = computed(() => {
     const id = currentTeamId.value
     if (!id) return null
-    return doc(
-      firestore,
-      `teams/${id}/usage/${monthKey}`
-    ) as DocumentReference<TeamUsageDoc>
+    return getTeamUsageRef(id, monthKey)
   })
   const { data: usage, isLoading } = useDocumentQuery(usageRef, {
     enabled: canReadUsage,

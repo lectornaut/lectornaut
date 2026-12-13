@@ -67,9 +67,11 @@ import {
   getCountFromServer,
   getDoc,
   getDocsFromCache,
+  getDocsFromServer,
   query,
   Timestamp,
   where,
+  type QuerySnapshot,
 } from "firebase/firestore"
 import { defineStore, storeToRefs } from "pinia"
 
@@ -835,17 +837,33 @@ export const useMembershipStore = defineStore("memberships", () => {
   }
 
   // ── One-shot reads (no subscription) ────────────────────────────────────────
-  async function getMembersForTeam(teamId: string): Promise<ITeamMember[]> {
-    if (currentTeamId.value === teamId && !teamMembersQuery.isLoading.value) {
-      return cloneState(teamMembers.value)
-    }
-    try {
-      const snapshot = await getDocsCached(getTeamMembershipsCollection(teamId))
-      return snapshot.docs
+  /**
+   * `fromServer`: for DESTRUCTIVE decisions (sole-owner checks before deleting
+   * a team/account). Skips the live list and the L1 cache-first read — a stale
+   * cache could make the user look like the sole owner — reads the server, and
+   * THROWS on failure instead of returning `[]` (which reads as "no members").
+   * The default stays cache-first for display.
+   */
+  async function getMembersForTeam(
+    teamId: string,
+    { fromServer = false }: { fromServer?: boolean } = {}
+  ): Promise<ITeamMember[]> {
+    const parse = (snapshot: QuerySnapshot) =>
+      snapshot.docs
         .map((doc) =>
           parseSafe(teamMemberSchema, doc.data(), `membership:${doc.ref.path}`)
         )
         .filter((m): m is ITeamMember => m !== null)
+    if (fromServer) {
+      return parse(
+        await getDocsFromServer(getTeamMembershipsCollection(teamId))
+      )
+    }
+    if (currentTeamId.value === teamId && !teamMembersQuery.isLoading.value) {
+      return cloneState(teamMembers.value)
+    }
+    try {
+      return parse(await getDocsCached(getTeamMembershipsCollection(teamId)))
     } catch (error) {
       console.error(
         `[membershipStore] Failed to fetch members for team ${teamId}:`,
@@ -855,27 +873,24 @@ export const useMembershipStore = defineStore("memberships", () => {
     }
   }
 
+  /**
+   * Server read of the user's memberships; only used to drive account
+   * deletion, so it never trusts the L1 cache and THROWS on failure (an empty
+   * fallback would read as "no teams" and skip the ownership handling).
+   */
   async function fetchUserMemberships(): Promise<IMembership[]> {
     if (!currentUser.value) return []
-    try {
-      const snapshot = await getDocsCached(
-        query(
-          getAllMembershipsGroup(),
-          where("userId", "==", currentUser.value.uid)
-        )
+    const snapshot = await getDocsFromServer(
+      query(
+        getAllMembershipsGroup(),
+        where("userId", "==", currentUser.value.uid)
       )
-      return snapshot.docs
-        .map((doc) =>
-          parseSafe(membershipSchema, doc.data(), `membership:${doc.ref.path}`)
-        )
-        .filter((m): m is IMembership => m !== null)
-    } catch (error) {
-      console.error(
-        "[membershipStore] Failed to fetch user memberships:",
-        error
+    )
+    return snapshot.docs
+      .map((doc) =>
+        parseSafe(membershipSchema, doc.data(), `membership:${doc.ref.path}`)
       )
-      return []
-    }
+      .filter((m): m is IMembership => m !== null)
   }
 
   // ── Teardown ────────────────────────────────────────────────────────────────

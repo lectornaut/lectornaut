@@ -1,5 +1,7 @@
+import { auth } from "@/modules/firebase"
 import { isRetryableReadError } from "@/utils/firebase/firebase-errors"
 import { QueryClient } from "@tanstack/vue-query"
+import { onIdTokenChanged } from "firebase/auth"
 
 /**
  * Maximum automatic retries for a failed *read* query — i.e. the realtime
@@ -65,7 +67,15 @@ export const isErroredQuery = (query: { state: { status: string } }): boolean =>
   query.state.status === "error"
 
 if (typeof window !== "undefined") {
-  window.addEventListener("online", () => {
+  const refetchErrored = () =>
     void queryClient.refetchQueries({ predicate: isErroredQuery })
+  window.addEventListener("online", refetchErrored)
+  // The other way listeners die: permission-denied/unauthenticated from a
+  // stale or not-yet-warm ID/App Check token (cold start, HMR reload, wake
+  // from sleep). The 3 quick retries can all lose that race; a fresh token is
+  // exactly when they'd succeed, so retry the errored set then. Sign-out
+  // also fires this; queries are torn down on logout, so it's a no-op there.
+  onIdTokenChanged(auth, (user) => {
+    if (user) refetchErrored()
   })
 }

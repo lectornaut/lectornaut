@@ -7,7 +7,12 @@
       "on": "on",
       "off": "off",
       "none": "none",
-      "range": "{start} to {end}"
+      "range": "{start} to {end}",
+      "rejected": {
+        "untitled": "Form",
+        "failed": "Couldn't show this form.",
+        "retried": "Couldn't show this form, so a corrected one was sent instead."
+      }
     },
     "placeholder": "Ask, search, or chat...",
     "mode": "Mode",
@@ -357,6 +362,41 @@
         "resultCount": "{count} match | {count} matches",
         "truncated": "(more available)",
         "empty": "No related nodes found."
+      },
+      "node": {
+        "untitled": "Untitled",
+        "topLevel": "the top level",
+        "created": {
+          "file": "New file",
+          "folder": "New folder"
+        },
+        "createdIn": {
+          "file": "New file in {folder}",
+          "folder": "New folder in {folder}"
+        },
+        "updated": "Content updated",
+        "renamed": "Renamed",
+        "moved": "Moved",
+        "movedTo": "Moved to {folder}",
+        "archived": "Archived",
+        "restored": "Restored",
+        "proposed": "Proposed for review",
+        "updatedLines": "{added} added, {removed} removed"
+      },
+      "app": {
+        "pullRequest": "Pull request",
+        "issue": "Issue",
+        "comments": "{count} comment | {count} comments",
+        "noSubject": "(no subject)",
+        "noTitle": "(no title)",
+        "attendees": "{count} guest | {count} guests",
+        "attachments": "{count} attachment | {count} attachments",
+        "folder": "Folder",
+        "truncated": "(continues)"
+      },
+      "payload": {
+        "yes": "Yes",
+        "no": "No"
       }
     },
     "followUps": "Suggested follow-ups"
@@ -1165,8 +1205,9 @@
           "remaining": "Remaining"
         },
         "progress": {
-          "label": "Monthly usage",
-          "description": "{used} of {limit} tokens used"
+          "label": "Tokens this month",
+          "description": "{used} of {limit} tokens used",
+          "hint": "AI tokens used by chats and workflow runs."
         },
         "remainingUnlimited": "No limit",
         "limitReached": "Limit reached",
@@ -1179,9 +1220,7 @@
       },
       "costUsage": {
         "label": "Estimated cost this month",
-        "description": "Based on model input and output pricing; this is an estimate, not an invoice.",
-        "ofLimit": "{used} of {limit}",
-        "noLimit": "{used} estimated usage, no cost limit"
+        "description": "An estimate from model pricing, not an invoice."
       },
       "history": {
         "label": "History",
@@ -1220,6 +1259,11 @@
         "belowUsage": "This limit is below the team's estimated cost already used this month.",
         "usedSoFar": "Estimated used: {used}. Remaining: {remaining}.",
         "noLimit": "No limit"
+      },
+      "meter": {
+        "ofLimit": "{used} of {limit}",
+        "used": "{used} used",
+        "noLimit": "No limit set"
       }
     },
     "billing": {
@@ -3054,14 +3098,13 @@
         }
       },
       "content": {
-        "plans": "Choose a plan",
-        "plansDescription": "Select a plan and billing interval.",
         "allSet": "All Set!",
         "allSetDescription": "You're ready to start."
       },
       "actions": {
         "continue": "Finish",
-        "continueToCheckout": "Checkout"
+        "continueToCheckout": "Checkout",
+        "back": "Back"
       },
       "plans": {
         "noActivePlan": "No active plan",
@@ -3071,13 +3114,13 @@
         "unavailable": "Unavailable",
         "seatCount": "{count} seat | {count} seats",
         "quantitySummary": "Billing is based on {seats}.",
-        "pricingSummaryPerSeat": "{monthly}/mo per seat • {annual}/yr per seat",
-        "pricingSummaryTotal": "{monthly}/mo total • {annual}/yr total for {seats}",
         "monthlyDescription": "Pay monthly. Change plans anytime.",
         "annualDescription": "Pay yearly with one renewal.",
         "activeSummary": "Current plan: {plan} ({interval}) • {status}",
-        "activeReadOnly": "Plan is active. Options are read-only.",
-        "noPermission": "Billing access is required to choose a plan."
+        "noPermission": "Billing access is required to choose a plan.",
+        "perSeatMonth": "/ seat / mo",
+        "perSeatYear": "/ seat / yr",
+        "totalFor": "{total} total for {seats}"
       },
       "onboarding": {
         "appFlow": {
@@ -3135,7 +3178,8 @@
           "noDescription": "No description",
           "noWorkspaces": "No workspaces yet. Create one in the current team."
         }
-      }
+      },
+      "stepsLabel": "Onboarding steps"
     },
     "exit": {
       "dialog": {
@@ -3267,8 +3311,10 @@
     "teamPlanSelector": {
       "title": "Team plan",
       "description": "Choose a plan for this team before you continue.",
+      "memberDescription": "Only owners and admins can choose a plan. Ask one of them to set it up.",
       "choosePlan": "Choose a plan",
-      "skipForNow": "Skip for now"
+      "skipForNow": "Skip for now",
+      "continueForNow": "Continue for now"
     },
     "teamDialog": {
       "title": {

@@ -19,7 +19,7 @@ import {
 import { verifyPhoneNumberWithRecaptcha } from "@/helpers/firebase-phone-verification"
 import { USERNAME_MAX_LENGTH, usernamesMatch } from "@/helpers/username"
 import { logout } from "@/modules/auth"
-import { auth, firestore } from "@/modules/firebase"
+import { auth } from "@/modules/firebase"
 import { emitter } from "@/modules/mitt"
 import { claimUsername } from "@/queries/username"
 import {
@@ -51,11 +51,12 @@ import {
   type TotpSecret,
   type UserInfo,
 } from "firebase/auth"
-import { collection, doc, getDocs } from "firebase/firestore"
+import { getDocs } from "firebase/firestore"
 import QRCode from "qrcode"
 import { REGEXP_ONLY_DIGITS } from "vue-input-otp"
 import { toast } from "@/helpers/toast"
 import { useDocumentQuery } from "@/utils/firebase/firebase-query"
+import { getUserRef } from "@/utils/firebase/firebase-helpers"
 import { useCurrentUser } from "vuefire"
 
 const { t, locale } = useI18n()
@@ -65,7 +66,7 @@ const authStore = useAuthStore()
 
 const userDocRef = computed(() => {
   if (!user.value?.uid) return null
-  return doc(collection(firestore, "users"), user.value.uid)
+  return getUserRef(user.value.uid)
 })
 
 const { data: userData } = useDocumentQuery(userDocRef)
@@ -394,7 +395,10 @@ const deleteAccount = async () => {
       if (!membership.teamId) continue
 
       // Fetch latest members to ensure accuracy
-      const members = await membershipStore.getMembersForTeam(membership.teamId)
+      const members = await membershipStore.getMembersForTeam(
+        membership.teamId,
+        { fromServer: true }
+      )
       const memberCount = members.length
       const owners = members.filter((m) => m.role === "owner")
       const team = membership.team?.name || t("common.unknown")

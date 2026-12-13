@@ -50,7 +50,7 @@ export const fieldValueSchema = z.custom<FieldValue>(isFieldValue, {
  * Hydration-side: parses either a real Timestamp OR its JSON-serialized
  * form (`{ seconds, nanoseconds }`) back into a Timestamp instance.
  *
- * Used exclusively by `useLocalHydration` since localStorage round-trips
+ * Used exclusively by `readHydrationCache` since localStorage round-trips
  * strip the Timestamp class identity. Do not use for Firestore reads or
  * writes — `timestampSchema` / `timestampInputSchema` are the right choice
  * for those paths.
