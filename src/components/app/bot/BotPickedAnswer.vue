@@ -2,7 +2,7 @@
 /**
  * What the user picked, shown in the shape they picked it from: the
  * Questionnaire, read-only, holding only the chosen answers, each ticked.
- * Used by an answered `askQuestion` and by a generative-UI action turn.
+ * Used by an answered `askQuestion`.
  *
  * `multiple` swaps the radio dot for the check indicator. Choices are
  * disabled one by one (disabling the item drops it from the flow) and

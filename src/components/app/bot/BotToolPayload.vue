@@ -150,6 +150,7 @@ const blocks = computed<Block[]>(() => {
 
 <template>
   <div class="flex min-w-0 flex-col gap-3">
+    <span v-if="!blocks.length" class="text-muted-foreground text-sm">—</span>
     <template v-for="(block, index) in blocks" :key="index">
       <dl
         v-if="block.kind === 'fields'"

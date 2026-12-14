@@ -103,7 +103,7 @@ useResizeObserver(draggableEl, (entries) => {
   <MotionConfig reduced-motion="never">
     <div
       id="right-dock"
-      class="bg-background rounded-surface flex size-full min-h-0 min-w-0 flex-col overflow-clip"
+      class="bg-background rounded-surface flex size-full min-h-0 min-w-0 flex-col overflow-clip border border-(--shell-edge)"
     ></div>
     <!-- Teleport moves the existing frame without remounting its chat content. -->
     <Teleport defer to="#right-dock" :disabled="!isDocked">

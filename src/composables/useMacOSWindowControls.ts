@@ -27,14 +27,14 @@ export function useMacOSWindowControls(header: Ref<HTMLElement | null>) {
     const bottom = Number.parseFloat(style.paddingBottom)
     syncing = true
     try {
-      const reservedWidth = await invoke<number>(
+      const reservedWidth = await invoke<number | null>(
         "align_macos_window_controls",
         {
           centerY: rect.top + (rect.height + top - bottom) / 2,
           viewportWidth: window.innerWidth,
         }
       )
-      if (!disposed) {
+      if (!disposed && reservedWidth !== null) {
         document.documentElement.style.setProperty(
           "--macos-window-controls-width",
           `${reservedWidth}px`

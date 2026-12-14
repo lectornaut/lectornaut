@@ -251,6 +251,9 @@
 */
 :root {
   --shadow-ink: var(--card-foreground);
+
+  /* Shell outline tone, see [data-tab-surface]::after. */
+  --shell-edge: oklch(from var(--foreground) l c h / 12%);
 }
 
 :root[data-theme="dark"] {
@@ -447,7 +450,17 @@
       border-color 200ms cubic-bezier(0.4, 0, 0.2, 1);
   }
 
-  .animate-layout-panels:has([data-resize-handle-state="drag"]) > [data-panel] {
+  /* A panel gutter that switches with a sibling's collapse (data-panel-gap,
+     e.g. the bottom panel's top gap when the main panel collapses): reka
+     flips isCollapsed as the new flex-grow is set, so the same timing here
+     closes the gap in step with the panels instead of snapping after. */
+  .animate-layout-panels [data-panel-gap] {
+    transition: padding 200ms cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  .animate-layout-panels:has([data-resize-handle-state="drag"]) > [data-panel],
+  .animate-layout-panels:has([data-resize-handle-state="drag"])
+    [data-panel-gap] {
     transition: none;
   }
 
@@ -717,6 +730,45 @@
   transition-timing-function: var(--default-transition-timing-function);
 }
 
+/*
+  Main surface outline, drawn on top of its content so it survives the
+  Tabbar's corner reshaping (radius inherits the inline value). The surface
+  has a transparent border its background is clipped out of
+  (bg-clip-padding), and this outline fills that band, so like the dock's
+  own border it blends over the window rather than the surface fill. While the
+  active tab is joined, the Tabbar sets data-tab-joined plus
+  --tab-cut-start/end and --edge (the rendered border width), and a notch
+  that deep clips the top border across that span
+  so the tab's outline carries the line instead. A clip-path notch (not a
+  layered mask) leaves the rest of the edge untouched: no layer seam runs
+  along it.
+  --shell-edge is the one outline tone for the bordered shell panels and the active
+  tab: the theme's own ink at low alpha, so it reads on translucent surfaces
+  in light and dark alike (--border vanishes against them in light).
+*/
+[data-tab-surface]::after {
+  content: "";
+  position: absolute;
+  inset: calc(-1 * var(--edge, 1px));
+  z-index: 30;
+  border: 1px solid var(--shell-edge);
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+[data-tab-surface][data-tab-joined]::after {
+  clip-path: polygon(
+    0 0,
+    var(--tab-cut-start) 0,
+    var(--tab-cut-start) var(--edge),
+    var(--tab-cut-end) var(--edge),
+    var(--tab-cut-end) 0,
+    100% 0,
+    100% 100%,
+    0 100%
+  );
+}
+
 /* The mobile sidebar is a sheet over the page: same opaque rule as pinned cells. */
 [data-slot="sidebar"][data-mobile="true"] {
   background-color: oklch(from var(--sidebar) l c h / 100%);
@@ -902,6 +954,46 @@
    every block (each is the lone child of its wrapper) and silently flattens
    the whole `--ms-flow-*` scale. If the surface's outer edge ever needs
    trimming, anchor on the node wrapper (`[data-node-index="0"]`). */
+
+/* Chat code blocks + tables: 0.5em from neighbouring prose, matching the
+   composer. The shared scale assumes collapsing margins, but these render
+   inside a `display: flow-root` node wrapper, so a paragraph's own margin
+   would ADD to the block's. Drop the paragraph's margin on the side facing
+   the block, leaving the block's margin as the whole gap. Same specificity
+   as the shared rule above, so source order makes the vars win. */
+.markstream-vue[data-custom-id="chat"] {
+  --ms-flow-codeblock-y: 0.5em;
+  --ms-flow-table-y: 0.5em;
+
+  &
+    > .node-slot:has(+ .node-slot :is(.code-block-container, .table-node))
+    > .node-content
+    > .paragraph-node {
+    margin-bottom: 0;
+  }
+
+  &
+    > .node-slot:has(:is(.code-block-container, .table-node))
+    + .node-slot
+    > .node-content
+    > .paragraph-node {
+    margin-top: 0;
+  }
+}
+
+/* A padded chat bubble (user / error, not the agent's ghost) already owns
+   its inset, so the first and last block's flow margin would just double
+   it. Trim the outer edge on the node wrappers, per the note above. */
+[data-slot="bubble"]:not([data-variant="ghost"])
+  .markstream-vue[data-custom-id="chat"] {
+  & > :nth-child(1 of .node-slot) > .node-content > :first-child {
+    margin-top: 0;
+  }
+
+  & > :nth-last-child(1 of .node-slot) > .node-content > :last-child {
+    margin-bottom: 0;
+  }
+}
 
 /* A leading `<thinking>` disclosure (BotThinkingBlock) is a custom node with
    no flow margin, so it would sit flush on the answer below. Give it one

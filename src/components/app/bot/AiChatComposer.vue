@@ -7,6 +7,7 @@ import {
   type BotChatMode,
   type BotChatNodeRef,
 } from "@/composables/useBotChat"
+import ComposerMarkdownInput from "@/components/app/bot/ComposerMarkdownInput.vue"
 import { useConnectionStatus } from "@/composables/useConnectionStatus"
 import { useDictation } from "@/composables/useDictation"
 import type { BotSessionPendingAttachment } from "@/composables/useFunctions"
@@ -75,7 +76,7 @@ const props = defineProps<{
 }>()
 
 const userInput = ref("")
-const textareaRef = ref<{ $el?: HTMLTextAreaElement } | null>(null)
+const inputRef = ref<InstanceType<typeof ComposerMarkdownInput> | null>(null)
 
 const botChat = inject(BotChatContextKey)
 const isSending = computed(() => botChat?.isSending.value ?? false)
@@ -799,13 +800,6 @@ const handleSend = async () => {
   }
 }
 
-const handleKeydown = (event: KeyboardEvent) => {
-  if (event.key === "Enter" && !event.shiftKey && !event.isComposing) {
-    event.preventDefault()
-    handleSend()
-  }
-}
-
 // ── Reply context ────────────────────────────────────────────────────────────
 //
 // `AiChat` (sibling component) sets `replyContext` to the message being
@@ -831,7 +825,7 @@ watch(
     if (draft === null || !botChat) return
     userInput.value = draft
     botChat.composerDraft.value = null
-    nextTick(() => textareaRef.value?.$el?.focus())
+    nextTick(() => inputRef.value?.focus())
   },
   // Also on mount, in case the chat switch remounted the composer.
   { immediate: true }
@@ -839,18 +833,21 @@ watch(
 const cancelEdit = () => {
   if (botChat) botChat.editContext.value = null
   userInput.value = ""
+  // The X button that had focus unmounts with the banner; hand focus back to
+  // the composer so the caret lands in the (now empty) input, not stranded.
+  nextTick(() => inputRef.value?.focus())
 }
 watch(editContext, (next) => {
   if (next === null) return
   userInput.value = next.text
-  nextTick(() => textareaRef.value?.$el?.focus())
+  nextTick(() => inputRef.value?.focus())
 })
 const clearReply = () => {
   if (botChat) botChat.replyContext.value = null
 }
 watch(replyContext, (next) => {
   if (next === null) return
-  nextTick(() => textareaRef.value?.$el?.focus())
+  nextTick(() => inputRef.value?.focus())
 })
 
 // Markdown blockquote: every line prefixed with "> " (empty lines keep the
@@ -1083,21 +1080,8 @@ const customTools = computed(() =>
 const toolsOpen = ref(false)
 
 const insertToolPrompt = (tool: ComposerToolEntry) => {
-  const el = textareaRef.value?.$el
-  if (el) {
-    const start = el.selectionStart ?? userInput.value.length
-    const end = el.selectionEnd ?? userInput.value.length
-    const before = userInput.value.slice(0, start)
-    const after = userInput.value.slice(end)
-    userInput.value = `${before}${tool.example}${after}`
-    const caret = before.length + tool.example.length
-    nextTick(() => {
-      el.focus()
-      el.setSelectionRange(caret, caret)
-    })
-  } else {
-    userInput.value = `${userInput.value}${tool.example}`
-  }
+  if (inputRef.value) inputRef.value.insertText(tool.example)
+  else userInput.value = `${userInput.value}${tool.example}`
   // The menu auto-closes on item select; `toolsOpen` syncs back via
   // `v-model:open`, so no manual close is needed here.
 }
@@ -1113,13 +1097,13 @@ const onToolMenuCloseAutoFocus = (event: Event) => {
 
 <template>
   <div class="container mx-auto max-w-4xl p-2">
-    <InputGroup>
-      <InputGroupTextarea
-        ref="textareaRef"
+    <InputGroup class="has-data-[align=block-end]:rounded-2xl">
+      <ComposerMarkdownInput
+        ref="inputRef"
         v-model="userInput"
         :placeholder="inputPlaceholder"
         :disabled="isSending || isReadOnly"
-        @keydown="handleKeydown"
+        @submit="handleSend"
       />
       <InputGroupAddon v-if="showConnectionConsent" align="block-start">
         <Item variant="muted" size="xs" class="w-full">
@@ -2007,6 +1991,7 @@ const onToolMenuCloseAutoFocus = (event: Event) => {
             <TooltipTrigger as-child>
               <InputGroupButton
                 :aria-label="t('actions.send')"
+                variant="default"
                 size="icon-xs"
                 :disabled="isDisabled"
                 @click="handleSend"

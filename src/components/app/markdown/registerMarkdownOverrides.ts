@@ -22,6 +22,7 @@
  *   changelog-sheet → SafeLink (author content can still cite externals)
  *   changelog-page  → SafeLink (entry permalinks are by version, on the
  *                     page itself — see pages/changelog.vue — not per heading)
+ *   legal-sheet     → SafeLink (terms/privacy cite external pages)
  *
  * `code_block` is deliberately NOT overridden: markstream 2's built-in one is
  * a lazy, viewport-deferred CodeBlockNode (stream-diffs) with a `<pre>`
@@ -39,11 +40,11 @@ setCustomComponents("chat", {
   link: markRaw(SafeLink),
   image: markRaw(AppMarkdownImage),
 })
-setCustomComponents("changelog-sheet", {
-  link: markRaw(SafeLink),
-  image: markRaw(AppMarkdownImage),
-})
-setCustomComponents("changelog-page", {
-  link: markRaw(SafeLink),
-  image: markRaw(AppMarkdownImage),
-})
+// Every AppMarkdown surface needs a scope: an unregistered `custom-id` falls
+// back to markstream's stock link/image nodes.
+for (const id of ["changelog-sheet", "changelog-page", "legal-sheet"]) {
+  setCustomComponents(id, {
+    link: markRaw(SafeLink),
+    image: markRaw(AppMarkdownImage),
+  })
+}

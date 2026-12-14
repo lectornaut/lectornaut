@@ -417,14 +417,19 @@ const closeTab = (id: string) => {
                   (themeStore.themeSettings.leftDockOpen = false)
                 "
               >
-                <div
-                  id="left-dock"
-                  ref="leftDockEl"
-                  class="bg-background flex size-full min-h-0 min-w-0 flex-col overflow-clip rounded-3xl"
-                ></div>
+                <!-- pr-2: the gutter to the next panel lives inside this one
+                     (see LayoutResizeHandle), clipped away as it collapses. -->
+                <div class="size-full min-h-0 min-w-0 pr-2">
+                  <div
+                    id="left-dock"
+                    ref="leftDockEl"
+                    class="bg-background flex size-full min-h-0 min-w-0 flex-col overflow-clip rounded-3xl border border-(--shell-edge)"
+                  ></div>
+                </div>
               </ResizablePanel>
               <!-- Keep both handles mounted so their panel indices stay stable. -->
               <LayoutResizeHandle
+                gutter="before"
                 :visible="
                   hasLeftDockContent && themeStore.themeSettings.leftDockOpen
                 "
@@ -465,11 +470,10 @@ const closeTab = (id: string) => {
                         @expand="leftPanelCollapsed = false"
                       >
                         <div class="grid size-full min-h-0 min-w-0">
-                          <div class="mr-0 min-h-0 min-w-0">
-                            <!-- overflow-clip rounded-3xl border -->
+                          <div class="min-h-0 min-w-0 pr-2">
                             <div
                               :id="sidebarTargetId('left')"
-                              class="h-full grow overflow-clip"
+                              class="h-full grow overflow-clip rounded-3xl"
                             ></div>
                           </div>
                         </div>
@@ -482,6 +486,7 @@ const closeTab = (id: string) => {
                     </ContextMenuContent>
                   </ContextMenu>
                   <LayoutResizeHandle
+                    gutter="before"
                     :collapsed="leftPanel?.isCollapsed"
                     @dblclick="
                       leftPanel?.isCollapsed
@@ -512,19 +517,26 @@ const closeTab = (id: string) => {
                             as-child
                             :inert="topPanel?.isCollapsed"
                           >
-                            <div
-                              class="bg-background flex min-h-0 min-w-0 grow flex-col"
-                            >
-                              <!-- overflow-clip rounded-3xl border -->
-                              <!-- Non-scrollable sub-header with backdrop blur -->
-                              <SubNavigation />
-                              <!-- Scrollable content area -->
+                            <!-- The panel clips (reka sets overflow: hidden on it), so the
+                                 bordered surface is a wrapper inside it, like the docks'
+                                 own: its outline then paints in the border band.
+                                 data-tab-surface: the Tabbar's active tab fuses into this
+                                 surface (outline in index.css). -->
+                            <div class="flex min-h-0 min-w-0 grow flex-col">
                               <div
-                                class="flex min-h-0 min-w-0 grow flex-col overflow-clip"
+                                data-tab-surface
+                                class="bg-background relative flex size-full min-h-0 min-w-0 flex-col rounded-3xl border border-transparent bg-clip-padding"
                               >
-                                <ScrollContainer>
-                                  <RouterView />
-                                </ScrollContainer>
+                                <!-- Non-scrollable sub-header with backdrop blur -->
+                                <SubNavigation />
+                                <!-- Scrollable content area -->
+                                <div
+                                  class="flex min-h-0 min-w-0 grow flex-col overflow-clip"
+                                >
+                                  <ScrollContainer>
+                                    <RouterView />
+                                  </ScrollContainer>
+                                </div>
                               </div>
                             </div>
                           </ResizablePanel>
@@ -543,12 +555,11 @@ const closeTab = (id: string) => {
                         </ContextMenuContent>
                       </ContextMenu>
                       <LayoutResizeHandle
+                        gutter="after"
                         direction="vertical"
                         side="bottom"
                         class="z-10"
-                        :collapsed="
-                          bottomPanel?.isCollapsed || topPanel?.isCollapsed
-                        "
+                        :collapsed="bottomPanel?.isCollapsed"
                         @dblclick="
                           bottomPanel?.isCollapsed
                             ? bottomPanel?.expand()
@@ -574,11 +585,16 @@ const closeTab = (id: string) => {
                               v-model="activeTab"
                               class="size-full min-h-0 min-w-0"
                             >
-                              <div class="size-full min-h-0 min-w-0">
-                                <!-- overflow-clip rounded-3xl border -->
+                              <!-- The gutter above lives here; it closes with the main
+                                   panel's collapse (data-panel-gap, index.css). -->
+                              <div
+                                data-panel-gap
+                                class="size-full min-h-0 min-w-0"
+                                :class="{ 'pt-2': !topPanel?.isCollapsed }"
+                              >
                                 <div
                                   id="bottom-sidebar"
-                                  class="bg-background flex size-full min-h-0 min-w-0 flex-col overflow-clip overscroll-none"
+                                  class="bg-background flex size-full min-h-0 min-w-0 flex-col overflow-clip overscroll-none rounded-3xl"
                                 >
                                   <div class="flex gap-2 p-2">
                                     <div
@@ -789,6 +805,7 @@ const closeTab = (id: string) => {
                     </ResizablePanelGroup>
                   </ResizablePanel>
                   <LayoutResizeHandle
+                    gutter="after"
                     side="left"
                     :collapsed="rightPanel?.isCollapsed"
                     @dblclick="
@@ -813,11 +830,10 @@ const closeTab = (id: string) => {
                         @expand="rightPanelCollapsed = false"
                       >
                         <div class="grid size-full min-h-0 min-w-0">
-                          <div class="ml-0 min-h-0 min-w-0">
-                            <!-- overflow-clip rounded-3xl border -->
+                          <div class="min-h-0 min-w-0 pl-2">
                             <div
                               :id="sidebarTargetId('right')"
-                              class="h-full grow overflow-clip"
+                              class="h-full grow overflow-clip rounded-3xl"
                             ></div>
                           </div>
                         </div>
@@ -832,8 +848,10 @@ const closeTab = (id: string) => {
                 </ResizablePanelGroup>
               </ResizablePanel>
               <LayoutResizeHandle
+                gutter="after"
                 side="left"
                 :visible="hasRightDockContent"
+                :collapsed="rightDockPanel?.isCollapsed"
                 :disabled="!hasRightDockContent"
                 @dblclick="
                   rightDockPanel?.isCollapsed
@@ -854,7 +872,9 @@ const closeTab = (id: string) => {
                   animatePanels && hasRightDockContent && closeChatWindow()
                 "
               >
-                <AiChatWindow />
+                <div class="size-full min-h-0 min-w-0 pl-2">
+                  <AiChatWindow />
+                </div>
               </ResizablePanel>
             </ResizablePanelGroup>
           </div>

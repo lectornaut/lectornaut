@@ -68,17 +68,9 @@ const isCitation = computed(
 </script>
 
 <template>
-  <RouterLink
-    v-if="linkMode === 'router'"
-    :to="href"
-    :title="title"
-    class="text-destructive hover:text-destructive! break-all hover:underline"
-  >
-    <slot>{{ node.text }}</slot>
-  </RouterLink>
   <!-- Own provider: links also render on surfaces outside the app layout
        (the public changelog page), where no TooltipProvider exists. -->
-  <TooltipProvider v-else-if="isCitation">
+  <TooltipProvider v-if="isCitation">
     <Tooltip>
       <TooltipTrigger as-child>
         <a
@@ -98,25 +90,54 @@ const isCitation = computed(
       </TooltipContent>
     </Tooltip>
   </TooltipProvider>
-  <a
-    v-else-if="linkMode === 'external'"
-    :href="href"
-    :title="title"
-    target="_blank"
-    rel="noopener noreferrer"
-    class="text-destructive hover:text-destructive! break-all hover:underline"
-  >
-    <slot>{{ node.text }}</slot>
-  </a>
   <span v-else-if="linkMode === 'text'" :title="title" class="break-all">
     <slot>{{ node.text }}</slot>
   </span>
-  <a
-    v-else
-    :href="href"
-    :title="title"
-    class="text-destructive hover:text-destructive! break-all hover:underline"
-  >
-    <slot>{{ node.text }}</slot>
-  </a>
+  <!-- Every real link previews where it goes: the full URL, plus the
+       markdown title when the author gave one. -->
+  <TooltipProvider v-else>
+    <Tooltip :disabled="!href">
+      <TooltipTrigger as-child>
+        <RouterLink
+          v-if="linkMode === 'router'"
+          :to="href"
+          class="safe-link break-all hover:underline"
+        >
+          <slot>{{ node.text }}</slot>
+        </RouterLink>
+        <a
+          v-else-if="linkMode === 'external'"
+          :href="href"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="safe-link break-all hover:underline"
+        >
+          <slot>{{ node.text }}</slot>
+        </a>
+        <a v-else :href="href" class="safe-link break-all hover:underline">
+          <slot>{{ node.text }}</slot>
+        </a>
+      </TooltipTrigger>
+      <TooltipContent
+        class="flex max-w-80 flex-col items-start gap-0.5 text-left"
+      >
+        <span v-if="node.title" class="font-medium">{{ node.title }}</span>
+        <span class="break-all">{{ href }}</span>
+      </TooltipContent>
+    </Tooltip>
+  </TooltipProvider>
 </template>
+
+<style scoped>
+/* Links wear the primary colour at full strength. `--primary` itself is a
+   fill shade (teal-300 in light, teal-700 in dark): the same hue and chroma
+   are kept and only the lightness is set so it reads as text, on the page
+   and inside the user bubble (>=4.5:1 checked across accents, both themes).
+   `!important` beats markstream's own `.link-node` colour. */
+.safe-link {
+  color: oklch(from var(--primary) 0.47 c h) !important;
+}
+:root[data-theme="dark"] .safe-link {
+  color: oklch(from var(--primary) 0.8 c h) !important;
+}
+</style>

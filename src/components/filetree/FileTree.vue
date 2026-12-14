@@ -649,7 +649,7 @@ onBeforeUnmount(() => {
 
 <template>
   <SidebarGroup>
-    <Collapsible default-open class="group/collapsible grid gap-2">
+    <Collapsible default-open class="group/collapsible flex flex-col gap-2">
       <SidebarGroupLabel
         as-child
         class="h-auto w-full justify-between p-0 pl-2"

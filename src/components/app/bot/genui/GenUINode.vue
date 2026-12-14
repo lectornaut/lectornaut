@@ -7,7 +7,14 @@
  * Everything here is plain text interpolation — never `v-html`.
  */
 import type { ChartConfig } from "@/components/ui/chart"
-import { ChartContainer } from "@/components/ui/chart"
+import {
+  ChartContainer,
+  ChartCrosshair,
+  ChartLegendContent,
+  ChartTooltip,
+  ChartTooltipContent,
+  componentToString,
+} from "@/components/ui/chart"
 import {
   IconCalendar,
   IconCheck,
@@ -30,14 +37,28 @@ import {
   VisAxis,
   VisGroupedBar,
   VisLine,
+  VisScatter,
   VisXYContainer,
 } from "@unovis/vue"
 import { cn } from "cn"
-import { computed, inject, type Component } from "vue"
+import { computed, inject, ref, type Component } from "vue"
 import { GenUIContextKey } from "./genUIContext"
 
 const props = defineProps<{ node: GenUINode }>()
 const ctx = inject(GenUIContextKey)!
+const { locale, t } = useI18n()
+
+// Model numbers arrive raw (1234567.891): group them in the app's locale.
+const formatNumber = (v: unknown) =>
+  typeof v === "number"
+    ? new Intl.NumberFormat(locale.value, { maximumFractionDigits: 2 }).format(
+        v
+      )
+    : (v ?? "")
+const formatCompact = (v: number) =>
+  new Intl.NumberFormat(locale.value, { notation: "compact" }).format(v)
+
+const imageFailed = ref(false)
 
 const ICONS: Record<GenUIIconName, Component> = {
   "trend-up": IconTrendUp,
@@ -61,11 +82,24 @@ const fieldId = computed(() =>
 const value = computed(() =>
   fieldName.value ? ctx.state[fieldName.value] : undefined
 )
+const isInvalid = computed(() =>
+  fieldName.value ? ctx.invalid[fieldName.value] === true : false
+)
+const requiredErrors = computed(() =>
+  isInvalid.value ? [t("ai.genui.required")] : undefined
+)
+// Enter submits; a field with its own onChange already round-trips on Enter.
+const onEnter = (e: KeyboardEvent) => {
+  if (e.isComposing || !fieldName.value) return
+  if ("onChange" in props.node && props.node.onChange) return
+  ctx.submitFrom(fieldName.value)
+}
 
 /** Write the field; fire its `onChange` action unless told it's a draft. */
 const commit = (next: GenUIValue, fire = true) => {
   if (!fieldName.value) return
   ctx.state[fieldName.value] = next
+  delete ctx.invalid[fieldName.value]
   if (fire && "onChange" in props.node && props.node.onChange)
     ctx.fire(props.node.onChange)
 }
@@ -125,19 +159,30 @@ const toggleValue = computed(() =>
 
 // ── Chart ───────────────────────────────────────────────────────────────────
 
+// The theme's chart-1..5 are ONE hue stepped in lightness, so adjacent tokens
+// barely differ. Hand series out spread across the ramp (two series → 1 and 3,
+// same pair Settings→Usage uses) so neighbours stay distinguishable.
+const CHART_TOKEN_ORDER = [1, 3, 5, 2, 4] as const
+
 const chart = computed(() => {
   if (props.node.type !== "chart") return null
   const node = props.node
   const config: ChartConfig = Object.fromEntries(
     node.series.map((s, i) => [
       s.key,
-      { label: s.label, color: `var(--color-chart-${i + 1})` },
+      {
+        label: s.label,
+        color: `var(--color-chart-${CHART_TOKEN_ORDER[i % CHART_TOKEN_ORDER.length]})`,
+      },
     ])
   )
   type Row = Record<string, string | number | null>
+  // A missing point is a gap in the line, never a fake drop to zero.
   const ys = node.series.map((s) => (d: Row) => {
     const v = d[s.key]
-    return typeof v === "number" ? v : Number(v) || 0
+    if (v === null || v === "") return undefined
+    const n = typeof v === "number" ? v : Number(v)
+    return Number.isFinite(n) ? n : undefined
   })
   return {
     config,
@@ -148,6 +193,17 @@ const chart = computed(() => {
     tick: (i: number) => String(node.data[i]?.[node.xKey] ?? ""),
   }
 })
+
+// componentToString calls useId(), so it must run in setup, not in a computed.
+// ponytail: config captured once — a node's type/series don't change after
+// mount (the spec arrives whole); rebuild here if specs ever stream partially.
+const chartTooltip =
+  chart.value &&
+  componentToString(chart.value.config, ChartTooltipContent, {
+    labelFormatter: (x) => chart.value?.tick(Number(x)) ?? "",
+    // Rows are justify-between with no gap: a long value touches its label.
+    class: "[&_.justify-between]:gap-4",
+  })
 
 const gapClass = { sm: "gap-2", md: "gap-4", lg: "gap-6" } as const
 const alignClass = {
@@ -212,7 +268,7 @@ const textClass = {
     :default-value="node.tabs[0]?.value"
     class="w-full"
   >
-    <TabsList>
+    <TabsList class="max-w-full overflow-x-auto">
       <TabsTrigger v-for="tab in node.tabs" :key="tab.value" :value="tab.value">
         {{ tab.label }}
       </TabsTrigger>
@@ -254,7 +310,7 @@ const textClass = {
       <span
         class="text-foreground text-2xl leading-none font-semibold tabular-nums"
       >
-        {{ node.value }}
+        {{ formatNumber(node.value) }}
       </span>
       <span v-if="node.unit" class="text-muted-foreground text-sm">
         {{ node.unit }}
@@ -276,13 +332,14 @@ const textClass = {
     {{ node.text }}
   </Badge>
   <img
-    v-else-if="node.type === 'image'"
+    v-else-if="node.type === 'image' && !imageFailed"
     :src="node.src"
     :alt="node.alt"
     referrerpolicy="no-referrer"
     loading="lazy"
     class="rounded-item w-full object-cover"
     :style="{ aspectRatio: node.aspectRatio ?? 16 / 9 }"
+    @error="imageFailed = true"
   />
   <a
     v-else-if="node.type === 'link'"
@@ -299,16 +356,20 @@ const textClass = {
     <component
       :is="ICONS[node.name]"
       class="size-5"
+      :role="node.label ? 'img' : undefined"
       :aria-label="node.label"
       :aria-hidden="node.label ? undefined : 'true'"
     />
     <span v-if="node.label">{{ node.label }}</span>
   </span>
   <div v-else-if="node.type === 'progress'" class="flex flex-col gap-1.5">
-    <span v-if="node.label" class="text-muted-foreground text-xs">
-      {{ node.label }}
+    <span
+      class="text-muted-foreground flex justify-between gap-2 text-xs tabular-nums"
+    >
+      <span>{{ node.label }}</span>
+      <span>{{ formatNumber(Math.round(node.value)) }}%</span>
     </span>
-    <Progress :model-value="node.value" />
+    <Progress :model-value="node.value" :aria-label="node.label" />
   </div>
   <Alert v-else-if="node.type === 'alert'" :variant="node.variant">
     <AlertTitle>{{ node.title }}</AlertTitle>
@@ -317,7 +378,24 @@ const textClass = {
     </AlertDescription>
   </Alert>
   <ItemGroup v-else-if="node.type === 'list'">
-    <Item v-for="(item, i) in node.items" :key="i" size="sm" class="px-0">
+    <Item
+      v-for="(item, i) in node.items"
+      :key="i"
+      size="sm"
+      :as="item.href ? 'a' : 'div'"
+      :href="item.href"
+      :class="
+        // Linked rows need padding for their hover fill; keep every row on
+        // the same inset so a mixed list stays aligned.
+        cn(
+          node.items.some((it) => it.href) ? undefined : 'px-0',
+          item.href && 'cursor-pointer'
+        )
+      "
+      @click="
+        item.href && ($event.preventDefault(), openExternalUrl(item.href))
+      "
+    >
       <ItemContent>
         <ItemTitle>{{ item.title }}</ItemTitle>
         <ItemDescription v-if="item.description">
@@ -348,7 +426,7 @@ const textClass = {
           :key="col.key"
           :class="col.align === 'end' && 'text-end tabular-nums'"
         >
-          {{ row[col.key] ?? "" }}
+          {{ formatNumber(row[col.key]) }}
         </TableCell>
       </TableRow>
     </TableBody>
@@ -376,7 +454,21 @@ const textClass = {
             :color="chart.colors[i]"
             :opacity="0.25"
           />
-          <VisLine :x="chart.x" :y="y" :color="chart.colors[i]" />
+          <!-- A missing point is bridged with a dashed segment, not dropped. -->
+          <VisLine
+            :x="chart.x"
+            :y="y"
+            :color="chart.colors[i]"
+            :interpolate-missing-data="true"
+          />
+          <!-- One point draws no line: mark it so the series is visible. -->
+          <VisScatter
+            v-if="chart.data.length === 1"
+            :x="chart.x"
+            :y="y"
+            :color="chart.colors[i]"
+            :size="8"
+          />
         </template>
       </template>
       <VisAxis
@@ -388,8 +480,21 @@ const textClass = {
         :tick-format="chart.tick"
         :num-ticks="Math.min(chart.data.length, 6)"
       />
-      <VisAxis type="y" :tick-line="false" :domain-line="false" />
+      <VisAxis
+        type="y"
+        :tick-line="false"
+        :domain-line="false"
+        :tick-format="formatCompact"
+      />
+      <ChartTooltip />
+      <ChartCrosshair
+        :template="chartTooltip"
+        :x="chart.x"
+        :y="chart.ys"
+        :color="chart.colors"
+      />
     </VisXYContainer>
+    <ChartLegendContent v-if="node.series.length > 1" />
   </ChartContainer>
 
   <!-- ── Inputs ──
@@ -397,7 +502,10 @@ const textClass = {
        SelectContent > SelectGroup > SelectItem, Calendar's default heading,
        not the vendored month-and-year caption no screen uses). The model only
        picks node types; every visual decision lives here. -->
-  <Field v-else-if="node.type === 'calendar'">
+  <Field
+    v-else-if="node.type === 'calendar'"
+    :data-invalid="isInvalid || undefined"
+  >
     <FieldLabel v-if="node.label" :for="fieldId">{{ node.label }}</FieldLabel>
     <Calendar
       :id="fieldId"
@@ -409,8 +517,15 @@ const textClass = {
       class="w-fit p-0"
       @update:model-value="onDate"
     />
+    <FieldDescription v-if="node.description">
+      {{ node.description }}
+    </FieldDescription>
+    <FieldError :errors="requiredErrors" />
   </Field>
-  <Field v-else-if="node.type === 'range-calendar'">
+  <Field
+    v-else-if="node.type === 'range-calendar'"
+    :data-invalid="isInvalid || undefined"
+  >
     <FieldLabel v-if="node.label" :for="fieldId">{{ node.label }}</FieldLabel>
     <RangeCalendar
       :id="fieldId"
@@ -421,8 +536,15 @@ const textClass = {
       class="w-fit p-0"
       @update:model-value="onRange"
     />
+    <FieldDescription v-if="node.description">
+      {{ node.description }}
+    </FieldDescription>
+    <FieldError :errors="requiredErrors" />
   </Field>
-  <Field v-else-if="node.type === 'select'">
+  <Field
+    v-else-if="node.type === 'select'"
+    :data-invalid="isInvalid || undefined"
+  >
     <FieldLabel v-if="node.label" :for="fieldId">{{ node.label }}</FieldLabel>
     <Select
       :model-value="stringValue"
@@ -440,8 +562,15 @@ const textClass = {
         </SelectGroup>
       </SelectContent>
     </Select>
+    <FieldDescription v-if="node.description">
+      {{ node.description }}
+    </FieldDescription>
+    <FieldError :errors="requiredErrors" />
   </Field>
-  <Field v-else-if="node.type === 'radio-group'">
+  <Field
+    v-else-if="node.type === 'radio-group'"
+    :data-invalid="isInvalid || undefined"
+  >
     <FieldLabel v-if="node.label">{{ node.label }}</FieldLabel>
     <RadioGroup
       :model-value="stringValue"
@@ -455,8 +584,15 @@ const textClass = {
         </FieldLabel>
       </Field>
     </RadioGroup>
+    <FieldDescription v-if="node.description">
+      {{ node.description }}
+    </FieldDescription>
+    <FieldError :errors="requiredErrors" />
   </Field>
-  <Field v-else-if="node.type === 'toggle-group'">
+  <Field
+    v-else-if="node.type === 'toggle-group'"
+    :data-invalid="isInvalid || undefined"
+  >
     <FieldLabel v-if="node.label">{{ node.label }}</FieldLabel>
     <ToggleGroup
       :type="node.multiple ? 'multiple' : 'single'"
@@ -479,9 +615,14 @@ const textClass = {
         {{ o.label }}
       </ToggleGroupItem>
     </ToggleGroup>
+    <FieldDescription v-if="node.description">
+      {{ node.description }}
+    </FieldDescription>
+    <FieldError :errors="requiredErrors" />
   </Field>
   <Field
     v-else-if="node.type === 'checkbox' || node.type === 'switch'"
+    :data-invalid="isInvalid || undefined"
     orientation="horizontal"
   >
     <Checkbox
@@ -498,9 +639,20 @@ const textClass = {
       :disabled="ctx.disabled.value"
       @update:model-value="(v) => commit(v === true)"
     />
-    <FieldLabel :for="fieldId" class="font-normal">{{ node.label }}</FieldLabel>
+    <FieldContent>
+      <FieldLabel :for="fieldId" class="font-normal">
+        {{ node.label }}
+      </FieldLabel>
+      <FieldDescription v-if="node.description">
+        {{ node.description }}
+      </FieldDescription>
+      <FieldError :errors="requiredErrors" />
+    </FieldContent>
   </Field>
-  <Field v-else-if="node.type === 'slider'">
+  <Field
+    v-else-if="node.type === 'slider'"
+    :data-invalid="isInvalid || undefined"
+  >
     <FieldLabel v-if="node.label" :for="fieldId" class="justify-between">
       {{ node.label }}
       <span class="text-muted-foreground tabular-nums">
@@ -517,8 +669,15 @@ const textClass = {
       @update:model-value="(v) => v && commit(v[0] ?? sliderValue[0], false)"
       @value-commit="(v) => commit(v[0] ?? sliderValue[0])"
     />
+    <FieldDescription v-if="node.description">
+      {{ node.description }}
+    </FieldDescription>
+    <FieldError :errors="requiredErrors" />
   </Field>
-  <Field v-else-if="node.type === 'input' || node.type === 'textarea'">
+  <Field
+    v-else-if="node.type === 'input' || node.type === 'textarea'"
+    :data-invalid="isInvalid || undefined"
+  >
     <FieldLabel v-if="node.label" :for="fieldId">{{ node.label }}</FieldLabel>
     <Input
       v-if="node.type === 'input'"
@@ -531,12 +690,15 @@ const textClass = {
         (v) =>
           commit(
             node.type === 'input' && node.inputType === 'number'
-              ? Number(v)
+              ? v === '' || !Number.isFinite(Number(v))
+                ? null
+                : Number(v)
               : String(v),
             false
           )
       "
       @change="node.onChange && ctx.fire(node.onChange)"
+      @keydown.enter="onEnter"
     />
     <Textarea
       v-else
@@ -547,6 +709,10 @@ const textClass = {
       @update:model-value="(v) => commit(String(v), false)"
       @change="node.onChange && ctx.fire(node.onChange)"
     />
+    <FieldDescription v-if="node.description">
+      {{ node.description }}
+    </FieldDescription>
+    <FieldError :errors="requiredErrors" />
   </Field>
 
   <!-- ── Action ── -->
@@ -557,6 +723,7 @@ const textClass = {
     class="w-fit"
     @click="ctx.fire(node.action)"
   >
+    <Spinner v-if="ctx.firingId.value === node.action.id" />
     {{ node.label }}
   </Button>
 </template>

@@ -34,7 +34,7 @@ pub fn align_macos_window_controls(
     window: tauri::WebviewWindow,
     center_y: f64,
     viewport_width: f64,
-) -> Result<f64, String> {
+) -> Result<Option<f64>, String> {
     #[cfg(target_os = "macos")]
     {
         use objc2::MainThreadMarker;
@@ -42,7 +42,8 @@ pub fn align_macos_window_controls(
 
         let _mtm = MainThreadMarker::new().ok_or("Window controls require the main thread")?;
         if window.is_fullscreen().map_err(|error| error.to_string())? {
-            return Err("Cannot align window controls while fullscreen".into());
+            // The webview's fullscreen flag lags the native transition; no-op here.
+            return Ok(None);
         }
         let ns_window = window.ns_window().map_err(|error| error.to_string())?;
         // Synchronous Tauri commands execute on the main thread; the window
@@ -79,7 +80,7 @@ pub fn align_macos_window_controls(
         frame.size.height = button.size.height + inset;
         frame.origin.y = ns_window.frame().size.height - frame.size.height;
         container.setFrame(frame);
-        Ok(reserved_width)
+        Ok(Some(reserved_width))
     }
     #[cfg(not(target_os = "macos"))]
     {

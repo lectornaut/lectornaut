@@ -170,8 +170,27 @@ const displayName = computed<string>(() => {
 const isInterrupt = computed(
   () => props.tool.isInterrupt === true && props.tool.output === undefined
 )
+// A tool without output is only RUNNING while its own turn still streams:
+// this viewer is sending and the tool's message is the last one. Anything
+// else came from a committed snapshot, so the turn stopped or failed before
+// the tool returned. That's STOPPED, not a spinner that never ends.
+const isTurnInFlight = computed(
+  () =>
+    !botChat ||
+    (botChat.isSending.value &&
+      botChat.messages.value.at(-1)?.id === props.messageId)
+)
 const isRunning = computed(
-  () => !isInterrupt.value && props.tool.output === undefined
+  () =>
+    !isInterrupt.value &&
+    props.tool.output === undefined &&
+    isTurnInFlight.value
+)
+const isStopped = computed(
+  () =>
+    !isInterrupt.value &&
+    props.tool.output === undefined &&
+    !isTurnInFlight.value
 )
 const isDone = computed(
   () => !isInterrupt.value && props.tool.output !== undefined
@@ -1158,6 +1177,27 @@ const searchScopeLabel = (scope: "code" | "write") =>
 // ── Generic fallback (tools without a dedicated view) ───────────────────
 // BotToolPayload lays each payload out by shape. Empty inputs (zero-arg
 // tools like rollDice) are noise, so the input section hides for them.
+// On failure the fallback leads with the error in words (the common
+// `error` / `message` / `reason` string on the output) and tucks the raw
+// payload under a collapsed "Details" row.
+const fallbackError = computed<string | null>(() => {
+  if (!isErrorResult.value) return null
+  const out = props.tool.output
+  if (typeof out === "string") return out
+  if (!out || typeof out !== "object") return null
+  const obj = out as Record<string, unknown>
+  for (const key of ["error", "message", "reason"]) {
+    const value = obj[key]
+    if (typeof value === "string" && value.trim()) return value
+    // `{ error: { message } }` (HTTP-style error bodies)
+    if (value && typeof value === "object") {
+      const nested = (value as Record<string, unknown>).message
+      if (typeof nested === "string" && nested.trim()) return nested
+    }
+  }
+  return t("ai.toolCall.failedNote")
+})
+
 const hasInput = computed(() => {
   const input = props.tool.input
   if (input === undefined || input === null) return false
@@ -1751,7 +1791,13 @@ const genuiRejection = computed<{
 // exhaustive — adding a `ToolStatus` member is a compile error in
 // `statusBadge` until it's mapped.
 type ToolStatus =
-  "pending" | "abandoned" | "running" | "resolved" | "done" | "error"
+  | "pending"
+  | "abandoned"
+  | "running"
+  | "stopped"
+  | "resolved"
+  | "done"
+  | "error"
 
 const isErrorResult = computed<boolean>(() => {
   // summarizeNode surfaces a structured error (its own destructive card).
@@ -1783,6 +1829,7 @@ const status = computed<ToolStatus>(() => {
   if (isLiveInterrupt.value) return "pending"
   if (isAbandonedInterrupt.value) return "abandoned"
   if (isRunning.value) return "running"
+  if (isStopped.value) return "stopped"
   if (isErrorResult.value) return "error"
   if (isResolvedInterrupt.value) return "resolved"
   return "done"
@@ -1803,6 +1850,7 @@ const STATUS_BADGES: Record<
     tooltipKey: "ai.toolCall.unanswered",
   },
   running: { icon: null, tooltipKey: "ai.toolCall.running" },
+  stopped: { icon: IconTriangleAlert, tooltipKey: "ai.toolCall.stopped" },
   resolved: { icon: null, tooltipKey: "ai.toolCall.answered" },
   error: { icon: IconTriangleAlert, tooltipKey: "ai.toolCall.failed" },
   done: { icon: null, tooltipKey: "ai.toolCall.done" },
@@ -1820,7 +1868,7 @@ const traceStatus = computed<"pending" | "running" | "error" | undefined>(
   () => {
     if (status.value === "running") return "running"
     if (status.value === "pending") return "pending"
-    if (status.value === "error") return "error"
+    if (status.value === "error" || status.value === "stopped") return "error"
     return undefined
   }
 )
@@ -2065,6 +2113,14 @@ const traceStatus = computed<"pending" | "running" | "error" | undefined>(
             <span class="text-muted-foreground">
               {{ t("ai.toolCall.waitingForReturn") }}
             </span>
+          </CardContent>
+        </Card>
+        <!-- Stopped: the turn ended (stop, failure, deadline) before the -->
+        <!-- tool returned, so there's no result to show. -->
+        <Card v-else-if="isStopped">
+          <CardContent class="text-muted-foreground flex items-center gap-2">
+            <IconTriangleAlert class="text-destructive shrink-0" />
+            <span>{{ t("ai.toolCall.stoppedNote") }}</span>
           </CardContent>
         </Card>
 
@@ -2585,7 +2641,7 @@ const traceStatus = computed<"pending" | "running" | "error" | undefined>(
                 <div
                   v-else
                   :class="[
-                    'flex gap-2 px-3 break-all whitespace-pre-wrap',
+                    'flex gap-2 px-3 wrap-break-word whitespace-pre-wrap',
                     line.kind === 'add' && 'bg-muted text-foreground',
                     line.kind === 'del' &&
                       'bg-destructive/10 text-muted-foreground',
@@ -2608,18 +2664,50 @@ const traceStatus = computed<"pending" | "running" | "error" | undefined>(
         <!-- ============================================================== -->
         <Card v-else-if="!hasCustomDoneRenderer">
           <CardContent class="flex flex-col gap-4">
-            <section v-if="hasInput" class="flex flex-col gap-2">
-              <h4 class="text-foreground text-sm font-medium">
-                {{ inputLabel }}
-              </h4>
-              <BotToolPayload :value="tool.input" />
-            </section>
-            <section class="flex flex-col gap-2">
-              <h4 class="text-foreground text-sm font-medium">
-                {{ outputLabel }}
-              </h4>
-              <BotToolPayload :value="tool.output" />
-            </section>
+            <p
+              v-if="fallbackError"
+              class="text-destructive flex items-start gap-2 text-sm"
+            >
+              <IconTriangleAlert class="mt-0.5 shrink-0" />
+              <span class="wrap-break-word">{{ fallbackError }}</span>
+            </p>
+            <Trace v-if="fallbackError">
+              <TraceCollapsible>
+                <TraceCollapsibleTrigger>
+                  <TraceLine>
+                    <TraceTitle>{{ t("ai.toolCall.details") }}</TraceTitle>
+                  </TraceLine>
+                </TraceCollapsibleTrigger>
+                <TraceCollapsibleContent class="flex flex-col gap-4">
+                  <section v-if="hasInput" class="flex flex-col gap-2">
+                    <h4 class="text-foreground text-sm font-medium">
+                      {{ inputLabel }}
+                    </h4>
+                    <BotToolPayload :value="tool.input" />
+                  </section>
+                  <section class="flex flex-col gap-2">
+                    <h4 class="text-foreground text-sm font-medium">
+                      {{ outputLabel }}
+                    </h4>
+                    <BotToolPayload :value="tool.output" />
+                  </section>
+                </TraceCollapsibleContent>
+              </TraceCollapsible>
+            </Trace>
+            <template v-else>
+              <section v-if="hasInput" class="flex flex-col gap-2">
+                <h4 class="text-foreground text-sm font-medium">
+                  {{ inputLabel }}
+                </h4>
+                <BotToolPayload :value="tool.input" />
+              </section>
+              <section class="flex flex-col gap-2">
+                <h4 class="text-foreground text-sm font-medium">
+                  {{ outputLabel }}
+                </h4>
+                <BotToolPayload :value="tool.output" />
+              </section>
+            </template>
           </CardContent>
         </Card>
       </TraceCollapsibleContent>

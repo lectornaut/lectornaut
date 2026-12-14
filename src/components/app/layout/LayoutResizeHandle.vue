@@ -22,6 +22,12 @@ const props = withDefaults(
     disabled?: SplitterResizeHandleProps["disabled"]
     visible?: boolean
     fade?: boolean
+    /**
+     * Which side of the handle holds the shell's 8px panel gutter: the
+     * collapsible panel there pads its content by it (so the gap collapses
+     * with the panel), and the handle centres itself on the gap.
+     */
+    gutter?: "before" | "after"
   }>(),
   {
     direction: "horizontal",
@@ -30,6 +36,7 @@ const props = withDefaults(
     disabled: false,
     visible: true,
     fade: false,
+    gutter: undefined,
   }
 )
 
@@ -86,6 +93,7 @@ const collapseLabel = computed(() =>
           v-bind="$attrs"
           :disabled="isDisabled"
           :data-collapsed="collapsed ? '' : undefined"
+          :data-gutter="gutter"
           :class="[
             'layout-resize-handle z-20 bg-transparent after:rounded-full focus-visible:ring-0 focus-visible:ring-offset-0 focus-visible:outline-none',
             props.class,
@@ -121,6 +129,56 @@ const collapseLabel = computed(() =>
 </template>
 
 <style scoped>
+/* Gutter handles take no space: the 8px gap is padding inside the
+   collapsible panel on the `gutter` side, so it shrinks in the same flex-grow
+   transition as that panel instead of closing on its own afterwards (which
+   shifted every other panel a second time). The handle only moves itself,
+   with its hit area and hover line, to the centre of that gap; a relative
+   offset never touches layout. */
+.layout-resize-handle[data-gutter][data-orientation="horizontal"] {
+  width: 0;
+}
+
+.layout-resize-handle[data-gutter][data-orientation="vertical"] {
+  height: 0;
+}
+
+.layout-resize-handle[data-gutter="before"][data-orientation="horizontal"] {
+  left: calc(var(--spacing) * -1);
+}
+
+.layout-resize-handle[data-gutter="after"][data-orientation="horizontal"] {
+  left: var(--spacing);
+}
+
+.layout-resize-handle[data-gutter="before"][data-orientation="vertical"] {
+  top: calc(var(--spacing) * -1);
+}
+
+.layout-resize-handle[data-gutter="after"][data-orientation="vertical"] {
+  top: var(--spacing);
+}
+
+/* Collapsed gutter-side panel: its gap is gone, so the handle sits on the
+   shell's clipped edge. Lean half a hover line (2px) into the panel still
+   showing instead, or the line ends up wholly outside the clip. For gutter
+   handles, `collapsed` means the gutter-side panel. */
+.layout-resize-handle[data-gutter="before"][data-collapsed][data-orientation="horizontal"] {
+  left: calc(var(--spacing) * 0.5);
+}
+
+.layout-resize-handle[data-gutter="after"][data-collapsed][data-orientation="horizontal"] {
+  left: calc(var(--spacing) * -0.5);
+}
+
+.layout-resize-handle[data-gutter="before"][data-collapsed][data-orientation="vertical"] {
+  top: calc(var(--spacing) * 0.5);
+}
+
+.layout-resize-handle[data-gutter="after"][data-collapsed][data-orientation="vertical"] {
+  top: calc(var(--spacing) * -0.5);
+}
+
 .layout-resize-handle::before {
   content: "";
   position: absolute;

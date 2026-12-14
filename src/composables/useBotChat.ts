@@ -90,6 +90,7 @@ import { until, useStorage, useThrottleFn } from "@vueuse/core"
 import { storeToRefs } from "pinia"
 import {
   computed,
+  nextTick,
   reactive,
   ref,
   watch,
@@ -964,7 +965,17 @@ export function useBotChat(options?: BotChatOptions): BotChatContext {
       // started meanwhile (its streaming bubbles win until it settles).
       if (token !== transcriptLoad || sessionId.value !== id) return
       if (isSending.value) return
-      messages.value = data.messages.map(createMessage)
+      // Same chat, same turns: carry each bubble's id over by position so
+      // the `:key`ed rows patch in place. Fresh `createMessage` ids would
+      // remount every row, and the chat scroller reads a full remount as
+      // "all turns are new" and jumps to the first user turn.
+      const current = messages.value
+      messages.value = data.messages.map((m, i) => {
+        const message = createMessage(m)
+        const previous = current[i]
+        if (previous?.role === message.role) message.id = previous.id
+        return message
+      })
       loadedHeadSnapshotId.value = data.headSnapshotId
     } catch (error) {
       console.error("[useBotChat] transcript reload failed:", error)
@@ -1581,6 +1592,10 @@ export function useBotChat(options?: BotChatOptions): BotChatContext {
     if (at < 0 || !fromSnapshotId) return
     const previous = messages.value
     messages.value = previous.slice(0, at)
+    // Let the truncation hit the DOM on its own first: the chat scroller
+    // spots a new turn as an item past the previous count, so a same-tick
+    // shrink + append would hide the resent turn inside the old range.
+    await nextTick()
     const ok = await sendMessage(text, { fromSnapshotId })
     if (!ok) messages.value = previous
   }

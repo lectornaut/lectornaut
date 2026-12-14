@@ -4,6 +4,7 @@
     "genui": {
       "updatedBelow": "Card updated below",
       "updatedBelowTitled": "{title}: updated below",
+      "required": "Required",
       "on": "on",
       "off": "off",
       "none": "none",
@@ -397,7 +398,11 @@
       "payload": {
         "yes": "Yes",
         "no": "No"
-      }
+      },
+      "stopped": "Stopped",
+      "stoppedNote": "Stopped before it finished.",
+      "failedNote": "This step failed.",
+      "details": "Details"
     },
     "followUps": "Suggested follow-ups"
   },

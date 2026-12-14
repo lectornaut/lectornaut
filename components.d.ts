@@ -140,6 +140,7 @@ declare module 'vue' {
     CommandList: typeof import('./src/components/ui/command/CommandList.vue')['default']
     CommandSeparator: typeof import('./src/components/ui/command/CommandSeparator.vue')['default']
     CommandShortcut: typeof import('./src/components/ui/command/CommandShortcut.vue')['default']
+    ComposerMarkdownInput: typeof import('./src/components/app/bot/ComposerMarkdownInput.vue')['default']
     ConfirmAction: typeof import('./src/components/app/global/ConfirmAction.vue')['default']
     ContextMenu: typeof import('./src/components/ui/context-menu/ContextMenu.vue')['default']
     ContextMenuCheckboxItem: typeof import('./src/components/ui/context-menu/ContextMenuCheckboxItem.vue')['default']

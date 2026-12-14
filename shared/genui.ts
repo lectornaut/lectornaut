@@ -82,11 +82,15 @@ export const genUIActionRefSchema = z.object({
   collect: z.array(ident).max(GENUI_LIMITS.maxActionValues).optional(),
 })
 
-// Inputs share `name` (state key), `label`, and `onChange` (fire an action on
-// every change — e.g. a calendar that re-queries the moment a day is picked).
+// Inputs share `name` (state key), `label`, `description` (hint under the
+// field), `required` (an action collecting it won't fire while it's empty),
+// and `onChange` (fire an action on every change — e.g. a calendar that
+// re-queries the moment a day is picked).
 const field = {
   name: ident,
   label: label.optional(),
+  description: z.string().max(200).optional(),
+  required: z.boolean().optional(),
   onChange: genUIActionRefSchema.optional(),
 }
 
@@ -148,6 +152,7 @@ const leafNodes = [
           title: label,
           description: text.optional(),
           meta: z.string().max(80).optional(),
+          href: httpsUrl.optional(),
         })
       )
       .min(1)
@@ -416,7 +421,7 @@ export function parseGenUISpec(input: {
     : { ok: true, spec: parsed.data }
 }
 
-function walkGenUI(root: GenUINode, visit: (node: GenUINode) => void) {
+export function walkGenUI(root: GenUINode, visit: (node: GenUINode) => void) {
   const walk = (node: GenUINode) => {
     visit(node)
     if (node.type === "tabs") node.tabs.forEach((t) => t.children.forEach(walk))
@@ -427,9 +432,32 @@ function walkGenUI(root: GenUINode, visit: (node: GenUINode) => void) {
   walk(root)
 }
 
-type GenUIFieldNode = Extract<GenUINode, { name: string }>
+type GenUIFieldNode = Exclude<
+  Extract<GenUINode, { name: string }>,
+  { type: "icon" }
+>
 const isField = (node: GenUINode): node is GenUIFieldNode =>
   "name" in node && typeof node.name === "string" && node.type !== "icon"
+
+/**
+ * Fields an action would send but are required and still empty. A required
+ * checkbox/switch must be on, like an HTML `required` checkbox.
+ */
+export function genUIMissingRequired(
+  root: GenUINode,
+  names: string[],
+  state: Record<string, GenUIValue | undefined>
+): string[] {
+  const wanted = new Set(names)
+  const out: string[] = []
+  walkGenUI(root, (node) => {
+    if (!isField(node) || !node.required || !wanted.has(node.name)) return
+    const v = state[node.name]
+    const toggle = node.type === "checkbox" || node.type === "switch"
+    if (toggle ? v !== true : isEmptyGenUIValue(v)) out.push(node.name)
+  })
+  return out
+}
 
 /** Every input `name` in a tree — the default `collect` set for an action. */
 export function genUIFieldNames(root: GenUINode): string[] {
@@ -438,8 +466,11 @@ export function genUIFieldNames(root: GenUINode): string[] {
   return out
 }
 
-const isEmptyValue = (v: GenUIValue) =>
-  v === null || v === "" || (Array.isArray(v) && v.length === 0)
+export const isEmptyGenUIValue = (v: GenUIValue | undefined) =>
+  v === undefined ||
+  v === null ||
+  v === "" ||
+  (Array.isArray(v) && v.length === 0)
 
 /**
  * An action in the words the user saw: the button they pressed and each
@@ -461,7 +492,7 @@ export function describeGenUIAction(
       trigger ??= node.label
   })
   const fields = Object.entries(action.values)
-    .filter(([, v]) => !isEmptyValue(v))
+    .filter(([, v]) => !isEmptyGenUIValue(v))
     .map(([name, value]) => {
       const node = byName.get(name)
       const options = node && "options" in node ? node.options : undefined
@@ -485,8 +516,8 @@ export function describeGenUIAction(
 export const GENUI_CATALOG_DOC = `spec is a JSON string: {"root": Node, "state"?: {fieldName: value}}.
 Node is one of (every node has "type"):
 Layout: stack{direction?:"row"|"column",gap?:"sm"|"md"|"lg",align?:"start"|"center"|"end"|"between",children}, grid{columns?:1-4,children}, card{title?,description?,children?,footer?}, tabs{tabs:[{value,label,children}]}, separator.
-Display: text{text,variant?:"body"|"muted"|"small"|"lead"}, heading{text,level?:2|3|4}, stat{label,value,unit?,delta?,trend?:"up"|"down"|"flat"}, badge{text,variant?}, image{src(https),alt}, link{text,href(https)}, icon{name:${GENUI_ICONS.join("|")}}, progress{value:0-100,label?}, alert{title,description?,variant?:"default"|"destructive"}, list{items:[{title,description?,meta?}]}, table{columns:[{key,label,align?}],rows:[{key:value}]}, chart{kind:"line"|"bar"|"area",xKey,series:[{key,label}],data:[{...}]}.
-Inputs (all take name, label?, onChange?:{id}): calendar{min?,max?} (value "YYYY-MM-DD"), range-calendar (value {start,end}), select{options:[{value,label}],placeholder?}, radio-group{options}, toggle-group{options,multiple?}, checkbox{label}, switch{label}, slider{min,max,step?}, input{inputType?:"text"|"number"|"email"|"time" (time value "HH:MM"),placeholder?}, textarea{placeholder?}.
+Display: text{text,variant?:"body"|"muted"|"small"|"lead"}, heading{text,level?:2|3|4}, stat{label,value,unit?,delta?,trend?:"up"|"down"|"flat"}, badge{text,variant?}, image{src(https),alt}, link{text,href(https)}, icon{name:${GENUI_ICONS.join("|")}}, progress{value:0-100,label?}, alert{title,description?,variant?:"default"|"destructive"}, list{items:[{title,description?,meta?,href?(https)}]}, table{columns:[{key,label,align?}],rows:[{key:value}]}, chart{kind:"line"|"bar"|"area",xKey,series:[{key,label}],data:[{...}]}.
+Inputs (all take name, label?, description?, required?, onChange?:{id}; a button won't fire while a required field it collects is empty; Enter in an input presses the first button that collects it): calendar{min?,max?} (value "YYYY-MM-DD"), range-calendar (value {start,end}), select{options:[{value,label}],placeholder?}, radio-group{options}, toggle-group{options,multiple?}, checkbox{label}, switch{label}, slider{min,max,step?}, input{inputType?:"text"|"number"|"email"|"time" (time value "HH:MM"),placeholder?}, textarea{placeholder?}.
 Action: button{label,action:{id,collect?:[fieldName]},variant?:"default"|"secondary"|"ghost"}.
 Limits: depth ${GENUI_LIMITS.maxDepth}, ${GENUI_LIMITS.maxNodes} nodes, table ${GENUI_LIMITS.maxTableRows} rows, chart ${GENUI_LIMITS.maxChartPoints} points. Names/ids: letters, digits, - or _.
 Copy: sentence case, a few words per label, no emoji, no em dashes, no filler sections ("Overview"). Put the subject in the card title, not a heading inside it; button labels are short verbs ("Show", "Compare"). Grids and rows reflow to the chat width on their own, so don't size anything for one screen.`

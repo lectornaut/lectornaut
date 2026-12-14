@@ -194,6 +194,117 @@ const {
   handleToggleTabPinned,
 } = useTabActions({ beginRename: handleRenameTab })
 
+// ----------------------------------------------------------------------------
+// Folder-tab join: the active tab fuses into the main content surface while
+// it sits anywhere over it. Over a side panel (a different colour) or a gap
+// between panels it stays a standalone tab instead of bridging into the
+// wrong thing.
+// Per side, the gap between the tab and the surface's edge is shared out:
+// the tab's flare takes up to its own radius (none when flush), and the
+// surface's top corner shrinks to whatever is left, so the curve is
+// continuous from flush through near-edge to fully inset.
+// ----------------------------------------------------------------------------
+type Side = "left" | "right"
+const CORNER_PROP = {
+  left: "borderTopLeftRadius",
+  right: "borderTopRightRadius",
+} as const
+
+const tabSurface = shallowRef<HTMLElement | null>(null)
+const activeTabJoined = ref(false)
+const activeTabFlare = ref({ left: 0, right: 0 })
+let surfaceRadius: number | undefined
+let reshapedCorners: Array<[HTMLElement, Side]> = []
+
+function restoreSurfaceCorners() {
+  for (const [node, side] of reshapedCorners) node.style[CORNER_PROP[side]] = ""
+  reshapedCorners = []
+  tabSurface.value?.removeAttribute("data-tab-joined")
+  tabSurface.value?.style.removeProperty("--tab-cut-start")
+  tabSurface.value?.style.removeProperty("--tab-cut-end")
+}
+
+// The surface and every rounded, clipping wrapper sharing that top corner
+// (they stop sharing it once a side panel opens).
+function reshapeSurfaceCorner(surface: HTMLElement, side: Side, px: number) {
+  const s = surface.getBoundingClientRect()
+  for (
+    let node: HTMLElement | null = surface;
+    node && node !== document.body;
+    node = node.parentElement
+  ) {
+    const r = node.getBoundingClientRect()
+    if (Math.abs(r[side] - s[side]) >= 1 || Math.abs(r.top - s.top) >= 1) break
+    node.style[CORNER_PROP[side]] = `${px}px`
+    reshapedCorners.push([node, side])
+  }
+}
+
+function measureActiveTabJoin() {
+  restoreSurfaceCorners()
+  const tab = el.value?.querySelector<HTMLElement>(".tab-item[data-active]")
+  const surface = tabSurface.value
+  if (!tab || !surface) {
+    activeTabJoined.value = false
+    return
+  }
+  // The shell's border width as rendered: Chrome snaps a 1px border to whole
+  // device pixels (0.913px at a 2.19 ratio). Every offset that must land on
+  // another border's row or column uses --edge, or lines step off by a pixel.
+  document.documentElement.style.setProperty(
+    "--edge",
+    `${parseFloat(getComputedStyle(surface).borderTopWidth) || 1}px`
+  )
+  const t = tab.getBoundingClientRect()
+  const s = surface.getBoundingClientRect()
+  surfaceRadius ??= parseFloat(getComputedStyle(surface).borderTopLeftRadius)
+  const tabRadius = parseFloat(getComputedStyle(tab).borderTopLeftRadius) || 0
+  const gaps = { left: t.left - s.left, right: s.right - t.right }
+  // -1 absorbs subpixel rounding on a flush edge. A collapsed main panel
+  // (bottom panel maximised) still has its border's height; anything shorter
+  // than its own two corners isn't a surface to join.
+  activeTabJoined.value =
+    s.height > surfaceRadius * 2 && gaps.left > -1 && gaps.right > -1
+  if (!activeTabJoined.value) return
+
+  const flare = { left: 0, right: 0 }
+  for (const side of ["left", "right"] as const) {
+    const gap = Math.max(gaps[side], 0)
+    flare[side] = gap < 1 ? 0 : Math.min(gap, tabRadius)
+    const corner = gap - flare[side]
+    if (corner < surfaceRadius) reshapeSurfaceCorner(surface, side, corner)
+  }
+  activeTabFlare.value = flare
+  // Where the surface's top border opens for the tab, flares included.
+  surface.toggleAttribute("data-tab-joined", true)
+  surface.style.setProperty(
+    "--tab-cut-start",
+    `${t.left - s.left - flare.left}px`
+  )
+  surface.style.setProperty(
+    "--tab-cut-end",
+    `${t.right - s.left + flare.right}px`
+  )
+}
+onBeforeUnmount(restoreSurfaceCorners)
+
+onMounted(() => {
+  tabSurface.value = document.querySelector("[data-tab-surface]")
+  measureActiveTabJoin()
+})
+// Panel open/close/drag resizes the surface; sidebar/tab changes resize the
+// header or strip. The watch covers tab moves that resize nothing.
+useResizeObserver([el, windowControlsHeader, tabSurface], measureActiveTabJoin)
+watch(
+  [
+    activeTabId,
+    renamingTabId,
+    pending,
+    () => tabs.value.map((tab) => `${tab.id}:${tab.pinned}`).join(),
+  ],
+  () => nextTick(measureActiveTabJoin)
+)
+
 // Reset the per-tab "copied" check mark when the clipboard flag clears.
 watch(copied, (isCopied) => {
   if (!isCopied) copiedTabId.value = null
@@ -271,9 +382,16 @@ watch(copied, (isCopied) => {
               <div
                 v-for="(tab, index) in tabs"
                 :key="tab.id"
-                class="tab-item min-w-0"
+                class="tab-item relative min-w-0 border border-transparent bg-clip-padding"
                 :data-pinned="isPinnedTab(tab)"
+                :data-active="tab.id === activeTabId || undefined"
                 :class="[
+                  // Divider only between two inactive neighbours, like the
+                  // reference: the active tab's own surface separates it.
+                  index > 0 &&
+                    tab.id !== activeTabId &&
+                    tabs[index - 1]?.id !== activeTabId &&
+                    'before:bg-border before:absolute before:inset-y-2 before:-left-1 before:w-px before:rounded-full',
                   renamingTabId === tab.id
                     ? 'w-60 shrink'
                     : isPinnedTab(tab)
@@ -281,9 +399,41 @@ watch(copied, (isCopied) => {
                       : 'w-60 shrink',
                   {
                     'min-w-40': !isPinnedTab(tab) && tab.id === activeTabId,
+                    'bg-background rounded-xl':
+                      tab.id === activeTabId && renamingTabId !== tab.id,
+                    // Folder tab: the surface runs down through the bar's
+                    // bottom padding to meet the panel, with outset corners.
+                    'tab-active rounded-b-none border-b-0':
+                      tab.id === activeTabId &&
+                      renamingTabId !== tab.id &&
+                      activeTabJoined,
                   },
                 ]"
+                :style="
+                  tab.id === activeTabId && activeTabJoined
+                    ? {
+                        '--flare-left': `${activeTabFlare.left}px`,
+                        '--flare-right': `${activeTabFlare.right}px`,
+                      }
+                    : undefined
+                "
               >
+                <!-- The tab's share of the shell outline (see .tab-outline). -->
+                <span
+                  v-if="tab.id === activeTabId && renamingTabId !== tab.id"
+                  aria-hidden="true"
+                  class="tab-outline"
+                />
+                <template
+                  v-if="
+                    tab.id === activeTabId &&
+                    renamingTabId !== tab.id &&
+                    activeTabJoined
+                  "
+                >
+                  <span aria-hidden="true" class="tab-arc tab-arc-left" />
+                  <span aria-hidden="true" class="tab-arc tab-arc-right" />
+                </template>
                 <InputGroup v-if="renamingTabId === tab.id" class="h-8">
                   <InputGroupAddon>
                     <IconPenLine />
@@ -317,13 +467,14 @@ watch(copied, (isCopied) => {
                     <ContextMenu>
                       <ContextMenuTrigger as-child class="context-trigger">
                         <Button
-                          variant="secondary"
-                          class="group w-[-webkit-fill-available] min-w-0"
+                          variant="ghost"
+                          class="group w-[-webkit-fill-available] min-w-0 rounded-xl"
                           :class="[
-                            {
-                              'bg-secondary/50 text-secondary-foreground/50 hover:bg-secondary/75 hover:text-secondary-foreground/75':
-                                tab.id !== activeTabId,
-                            },
+                            tab.id === activeTabId
+                              ? // The wrapper paints the active tab; cancel every ghost
+                                // fill (incl. its dark: and menu-open variants).
+                                'text-foreground aria-expanded:text-foreground bg-transparent hover:bg-transparent aria-expanded:bg-transparent dark:hover:bg-transparent'
+                              : 'text-muted-foreground hover:bg-background/50 hover:text-foreground aria-expanded:bg-background/50 dark:hover:bg-background/50',
                             isPinnedTab(tab) ? 'justify-center px-0!' : 'pr-1!',
                           ]"
                           size="sm"
@@ -344,7 +495,7 @@ watch(copied, (isCopied) => {
                             />
                             <span
                               v-if="!isPinnedTab(tab)"
-                              class="mr-auto truncate"
+                              class="min-w-0 flex-1 overflow-hidden mask-[linear-gradient(to_right,#000_calc(100%-1.25rem),transparent)] text-left whitespace-nowrap"
                             >
                               {{ tab.name }}
                             </span>
@@ -797,3 +948,99 @@ watch(copied, (isCopied) => {
     </ContextMenuContent>
   </ContextMenu>
 </template>
+
+<style scoped>
+/*
+  Shell outline, built like the bordered panels' edges: every tab carries a
+  transparent border its background is clipped out of (bg-clip-padding), so
+  the outline drawn into that band blends over the window, not over the tab's
+  fill, and reads the same tone as every other panel edge. No pixel of the
+  translucent line is drawn twice (an overlap reads as a dot).
+  - .tab-outline: top and sides over the border band. Standalone it is a full
+    rounded border; joined it drops the bottom and each side stops exactly
+    where its arc begins.
+  - .tab-arc: the concave corner's line, a quarter-round border (radius = the
+    box) whose ends land on the panel's top row and the tab's side column.
+  - ::before/::after: the surface fill inside the joined shape around each
+    arc, including the stretches of the tab's side band and the panel's top
+    band that the arc leaves open.
+  Joined, the tab runs down through the bar's padding and one --edge further,
+  covering the panel's (notched) top border band so the two fills meet.
+  Flare sizes (--flare-left/right) come from the measured gap to the
+  surface's edge; 0 = flush, the side runs straight down and the arc is gone.
+  --edge (set by the Tabbar on :root) is the border width as rendered.
+*/
+.tab-active {
+  --join: calc(var(--spacing) * 2 + var(--edge, 1px));
+  margin-bottom: calc(-1 * var(--join));
+  padding-bottom: var(--join);
+}
+
+.tab-outline {
+  position: absolute;
+  inset: calc(-1 * var(--edge, 1px));
+  border: 1px solid var(--shell-edge);
+  border-radius: inherit;
+  pointer-events: none;
+}
+.tab-active > .tab-outline {
+  bottom: 0;
+  border-bottom: 0;
+  /* min(r, edge): the arc's own top row, so the two never overlap. */
+  clip-path: polygon(
+    0 0,
+    100% 0,
+    100% calc(100% - var(--flare-right) - min(var(--flare-right), var(--edge))),
+    0 calc(100% - var(--flare-left) - min(var(--flare-left), var(--edge)))
+  );
+}
+
+/* Arc and fill share one box: (r + edge) square, its outer corner on the
+   tab's side band and the panel's top band. */
+.tab-arc,
+.tab-active::before,
+.tab-active::after {
+  --e: min(var(--r), var(--edge));
+  --size: calc(var(--r) + var(--e));
+  position: absolute;
+  bottom: 0;
+  width: var(--size);
+  height: var(--size);
+  pointer-events: none;
+}
+.tab-arc {
+  border: 0 solid var(--shell-edge);
+  border-bottom-width: var(--e);
+}
+.tab-arc-left,
+.tab-active::before {
+  --r: var(--flare-left);
+  right: 100%;
+}
+.tab-arc-right,
+.tab-active::after {
+  --r: var(--flare-right);
+  left: 100%;
+}
+.tab-arc-left {
+  border-right-width: var(--e);
+  border-bottom-right-radius: 100%;
+}
+.tab-arc-right {
+  border-left-width: var(--e);
+  border-bottom-left-radius: 100%;
+}
+.tab-active::before,
+.tab-active::after {
+  content: "";
+  --fill:
+    transparent calc(var(--size) - 0.25px),
+    var(--color-background) calc(var(--size) + 0.25px);
+}
+.tab-active::before {
+  background: radial-gradient(circle at 0 0, var(--fill));
+}
+.tab-active::after {
+  background: radial-gradient(circle at 100% 0, var(--fill));
+}
+</style>

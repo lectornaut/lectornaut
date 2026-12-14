@@ -17,7 +17,9 @@ import {
 import {
   GENUI_TOOL_NAME,
   genUIFieldNames,
+  genUIMissingRequired,
   parseGenUISpec,
+  walkGenUI,
   type GenUIAction,
   type GenUIValue,
 } from "@lectornaut/shared/genui"
@@ -73,18 +75,21 @@ const isLatest = computed(() => {
 })
 
 const state = reactive<Record<string, GenUIValue | undefined>>({})
+const invalid = reactive<Record<string, boolean>>({})
 // Re-seed only when the tree itself changes (a reconcile hands back an equal
 // spec string, so in-progress input survives it).
 watch(
   () => input.value.spec,
   () => {
     for (const key of Object.keys(state)) delete state[key]
+    for (const key of Object.keys(invalid)) delete invalid[key]
     Object.assign(state, structuredClone(toRaw(spec.value?.state ?? {})))
   },
   { immediate: true }
 )
 
-const firing = ref(false)
+const firingId = ref<string | null>(null)
+const firing = computed(() => firingId.value !== null)
 const disabled = computed(
   () =>
     !isLatest.value ||
@@ -96,6 +101,11 @@ const fire = async (target: { id: string; collect?: string[] }) => {
   const current = spec.value
   if (!current || disabled.value) return
   const names = target.collect ?? genUIFieldNames(current.root)
+  const missing = genUIMissingRequired(current.root, names, state)
+  if (missing.length) {
+    for (const name of missing) invalid[name] = true
+    return
+  }
   const values: Record<string, GenUIValue> = {}
   for (const name of names) {
     const v = state[name]
@@ -109,18 +119,34 @@ const fire = async (target: { id: string; collect?: string[] }) => {
   }
   emit("action", action)
   if (!botChat) return
-  firing.value = true
+  firingId.value = target.id
   try {
     await botChat.sendUIAction(action)
   } finally {
-    firing.value = false
+    firingId.value = null
   }
 }
 
 provide(GenUIContextKey, {
   state,
   disabled,
+  firingId,
   fire: (target) => void fire(target),
+  invalid,
+  submitFrom: (name) => {
+    const root = spec.value?.root
+    if (!root) return
+    let target: { id: string; collect?: string[] } | undefined
+    walkGenUI(root, (node) => {
+      if (
+        !target &&
+        node.type === "button" &&
+        (!node.action.collect || node.action.collect.includes(name))
+      )
+        target = node.action
+    })
+    if (target) void fire(target)
+  },
   idPrefix: `genui-${useId()}`,
 })
 

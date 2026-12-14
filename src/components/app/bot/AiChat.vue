@@ -34,7 +34,9 @@ import {
 import { TOAST_DURATION, toast } from "@/helpers/toast"
 import { useAuthStore } from "@/stores/authStore"
 import { useMembershipStore } from "@/stores/membershipStore"
-import { isUserMembership } from "@/types/membership"
+import type { BubbleVariants } from "@/components/ui/bubble"
+import type { IAgentMembership } from "@/types/membership"
+import { isAgentMembership, isUserMembership } from "@/types/membership"
 import { storeToRefs } from "pinia"
 import { inject } from "vue"
 import { formatTimeAgo, useIntervalFn, useNow } from "@vueuse/core"
@@ -62,10 +64,17 @@ const isLoadingSession = computed(
 // `defaultScrollPosition` (land at the end) and seeds its turn-anchor
 // bookkeeping only at mount, while `selectSession` swaps `messages` in
 // place — without the key a switch would keep the old session's scroll
-// offset and anchor state. A brand-new chat flips "draft" → real id at
-// first send, before any chunk streams, so the one remount it causes is
-// pre-stream and invisible.
-const scrollerSessionKey = computed(() => botChat?.sessionId.value ?? "draft")
+// offset and anchor state. A brand-new chat gets its id from the FIRST
+// streamed chunk, mid-reply: that is the same conversation, so the key
+// holds and the placed turn + streaming bubble stay mounted.
+const scrollerSessionKey = ref(botChat?.sessionId.value ?? "draft")
+watch(
+  () => botChat?.sessionId.value,
+  (id, previous) => {
+    if (previous == null && isSending.value) return
+    scrollerSessionKey.value = id ?? "draft"
+  }
+)
 
 // Avatar seed for a user turn. `vue-boring-avatars` is a deterministic
 // hash of the `name` string, so feeding it the *real* sender uid gives
@@ -83,8 +92,13 @@ const scrollerSessionKey = computed(() => botChat?.sessionId.value ?? "draft")
 //      never receives an empty string (which would hash to a
 //      degenerate same-everywhere avatar).
 const authStore = useAuthStore()
-const messageAvatarSeed = (message: BotChatMessage): string =>
-  message.authorUid ?? authStore.currentUser?.uid ?? "User"
+const messageAvatarSeed = (message: BotChatMessage): string => {
+  // A workflow prompt wears its agent's avatar, seeded like everywhere else
+  // an agent is drawn (the composer's agent picker).
+  const agent = promptAgent(message)
+  if (agent) return agent.avatarSeed?.trim() || agent.name.trim() || agent.id
+  return message.authorUid ?? authStore.currentUser?.uid ?? "User"
+}
 
 // Is this user turn authored by the *current* logged-in viewer? Drives
 // right-alignment: your own messages sit on the right (avatar on the
@@ -122,10 +136,27 @@ const memberNamesByUid = computed(() => {
   return names
 })
 
+// Workflow runs post their prompt as a user-role turn stamped with the
+// AGENT's id (headless turns act as the agent). Resolve it to the agent's
+// roster row so that turn reads as an automated prompt, not an anonymous
+// person.
+const agentsById = computed(() => {
+  const agents = new Map<string, IAgentMembership["agent"]>()
+  for (const member of teamMembers.value) {
+    if (isAgentMembership(member)) agents.set(member.agentId, member.agent)
+  }
+  return agents
+})
+const promptAgent = (message: BotChatMessage) =>
+  message.role === "user" && message.authorUid
+    ? agentsById.value.get(message.authorUid)
+    : undefined
+
 const isGroupChat = computed(() => {
   const authors = new Set<string>()
   for (const message of messages.value) {
-    if (message.role === "user") authors.add(messageAvatarSeed(message))
+    if (message.role === "user" && !promptAgent(message))
+      authors.add(messageAvatarSeed(message))
   }
   return authors.size > 1
 })
@@ -134,6 +165,9 @@ const isGroupChat = computed(() => {
 // (no roster entry) resolves to null too — their identity blob still marks
 // the turn as someone else's, we just can't name them.
 const messageSenderName = (message: BotChatMessage): string | null => {
+  // A workflow prompt is always named: there is no human to recognise.
+  const agent = promptAgent(message)
+  if (agent) return agent.name
   if (!isGroupChat.value || message.role !== "user" || isOwnMessage(message))
     return null
   return memberNamesByUid.value.get(messageAvatarSeed(message)) ?? null
@@ -165,6 +199,28 @@ const connectionAccountName = (message: BotChatMessage): string | null => {
 // learns whether it starts/ends a run: the header renders once per run and
 // the avatar renders on the run's last message (earlier members keep an
 // empty spacer for alignment, per the kit's Group pattern).
+
+// One look per speaker, so a bubble always answers "who said this": you
+// (muted, right), another person (outline, left, named), a workflow prompt
+// the app sent for an agent (the same outline, DASHED: automated, not a
+// person; see the template), the agent (ghost, full width) and a failed
+// turn (destructive, framed). `secondary` sits one step off the chat
+// surface and all but vanishes, so it is not used.
+const bubbleVariant = (message: BotChatMessage): BubbleVariants["variant"] => {
+  if (message.status === "error") return "destructive"
+  if (message.role === "agent") return "ghost"
+  return isOwnMessage(message) ? "muted" : "outline"
+}
+
+// Code blocks (shadow-DOM, percentage-sized) and tables size off their
+// container, and a fit-content bubble gives them none: they collapse into a
+// blank sliver. Agent replies already span the column; a user turn that
+// carries a fence or a table gets the same definite width (still capped by
+// the bubble's max-w).
+const fullWidthBubble = (message: BotChatMessage) =>
+  message.status !== "error" &&
+  (message.role === "agent" || /^\s*(```|~~~|\|)/m.test(message.content))
+
 const senderKey = (message: BotChatMessage): string =>
   message.role === "user" ? `user:${messageAvatarSeed(message)}` : "agent"
 
@@ -710,12 +766,39 @@ const renderedMessages = computed(() =>
             :message-id="message.id"
             :scroll-anchor="message.role === 'user'"
           >
-            <!-- A turn fired from a generative-UI surface: what they picked,
-                 ticked, in the shape they picked it from. No edit/copy menu
-                 (it isn't typed text to edit). -->
-            <Message v-if="message.uiAction" align="end">
+            <!-- A turn fired from a generative-UI surface: it reads as the
+                 user's reply (same bubble as typed text), the field
+                 label as a quiet caption above the picked value(s). No
+                 edit/copy menu (it isn't typed text to edit). -->
+            <Message
+              v-if="message.uiAction"
+              :align="isOwnMessage(message) ? 'end' : 'start'"
+            >
               <MessageContent>
-                <BotPickedAnswer v-bind="uiActionAnswer(message)" />
+                <MessageHeader v-if="messageSenderName(message)">
+                  {{ messageSenderName(message) }}
+                </MessageHeader>
+                <Bubble
+                  v-for="picked in [uiActionAnswer(message)]"
+                  :key="picked.answers.join('\n')"
+                  :variant="bubbleVariant(message)"
+                >
+                  <BubbleContent class="flex flex-col gap-0.5">
+                    <span
+                      v-if="picked.title"
+                      class="text-muted-foreground text-xs"
+                    >
+                      {{ picked.title }}
+                    </span>
+                    <span
+                      v-for="(answer, index) in picked.answers"
+                      :key="index"
+                      class="whitespace-pre-line"
+                    >
+                      {{ answer }}
+                    </span>
+                  </BubbleContent>
+                </Bubble>
               </MessageContent>
             </Message>
             <ContextMenu v-else>
@@ -764,27 +847,14 @@ const renderedMessages = computed(() =>
                     </Button>
                     <Bubble
                       v-else
-                      :variant="
-                        message.status === 'error'
-                          ? 'destructive'
-                          : message.role === 'agent'
-                            ? 'ghost'
-                            : isOwnMessage(message)
-                              ? 'tinted'
-                              : 'muted'
-                      "
-                      :class="
-                        message.role === 'agent' &&
-                        message.status !== 'error' &&
-                        'w-full'
-                      "
+                      :variant="bubbleVariant(message)"
+                      :class="fullWidthBubble(message) && 'w-full'"
                     >
                       <BubbleContent
                         :class="[
                           'markdown-bubble flex flex-col gap-2',
-                          message.role === 'agent' &&
-                            message.status !== 'error' &&
-                            'w-full',
+                          fullWidthBubble(message) && 'w-full',
+                          promptAgent(message) && 'border-dashed',
                         ]"
                       >
                         <!-- Files sent with the turn — the same Attachment
@@ -816,7 +886,7 @@ const renderedMessages = computed(() =>
                         </AttachmentGroup>
                         <!-- The replied-to message, as the composer's reply
                              banner showed it while typing. -->
-                        <Item v-if="quote" variant="muted" size="xs">
+                        <Item v-if="quote" variant="outline" size="xs">
                           <ItemMedia variant="icon">
                             <IconReply />
                           </ItemMedia>
