@@ -282,8 +282,9 @@ const toolActionSchema = z.discriminatedUnion("kind", [
       .url()
       .max(2048)
       .refine(
-        (u) => /^https?:\/\//i.test(u),
-        "MCP server URL must be http(s)."
+        // https only: the auth secret rides in a header to this URL.
+        (u) => /^https:\/\//i.test(u),
+        "MCP server URL must be https."
       ),
     authHeaderName: z
       .string()
@@ -1043,6 +1044,7 @@ export const updateIntegration = onCall<UpdateIntegrationRequest>(
       )
     }
 
+    const batch = db.batch()
     const updates: Record<string, unknown> = {
       updatedAt: FieldValue.serverTimestamp(),
     }
@@ -1136,16 +1138,18 @@ export const updateIntegration = onCall<UpdateIntegrationRequest>(
           }
         }
         if (authValue) {
-          await mcpSecretRef(teamId, integrationId).set({ authValue })
+          batch.set(mcpSecretRef(teamId, integrationId), { authValue })
         } else if (authValue === "") {
-          await mcpSecretRef(teamId, integrationId).delete()
+          batch.delete(mcpSecretRef(teamId, integrationId))
         }
       } else if (cur?.action.kind === "mcp") {
-        await mcpSecretRef(teamId, integrationId).delete()
+        batch.delete(mcpSecretRef(teamId, integrationId))
       }
     }
 
-    await ref.set(updates, { merge: true })
+    // One batch: the secret and the doc's `hasAuth` land together or not at all.
+    batch.set(ref, updates, { merge: true })
+    await batch.commit()
     invalidateIntegrationsCache(teamId)
     // Changed-field NAMES always; before/after VALUES for the display
     // envelope only. Spec contents are deliberately never logged — a custom

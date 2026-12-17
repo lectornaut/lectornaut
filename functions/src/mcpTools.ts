@@ -121,6 +121,42 @@ const failure = (error: string, status?: "declined") => ({
   ...(status ? { status } : {}),
 })
 
+/**
+ * The current turn's tool result skips history compression (it only trims
+ * older responses), so cap it here at the same 20k chars.
+ */
+const MAX_RESULT_CHARS = 20_000
+
+function capResult(result: unknown): unknown {
+  const text = JSON.stringify(result) ?? ""
+  if (text.length <= MAX_RESULT_CHARS) return result
+  return {
+    truncated: true,
+    note: `Result cut to ${MAX_RESULT_CHARS} of ${text.length} characters.`,
+    partial: text.slice(0, MAX_RESULT_CHARS),
+  }
+}
+
+/**
+ * Stand-in for an approved MCP call whose server no longer lists the tool
+ * when the turn resumes (outage, rename, cap): the restart must find a tool
+ * by that name or Genkit fails the whole turn.
+ */
+export function mcpUnavailableTool(name: string) {
+  return tool(
+    {
+      name,
+      description: "Unavailable MCP tool.",
+      inputSchema: z.any(),
+      outputSchema: z.any(),
+    },
+    async () =>
+      failure(
+        "The MCP server didn't offer this tool when the call resumed (unreachable or removed). Nothing was sent."
+      )
+  )
+}
+
 const errorText = (e: unknown) =>
   e instanceof BlockedDestinationError
     ? "The MCP server address is not allowed (private or invalid)."
@@ -240,7 +276,7 @@ export async function buildMcpToolsForChat(
                     `The MCP server no longer offers "${meta.name}".`
                   )
                 }
-                return await target(input)
+                return capResult(await target(input))
               }
             )
           } catch (e) {

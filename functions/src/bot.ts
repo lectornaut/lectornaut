@@ -220,6 +220,7 @@ import {
   isMcpToolName,
   MCP_CONFIRM_KIND,
   MCP_TURN_BUDGET_MS,
+  mcpUnavailableTool,
 } from "./mcpTools.js"
 import { extractMemoriesFromTurn } from "./memoryExtract.js"
 import { buildMemoryContextBlock } from "./memoryRag.js"
@@ -5107,6 +5108,19 @@ const respondToBotInterruptFlow = ai.defineFlow(
         (interruptPart.metadata?.interrupt as { confirm?: unknown } | undefined)
           ?.confirm === MCP_CONFIRM_KIND
       const isConfirm = !!confirmTool || mcpConfirm
+      // Re-listing is best-effort; without a tool of this name the restart
+      // below would fail the turn instead of returning a tool error.
+      if (mcpConfirm) {
+        const tools = runtime.gen.tools ?? []
+        const listed = tools.some(
+          (t) =>
+            (t as { __action?: { name?: string } }).__action?.name ===
+            interruptName
+        )
+        if (!listed) {
+          runtime.gen.tools = [...tools, mcpUnavailableTool(interruptName)]
+        }
+      }
       if (interruptName !== "askQuestion" && !isConfirm) {
         throw new HttpsError(
           "failed-precondition",

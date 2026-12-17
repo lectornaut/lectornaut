@@ -33,6 +33,9 @@ const selectAllState = computed(() =>
       : false
 )
 
+// Select all means every option, so it hides while a search narrows the list.
+const search = ref("")
+
 function toggleAll() {
   props.column?.setFilterValue(
     allSelected.value ? undefined : props.options.map((option) => option.value)
@@ -41,7 +44,8 @@ function toggleAll() {
 </script>
 
 <template>
-  <Popover>
+  <!-- The search box empties when the content unmounts; keep search in step. -->
+  <Popover @update:open="!$event && (search = '')">
     <PopoverTrigger as-child>
       <Button variant="outline" class="data-[state=open]:bg-accent">
         <IconCirclePlus />
@@ -79,11 +83,13 @@ function toggleAll() {
         <CommandInput
           :placeholder="title"
           class="placeholder:text-muted-foreground border-none bg-transparent focus:border-inherit focus:ring-0"
+          @update:model-value="search = String($event ?? '')"
         />
         <CommandList>
           <CommandEmpty>{{ t("components.dataTable.noResults") }}</CommandEmpty>
           <CommandGroup>
             <CommandItem
+              v-if="!search"
               :value="{ label: t('components.dataTable.selectAll') }"
               class="data-highlighted:bg-muted data-highlighted:text-foreground data-highlighted:**:[svg]:text-foreground"
               @select="toggleAll"

@@ -868,7 +868,9 @@ const writeConfirm = computed<WriteConfirmView | null>(() => {
 function parseMcpResult(output: unknown): WriteResult | null {
   if (!output || typeof output !== "object") return null
   const obj = output as Record<string, unknown>
-  if (typeof obj.approved === "boolean" && Object.keys(obj).length <= 3)
+  // The confirm stamp, by its exact keys: a real result may carry `approved`.
+  const keys = Object.keys(obj).sort().join()
+  if (keys === "approved,decidedAt,decidedByUid")
     return { kind: "deciding", link: null }
   if (obj.ok === false && obj.status === "declined")
     return { kind: "declined", link: null }

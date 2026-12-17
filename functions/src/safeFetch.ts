@@ -117,6 +117,8 @@ function checkDestination(rawUrl: string, headerNames: string[]): URL {
   return url
 }
 
+const STREAMING_MAX_BYTES = 5 * 1024 * 1024
+
 /**
  * `fetch`-shaped variant for clients that need a streamed `Response` (the MCP
  * Streamable HTTP transport reads SSE bodies). Same destination rules and
@@ -149,14 +151,28 @@ export function safeStreamingFetch(
       },
       (res) => {
         const status = res.statusCode ?? 0
+        // `new Response` throws RangeError outside 200–599; thrown here it
+        // would escape the promise and crash the instance.
+        if (status < 200 || status > 599) {
+          res.destroy()
+          reject(new Error(`Unexpected HTTP status ${status}.`))
+          return
+        }
+        // Same idea as safeFetch's maxBytes: a server can't stream us OOM.
+        let size = 0
+        res.on("data", (chunk: Buffer) => {
+          size += chunk.length
+          if (size > STREAMING_MAX_BYTES) {
+            res.destroy(new Error("Response too large."))
+          }
+        })
         const resHeaders = new Headers()
         for (const [k, v] of Object.entries(res.headers)) {
           if (v === undefined) continue
           for (const one of Array.isArray(v) ? v : [v])
             resHeaders.append(k, one)
         }
-        const nullBody =
-          status === 204 || status === 205 || status === 304 || status < 200
+        const nullBody = status === 204 || status === 205 || status === 304
         if (nullBody) res.resume()
         resolve(
           new Response(

@@ -230,7 +230,8 @@ const clearMcpAuth = ref(false)
 const mcpAuthChanged = computed(
   () =>
     draft.value.action.kind === "mcp" &&
-    (mcpAuthValue.value !== "" || clearMcpAuth.value)
+    // Trimmed: whitespace alone must not save as "" (which clears the secret).
+    (mcpAuthValue.value.trim() !== "" || clearMcpAuth.value)
 )
 
 const effectiveAvatarSeed = computed(
