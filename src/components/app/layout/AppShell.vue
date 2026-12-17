@@ -1,6 +1,9 @@
 <script lang="ts" setup>
 import { isTauri } from "@/composables/usePlatform"
-import { useSidebarAppearance } from "@/composables/useSidebarAppearance"
+import {
+  SIDEBAR_FULL_REM,
+  useSidebarAppearance,
+} from "@/composables/useSidebarAppearance"
 import { useTeamActions } from "@/composables/useTeamActions"
 import { useWorkspaceActions } from "@/composables/useWorkspaceActions"
 import { emitter } from "@/modules/mitt"
@@ -16,7 +19,7 @@ const { currentTeam, isLoading: isTeamLoading } = useTeamActions()
 const { currentWorkspace, isBootstrapping: isWorkspaceBootstrapping } =
   useWorkspaceActions()
 const uiPreferencesStore = useUiPreferencesStore()
-const { sidebarOpen, sidebarPinned, sidebarExpanded, sidebarWidth } =
+const { sidebarOpen, sidebarPinned, sidebarExpanded } =
   storeToRefs(uiPreferencesStore)
 
 const themeStore = useThemeStore()
@@ -149,7 +152,7 @@ onBeforeUnmount(() =>
     :open="providerOpen"
     :class="{ 'bg-transparent!': isSidebarTranslucent }"
     :style="{
-      '--sidebar-width': `${sidebarWidth}rem`,
+      '--sidebar-width': `${SIDEBAR_FULL_REM.default}rem`,
       '--sidebar-width-icon': `${railRem}rem`,
     }"
     @update:open="onProviderOpen"

@@ -97,7 +97,10 @@ const openNewAgentDialog = (): void => {
 </script>
 
 <template>
-  <SidebarMenu id="tour-team-members" class="group-data-[collapsible=icon]:w-8">
+  <SidebarMenu
+    id="tour-team-members"
+    class="group-data-[collapsible=icon]:w-8 in-data-[rail=labels]:group-data-[collapsible=icon]:w-full"
+  >
     <!--
       "New agent" entry — visible only when:
         - The team-wide customAgents toggle is on (otherwise the

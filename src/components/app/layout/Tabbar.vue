@@ -39,12 +39,14 @@ import { storeToRefs } from "pinia"
 // Environment / shell context
 // ----------------------------------------------------------------------------
 const macOSTrafficLightsVisible = useMacOSTrafficLightsVisible()
-const { open, isMobile } = useSidebar()
+const { isMobile } = useSidebar()
 const sidebarPeekOpen = ref(false)
 const sidebarPeek = useMenuAwareHoverCard((v) => (sidebarPeekOpen.value = v))
 
 const el = ref<HTMLElement>()
 const windowControlsHeader = useTemplateRef<HTMLElement>("windowControlsHeader")
+// Tracks --sidebar-panel-width, which settles a frame after the panel does.
+const sidebarCluster = useTemplateRef<HTMLElement>("sidebarCluster")
 useMacOSWindowControls(windowControlsHeader)
 const { t } = useI18n()
 
@@ -78,7 +80,13 @@ const { leftPanelCollapsed, rightPanelCollapsed, bottomPanelCollapsed } =
 // Hidden sidebar → its trigger + hover peek live here; on a rail the tab bar
 // clears the macOS traffic lights by the rail's width (--sidebar-width-icon),
 // never under p-2: flush to the panel edge, its overflow clips the focus ring.
-const { view: sidebarView, isRail: sidebarIsRail } = useSidebarAppearance()
+const { view: sidebarView } = useSidebarAppearance()
+// One toggle for every layout (no v-if swap, so it never remounts or replays
+// an entrance): hidden, hovering it peeks the sidebar instead of a tooltip.
+const canPeek = computed(
+  () => !isMobile.value && sidebarView.value === "hidden"
+)
+watch(canPeek, () => (sidebarPeekOpen.value = false))
 
 // Display strings for the keyboard shortcuts surfaced in menus/tooltips.
 const leftPanelKeys = useShortcutKeys("Sidebar.Left.Toggle")
@@ -303,13 +311,31 @@ function measureActiveTabJoin() {
 }
 onBeforeUnmount(restoreSurfaceCorners)
 
+// The cluster reaches the content surface's left edge when that is further
+// right than the sidebar (open left panel, the full sidebar's 1px handle), so
+// its justify-between puts back/forward right beside the first tab and the
+// active tab sits flush on the surface. Measured from the cluster's LEFT edge
+// (fixed by the header inset): its right edge moves with this very width.
+const { left: clusterLeft } = useElementBounding(sidebarCluster)
+const { left: surfaceLeft } = useElementBounding(tabSurface)
+const clusterReach = computed(() =>
+  isMobile.value || !tabSurface.value
+    ? 0
+    : Math.max(0, surfaceLeft.value - clusterLeft.value - 8)
+)
+watch(clusterReach, () => nextTick(measureActiveTabJoin))
+
 onMounted(() => {
   tabSurface.value = document.querySelector("[data-tab-surface]")
   measureActiveTabJoin()
 })
 // Panel open/close/drag resizes the surface; sidebar/tab changes resize the
 // header or strip. The watch covers tab moves that resize nothing.
-useResizeObserver([el, windowControlsHeader, tabSurface], measureActiveTabJoin)
+// sidebarCluster: the sidebar settling moves the tabs without resizing them.
+useResizeObserver(
+  [el, windowControlsHeader, tabSurface, sidebarCluster],
+  measureActiveTabJoin
+)
 watch(
   [
     activeTabId,
@@ -335,58 +361,65 @@ watch(copied, (isCopied) => {
         <div
           ref="windowControlsHeader"
           data-tauri-drag-region="deep"
-          class="flex min-w-0 items-center gap-2 p-2 transition-all"
-          :class="{
-            'pl-macos-window-controls':
-              macOSTrafficLightsVisible &&
-              (isMobile || sidebarView === 'hidden'),
-            'pl-[max(--spacing(2),calc(var(--spacing-macos-window-controls)-var(--sidebar-width-icon)-(--spacing(4))))]':
-              macOSTrafficLightsVisible && !isMobile && sidebarIsRail,
-          }"
+          class="flex min-w-0 items-center gap-2 p-2 pl-(--tabbar-pl) transition-[padding]"
+          :class="
+            // One left inset for every sidebar layout, so the toggle never
+            // moves (centred on the icon rail's column); only the macOS
+            // traffic lights push it right.
+            macOSTrafficLightsVisible
+              ? '[--tabbar-pl:var(--spacing-macos-window-controls)]'
+              : '[--tabbar-pl:--spacing(4)]'
+          "
         >
-          <HoverCard
-            v-if="!isMobile && sidebarView === 'hidden'"
-            :open="sidebarPeekOpen"
-            :open-delay="500"
-            :close-delay="0"
-            @update:open="sidebarPeek.onUpdateOpen"
+          <div
+            ref="sidebarCluster"
+            class="flex shrink-0 justify-between gap-2"
+            :style="{
+              // Spans the sidebar (less the inset and its own p-2), or on to
+              // the content surface (clusterReach); back/forward sit at its end.
+              minWidth: `max(calc(var(--sidebar-panel-width, 0px) - var(--tabbar-pl) - var(--spacing) * 2), ${clusterReach}px)`,
+            }"
           >
-            <HoverCardTrigger as-child>
-              <AppSidebarTrigger v-motion-fade />
-            </HoverCardTrigger>
-            <HoverCardContent
-              side="bottom"
-              align="start"
-              :side-offset="8"
-              v-bind="sidebarPeek.contentAttrs"
-              class="flex max-h-[calc(var(--reka-hover-card-content-available-height)-3.5rem)] flex-col overflow-clip p-0"
+            <HoverCard
+              :open="canPeek && sidebarPeekOpen"
+              :open-delay="500"
+              :close-delay="0"
+              @update:open="sidebarPeek.onUpdateOpen"
             >
-              <MainSidebar preview />
-            </HoverCardContent>
-          </HoverCard>
-          <TooltipProvider
-            v-else-if="isMobile || (sidebarIsRail && macOSTrafficLightsVisible)"
-          >
-            <Tooltip>
-              <TooltipTrigger as-child>
-                <AppSidebarTrigger v-motion-fade />
-              </TooltipTrigger>
-              <TooltipContent class="flex items-center gap-2 pr-2">
-                {{ t("components.ui.toggleSidebar") }}
-                <KbdGroup>
-                  <Kbd>{{ getPlatformSpecialKey() }}</Kbd>
-                  <Kbd>B</Kbd>
-                </KbdGroup>
-              </TooltipContent>
-            </Tooltip>
-          </TooltipProvider>
-          <span
-            v-if="!open || isMobile"
-            v-motion-fade
-            class="inline-flex items-center"
-          >
-            <BackForth />
-          </span>
+              <TooltipProvider>
+                <Tooltip :disabled="canPeek">
+                  <HoverCardTrigger as-child>
+                    <TooltipTrigger as-child>
+                      <AppSidebarTrigger />
+                    </TooltipTrigger>
+                  </HoverCardTrigger>
+                  <TooltipContent class="flex items-center gap-2 pr-2">
+                    {{ t("components.ui.toggleSidebar") }}
+                    <KbdGroup>
+                      <Kbd>{{ getPlatformSpecialKey() }}</Kbd>
+                      <Kbd>B</Kbd>
+                    </KbdGroup>
+                  </TooltipContent>
+                </Tooltip>
+              </TooltipProvider>
+              <HoverCardContent
+                side="bottom"
+                align="start"
+                :side-offset="8"
+                v-bind="sidebarPeek.contentAttrs"
+                class="flex max-h-[calc(var(--reka-hover-card-content-available-height)-3.5rem)] flex-col overflow-clip p-0"
+              >
+                <MainSidebar preview />
+              </HoverCardContent>
+            </HoverCard>
+            <span class="inline-flex items-center">
+              <BackForth />
+            </span>
+          </div>
+          <!-- Full sidebar / open left panel: the cluster ends at the content
+               surface, so the first tab starts flush with it and its left side
+               runs straight into the surface's border. Rails start further in,
+               with curves. -->
           <nav ref="el" class="relative flex min-w-0 gap-2 empty:hidden">
             <template v-if="pending">
               <Skeleton v-for="n in 3" :key="n" class="bg-accent h-8 w-60" />

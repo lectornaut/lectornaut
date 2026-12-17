@@ -20,6 +20,13 @@ export const SIDEBAR_RAIL_REM = {
 } as const
 
 /**
+ * Full sidebar widths: its default, and the range its resize handle allows.
+ * MainLayout sizes the panel from these; AppShell feeds the default to
+ * shadcn's --sidebar-width (hover peek card, sidebar gap).
+ */
+export const SIDEBAR_FULL_REM = { default: 14, min: 12, max: 18 } as const
+
+/**
  * Single derivation of the sidebar's look from three independent switches, so
  * AppShell, MainLayout, MainSidebar, Navigation and Tabbar can't disagree:
  *   sidebarPinned    - docked (pinned) or offcanvas (unpinned)

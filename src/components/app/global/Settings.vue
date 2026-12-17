@@ -107,7 +107,7 @@ const { width: windowWidth } = useWindowSize()
 const sidebarExpanded = useLocalStorage("settings-sidebar-expanded", true)
 const sidebarLayout = useLocalStorage<"horizontal" | "vertical">(
   "settings-sidebar-layout",
-  "horizontal"
+  "vertical"
 )
 const isVertical = computed(() => sidebarLayout.value === "vertical")
 const showsFull = computed(() => sidebarExpanded.value && !isVertical.value)

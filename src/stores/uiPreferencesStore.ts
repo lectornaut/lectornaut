@@ -53,13 +53,10 @@ export const useUiPreferencesStore = defineStore("uiPreferences", () => {
   const sidebarOpen = useStorage<boolean>("layout.sidebar.open", true)
   // When pinned, MainSidebar collapses to an icon rail instead of sliding
   // offscreen. Same lane as `sidebarOpen`.
-  const sidebarPinned = useStorage<boolean>("layout.sidebar.pinned", false)
+  const sidebarPinned = useStorage<boolean>("layout.sidebar.pinned", true)
   // Expand (icons + text) vs collapse (icons only). Separate from `sidebarOpen`,
   // which is shown/hidden and only matters while unpinned (offcanvas). Same lane.
   const sidebarExpanded = useStorage<boolean>("layout.sidebar.expanded", true)
-  // Expanded MainSidebar width in rem, set by dragging its rail. Device-local on
-  // purpose (screen sizes differ), so it is NOT mirrored to `navigation.ui`.
-  const sidebarWidth = useStorage<number>("layout.sidebar.width", 16)
   const leftPanelCollapsed = useStorage<boolean>(
     "layout.panel.left.collapsed",
     false
@@ -70,7 +67,7 @@ export const useUiPreferencesStore = defineStore("uiPreferences", () => {
   )
   const bottomPanelCollapsed = useStorage<boolean>(
     "layout.panel.bottom.collapsed",
-    false
+    true
   )
   // Visibility of the whole Agents section in the sidebar footer. Defaults
   // visible so existing users keep seeing it.
@@ -347,7 +344,6 @@ export const useUiPreferencesStore = defineStore("uiPreferences", () => {
     sidebarOpen,
     sidebarPinned,
     sidebarExpanded,
-    sidebarWidth,
     leftPanelCollapsed,
     rightPanelCollapsed,
     bottomPanelCollapsed,

@@ -123,7 +123,7 @@ export const useThemeStore = defineStore("theme", () => {
   const leftDockPinned = useStorage<boolean>("leftDockPinned", false)
   const navigationLayout = useStorage<NavigationLayout>(
     "navigationLayout",
-    "horizontal"
+    "vertical"
   )
   const leftDockOpen = useStorage<boolean>("leftDockOpen", true)
   const rightDockOpen = useStorage<boolean>("rightDockOpen", false)

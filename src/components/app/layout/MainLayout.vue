@@ -1,6 +1,5 @@
 <script lang="ts" setup>
 import { useSidebar } from "@/components/ui/sidebar"
-import { SIDEBAR_WIDTH } from "@/components/ui/sidebar/utils"
 import {
   IconArrowLeft,
   IconArrowRight,
@@ -14,7 +13,10 @@ import {
 } from "@/data/icons"
 import { sidebarTargetId } from "@/composables/useSidebarSlots"
 import { usePopout } from "@/composables/usePopout"
-import { useSidebarAppearance } from "@/composables/useSidebarAppearance"
+import {
+  SIDEBAR_FULL_REM,
+  useSidebarAppearance,
+} from "@/composables/useSidebarAppearance"
 import { generateId } from "@/helpers/utilities"
 import { emitter } from "@/modules/mitt"
 import { useUiPreferencesStore } from "@/stores/uiPreferencesStore"
@@ -72,6 +74,12 @@ const SIDEBAR_INSET_PADDING_REM = 1
 
 const { width: viewportWidth } = useWindowSize()
 
+// The full-width Tabbar lines its toggle cluster up with this panel, so tabs
+// start where the content panel does (see Tabbar's --sidebar-panel-width).
+const { width: sidebarPanelWidth } = useElementSize(
+  computed(() => sidebarPanel.value?.$el as HTMLElement | undefined)
+)
+
 const remToPanelPercent = (rem: number, fallbackPx: number) => {
   const rootFontSize =
     Number.parseFloat(getComputedStyle(document.documentElement).fontSize) || 16
@@ -100,21 +108,19 @@ const iconRailPanelSize = computed(() => {
   )
 })
 
-// The expanded sidebar gets the same treatment: shadcn's `--sidebar-width`
-// (16rem) is the default, with a little drag room either side, so it stays
-// that wide on any window instead of scaling with the viewport. Capped at 40%
-// so a narrow desktop window still leaves room for the content.
-const SIDEBAR_MIN_REM = 14
-const SIDEBAR_MAX_REM = 20
+// The expanded sidebar gets the same treatment: SIDEBAR_FULL_REM's default,
+// with drag room either side, so it stays that wide on any window instead of
+// scaling with the viewport. Capped at 40% so a narrow desktop window still
+// leaves room for the content.
 
 const sidebarPanelSizes = computed(() => {
   if (!viewportWidth.value) return { min: 16, default: 20, max: 24 }
   const toPercent = (rem: number) =>
     Math.min(remToPanelPercent(rem, rem * 16), 40)
   return {
-    min: toPercent(SIDEBAR_MIN_REM),
-    default: toPercent(Number.parseFloat(SIDEBAR_WIDTH)),
-    max: toPercent(SIDEBAR_MAX_REM),
+    min: toPercent(SIDEBAR_FULL_REM.min),
+    default: toPercent(SIDEBAR_FULL_REM.default),
+    max: toPercent(SIDEBAR_FULL_REM.max),
   }
 })
 
@@ -463,544 +469,560 @@ const closeTab = (id: string) => {
 </script>
 
 <template>
-  <ResizablePanelGroup
-    ref="mainGroup"
-    direction="horizontal"
-    auto-save-id="app-main-layout"
-    :class="{ 'animate-layout-panels': animatePanels }"
+  <!-- PROTOTYPE: full-width Tabbar above the sidebar + content. -->
+  <div
+    class="flex size-full min-h-0 min-w-0 flex-col"
+    :style="{ '--sidebar-panel-width': `${sidebarPanelWidth}px` }"
   >
-    <ResizablePanel
-      ref="sidebarPanel"
-      collapsible
-      :min-size="sidebarPanelSizes.min"
-      :default-size="sidebarPanelSizes.default"
-      :max-size="sidebarPanelSizes.max"
-      :collapsed-size="sidebarPanelCollapsedSize"
-      :inert="
-        sidebarPanel?.isCollapsed && (sidebarView === 'hidden' || isMobile)
-      "
-      @collapse="onSidebarPanelCollapse"
-      @expand="onSidebarPanelExpand"
+    <Tabbar />
+    <ResizablePanelGroup
+      ref="mainGroup"
+      direction="horizontal"
+      auto-save-id="app-main-layout"
+      class="min-h-0 grow"
+      :class="{ 'animate-layout-panels': animatePanels }"
     >
-      <MainSidebar />
-    </ResizablePanel>
-    <!-- Always mounted: reka warns, and the group's handle indices shift,
+      <ResizablePanel
+        ref="sidebarPanel"
+        collapsible
+        :min-size="sidebarPanelSizes.min"
+        :default-size="sidebarPanelSizes.default"
+        :max-size="sidebarPanelSizes.max"
+        :collapsed-size="sidebarPanelCollapsedSize"
+        :inert="
+          sidebarPanel?.isCollapsed && (sidebarView === 'hidden' || isMobile)
+        "
+        @collapse="onSidebarPanelCollapse"
+        @expand="onSidebarPanelExpand"
+      >
+        <MainSidebar />
+      </ResizablePanel>
+      <!-- Always mounted: reka warns, and the group's handle indices shift,
          when a handle unmounts. On a rail it's disabled for reka and driven
          by the toggle gesture above. -->
-    <LayoutResizeHandle
-      :disabled="handleIsGesture"
-      :gesture="handleIsGesture"
-      :style="sidebarHandleInset"
-      fade
-      class="z-30"
-      :collapsed="sidebarPanel?.isCollapsed"
-      @dragging="sidebarDragging = $event"
-      @mousedown="onSidebarHandleMouseDown"
-      @pointerdown="onSidebarHandlePointerDown"
-      @click="onSidebarHandleClick"
-      @dblclick="
-        railGestureArmed ||
-        handleIsGesture ||
-        (sidebarPanel?.isCollapsed
-          ? sidebarPanel?.expand()
-          : sidebarPanel?.collapse())
-      "
-    />
-    <ResizablePanel as-child>
-      <SidebarInset class="bg-transparent">
-        <div class="flex min-h-0 min-w-0 grow flex-col">
-          <Tabbar />
-          <div
-            ref="contentRow"
-            class="flex min-h-0 min-w-0 grow self-stretch overscroll-none scroll-smooth px-2 transition-[padding] duration-200 ease-in-out"
-            :class="{ 'pl-0': sidebarIsRail }"
-          >
-            <ResizablePanelGroup
-              direction="horizontal"
-              auto-save-id="app-dock-layout"
-              class="min-h-0 min-w-0"
-              :class="{ 'animate-layout-panels': animatePanels }"
+      <LayoutResizeHandle
+        :disabled="handleIsGesture"
+        :gesture="handleIsGesture"
+        :style="sidebarHandleInset"
+        fade
+        class="z-30"
+        :collapsed="sidebarPanel?.isCollapsed"
+        @dragging="sidebarDragging = $event"
+        @mousedown="onSidebarHandleMouseDown"
+        @pointerdown="onSidebarHandlePointerDown"
+        @click="onSidebarHandleClick"
+        @dblclick="
+          railGestureArmed ||
+          handleIsGesture ||
+          (sidebarPanel?.isCollapsed
+            ? sidebarPanel?.expand()
+            : sidebarPanel?.collapse())
+        "
+      />
+      <ResizablePanel as-child>
+        <SidebarInset class="bg-transparent">
+          <div class="flex min-h-0 min-w-0 grow flex-col">
+            <div
+              ref="contentRow"
+              class="flex min-h-0 min-w-0 grow self-stretch overscroll-none scroll-smooth px-2 transition-[padding] duration-200 ease-in-out"
+              :class="{ 'pl-0': !isMobile && sidebarView !== 'hidden' }"
             >
-              <ResizablePanel
-                id="app-left-dock"
-                ref="leftDockPanel"
-                collapsible
-                :default-size="22"
-                :min-size="16"
-                :max-size="36"
-                :collapsed-size="0"
+              <ResizablePanelGroup
+                direction="horizontal"
+                auto-save-id="app-dock-layout"
                 class="min-h-0 min-w-0"
-                :inert="leftDockPanel?.isCollapsed"
-                @collapse="
-                  animatePanels &&
-                  hasLeftDockContent &&
-                  (themeStore.themeSettings.leftDockOpen = false)
-                "
+                :class="{ 'animate-layout-panels': animatePanels }"
               >
-                <!-- pr-2: the gutter to the next panel lives inside this one
-                     (see LayoutResizeHandle), clipped away as it collapses. -->
-                <div class="size-full min-h-0 min-w-0 pr-2">
-                  <div
-                    id="left-dock"
-                    ref="leftDockEl"
-                    class="bg-background flex size-full min-h-0 min-w-0 flex-col overflow-clip rounded-3xl border border-(--shell-edge)"
-                  ></div>
-                </div>
-              </ResizablePanel>
-              <!-- Keep both handles mounted so their panel indices stay stable. -->
-              <LayoutResizeHandle
-                gutter="before"
-                :visible="
-                  hasLeftDockContent && themeStore.themeSettings.leftDockOpen
-                "
-                :disabled="
-                  !hasLeftDockContent || !themeStore.themeSettings.leftDockOpen
-                "
-                @dblclick="handleLeftDockToggle"
-              />
-              <ResizablePanel
-                id="app-dock-content"
-                :default-size="46"
-                :min-size="32"
-                :max-size="100"
-                class="min-h-0 min-w-0"
-              >
-                <ResizablePanelGroup
-                  :style="{ overflow: 'clip' }"
-                  :class="[
-                    'size-full min-h-0 min-w-0 rounded-3xl',
-                    { 'animate-layout-panels': animatePanels },
-                  ]"
-                  direction="horizontal"
-                  auto-save-id="app-horizontal-layout"
+                <ResizablePanel
+                  id="app-left-dock"
+                  ref="leftDockPanel"
+                  collapsible
+                  :default-size="22"
+                  :min-size="16"
+                  :max-size="36"
+                  :collapsed-size="0"
+                  class="min-h-0 min-w-0"
+                  :inert="leftDockPanel?.isCollapsed"
+                  @collapse="
+                    animatePanels &&
+                    hasLeftDockContent &&
+                    (themeStore.themeSettings.leftDockOpen = false)
+                  "
                 >
-                  <ContextMenu>
-                    <ContextMenuTrigger as-child>
-                      <ResizablePanel
-                        ref="leftPanel"
-                        class="rounded-3xl"
-                        collapsible
-                        :min-size="18"
-                        :default-size="22"
-                        :max-size="30"
-                        :collapsed-size="0"
-                        as-child
-                        :inert="leftPanel?.isCollapsed"
-                        @collapse="leftPanelCollapsed = true"
-                        @expand="leftPanelCollapsed = false"
-                      >
-                        <div class="grid size-full min-h-0 min-w-0">
-                          <div class="min-h-0 min-w-0 pr-2">
-                            <div
-                              :id="sidebarTargetId('left')"
-                              class="h-full grow overflow-clip rounded-3xl"
-                            ></div>
+                  <!-- pr-2: the gutter to the next panel lives inside this one
+                     (see LayoutResizeHandle), clipped away as it collapses. -->
+                  <div class="size-full min-h-0 min-w-0 pr-2">
+                    <div
+                      id="left-dock"
+                      ref="leftDockEl"
+                      class="bg-background flex size-full min-h-0 min-w-0 flex-col overflow-clip rounded-3xl border border-(--shell-edge)"
+                    ></div>
+                  </div>
+                </ResizablePanel>
+                <!-- Keep both handles mounted so their panel indices stay stable. -->
+                <LayoutResizeHandle
+                  gutter="before"
+                  :visible="
+                    hasLeftDockContent && themeStore.themeSettings.leftDockOpen
+                  "
+                  :disabled="
+                    !hasLeftDockContent ||
+                    !themeStore.themeSettings.leftDockOpen
+                  "
+                  @dblclick="handleLeftDockToggle"
+                />
+                <ResizablePanel
+                  id="app-dock-content"
+                  :default-size="46"
+                  :min-size="32"
+                  :max-size="100"
+                  class="min-h-0 min-w-0"
+                >
+                  <ResizablePanelGroup
+                    :style="{ overflow: 'clip' }"
+                    :class="[
+                      'size-full min-h-0 min-w-0 rounded-3xl',
+                      { 'animate-layout-panels': animatePanels },
+                    ]"
+                    direction="horizontal"
+                    auto-save-id="app-horizontal-layout"
+                  >
+                    <ContextMenu>
+                      <ContextMenuTrigger as-child>
+                        <ResizablePanel
+                          ref="leftPanel"
+                          class="rounded-3xl"
+                          collapsible
+                          :min-size="18"
+                          :default-size="22"
+                          :max-size="30"
+                          :collapsed-size="0"
+                          as-child
+                          :inert="leftPanel?.isCollapsed"
+                          @collapse="leftPanelCollapsed = true"
+                          @expand="leftPanelCollapsed = false"
+                        >
+                          <div class="grid size-full min-h-0 min-w-0">
+                            <div class="min-h-0 min-w-0 pr-2">
+                              <div
+                                :id="sidebarTargetId('left')"
+                                class="h-full grow overflow-clip rounded-3xl"
+                              ></div>
+                            </div>
                           </div>
-                        </div>
-                      </ResizablePanel>
-                    </ContextMenuTrigger>
-                    <ContextMenuContent>
-                      <ContextMenuItem @click="leftPanel?.collapse()">
-                        <IconX /> {{ t("tooltips.closePanel") }}
-                      </ContextMenuItem>
-                    </ContextMenuContent>
-                  </ContextMenu>
-                  <LayoutResizeHandle
-                    gutter="before"
-                    :collapsed="leftPanel?.isCollapsed"
-                    @dblclick="
-                      leftPanel?.isCollapsed
-                        ? leftPanel?.expand()
-                        : leftPanel?.collapse()
-                    "
-                  />
-                  <ResizablePanel>
-                    <ResizablePanelGroup
-                      :style="{ overflow: 'clip' }"
-                      :class="[
-                        'size-full min-h-0 min-w-0 rounded-3xl',
-                        { 'animate-layout-panels': animatePanels },
-                      ]"
-                      direction="vertical"
-                      auto-save-id="app-vertical-layout"
-                    >
-                      <ContextMenu>
-                        <ContextMenuTrigger as-child>
-                          <ResizablePanel
-                            ref="topPanel"
-                            class="rounded-3xl"
-                            collapsible
-                            :min-size="15"
-                            :default-size="78"
-                            :max-size="100"
-                            :collapsed-size="0"
-                            as-child
-                            :inert="topPanel?.isCollapsed"
-                          >
-                            <!-- The panel clips (reka sets overflow: hidden on it), so the
+                        </ResizablePanel>
+                      </ContextMenuTrigger>
+                      <ContextMenuContent>
+                        <ContextMenuItem @click="leftPanel?.collapse()">
+                          <IconX /> {{ t("tooltips.closePanel") }}
+                        </ContextMenuItem>
+                      </ContextMenuContent>
+                    </ContextMenu>
+                    <LayoutResizeHandle
+                      gutter="before"
+                      :collapsed="leftPanel?.isCollapsed"
+                      @dblclick="
+                        leftPanel?.isCollapsed
+                          ? leftPanel?.expand()
+                          : leftPanel?.collapse()
+                      "
+                    />
+                    <ResizablePanel>
+                      <ResizablePanelGroup
+                        :style="{ overflow: 'clip' }"
+                        :class="[
+                          'size-full min-h-0 min-w-0 rounded-3xl',
+                          { 'animate-layout-panels': animatePanels },
+                        ]"
+                        direction="vertical"
+                        auto-save-id="app-vertical-layout"
+                      >
+                        <ContextMenu>
+                          <ContextMenuTrigger as-child>
+                            <ResizablePanel
+                              ref="topPanel"
+                              class="rounded-3xl"
+                              collapsible
+                              :min-size="15"
+                              :default-size="78"
+                              :max-size="100"
+                              :collapsed-size="0"
+                              as-child
+                              :inert="topPanel?.isCollapsed"
+                            >
+                              <!-- The panel clips (reka sets overflow: hidden on it), so the
                                  bordered surface is a wrapper inside it, like the docks'
                                  own: its outline then paints in the border band.
                                  data-tab-surface: the Tabbar's active tab fuses into this
                                  surface (outline in index.css). -->
-                            <div class="flex min-h-0 min-w-0 grow flex-col">
-                              <div
-                                data-tab-surface
-                                class="bg-background relative flex size-full min-h-0 min-w-0 flex-col rounded-3xl border border-transparent bg-clip-padding"
-                              >
-                                <!-- Non-scrollable sub-header with backdrop blur -->
-                                <SubNavigation />
-                                <!-- Scrollable content area -->
+                              <div class="flex min-h-0 min-w-0 grow flex-col">
                                 <div
-                                  class="flex min-h-0 min-w-0 grow flex-col overflow-clip"
+                                  data-tab-surface
+                                  class="bg-background relative flex size-full min-h-0 min-w-0 flex-col rounded-3xl border border-transparent bg-clip-padding"
                                 >
-                                  <ScrollContainer>
-                                    <RouterView />
-                                  </ScrollContainer>
+                                  <!-- Non-scrollable sub-header with backdrop blur -->
+                                  <SubNavigation />
+                                  <!-- Scrollable content area -->
+                                  <div
+                                    class="flex min-h-0 min-w-0 grow flex-col overflow-clip"
+                                  >
+                                    <ScrollContainer>
+                                      <RouterView />
+                                    </ScrollContainer>
+                                  </div>
                                 </div>
                               </div>
-                            </div>
-                          </ResizablePanel>
-                        </ContextMenuTrigger>
-                        <ContextMenuContent>
-                          <ContextMenuItem @click="router.go(0)">
-                            <IconRefreshCcw /> {{ t("actions.refresh") }}
-                          </ContextMenuItem>
-                          <ContextMenuSeparator />
-                          <ContextMenuItem @click="router.go(-1)">
-                            <IconArrowLeft /> {{ t("actions.goBack") }}
-                          </ContextMenuItem>
-                          <ContextMenuItem @click="router.go(1)">
-                            <IconArrowRight /> {{ t("actions.goForward") }}
-                          </ContextMenuItem>
-                        </ContextMenuContent>
-                      </ContextMenu>
-                      <LayoutResizeHandle
-                        gutter="after"
-                        direction="vertical"
-                        side="bottom"
-                        class="z-10"
-                        :collapsed="bottomPanel?.isCollapsed"
-                        @dblclick="
-                          bottomPanel?.isCollapsed
-                            ? bottomPanel?.expand()
-                            : bottomPanel?.collapse()
-                        "
-                      />
-                      <ContextMenu>
-                        <ContextMenuTrigger as-child>
-                          <ResizablePanel
-                            ref="bottomPanel"
-                            class="rounded-3xl"
-                            collapsible
-                            :min-size="15"
-                            :default-size="22"
-                            :max-size="100"
-                            :collapsed-size="0"
-                            as-child
-                            :inert="bottomPanel?.isCollapsed"
-                            @collapse="bottomPanelCollapsed = true"
-                            @expand="bottomPanelCollapsed = false"
-                          >
-                            <Tabs
-                              v-model="activeTab"
-                              class="size-full min-h-0 min-w-0"
+                            </ResizablePanel>
+                          </ContextMenuTrigger>
+                          <ContextMenuContent>
+                            <ContextMenuItem @click="router.go(0)">
+                              <IconRefreshCcw /> {{ t("actions.refresh") }}
+                            </ContextMenuItem>
+                            <ContextMenuSeparator />
+                            <ContextMenuItem @click="router.go(-1)">
+                              <IconArrowLeft /> {{ t("actions.goBack") }}
+                            </ContextMenuItem>
+                            <ContextMenuItem @click="router.go(1)">
+                              <IconArrowRight /> {{ t("actions.goForward") }}
+                            </ContextMenuItem>
+                          </ContextMenuContent>
+                        </ContextMenu>
+                        <LayoutResizeHandle
+                          gutter="after"
+                          direction="vertical"
+                          side="bottom"
+                          class="z-10"
+                          :collapsed="bottomPanel?.isCollapsed"
+                          @dblclick="
+                            bottomPanel?.isCollapsed
+                              ? bottomPanel?.expand()
+                              : bottomPanel?.collapse()
+                          "
+                        />
+                        <ContextMenu>
+                          <ContextMenuTrigger as-child>
+                            <ResizablePanel
+                              ref="bottomPanel"
+                              class="rounded-3xl"
+                              collapsible
+                              :min-size="15"
+                              :default-size="22"
+                              :max-size="100"
+                              :collapsed-size="0"
+                              as-child
+                              :inert="bottomPanel?.isCollapsed"
+                              @collapse="bottomPanelCollapsed = true"
+                              @expand="bottomPanelCollapsed = false"
                             >
-                              <!-- The gutter above lives here; it closes with the main
-                                   panel's collapse (data-panel-gap, index.css). -->
-                              <div
-                                data-panel-gap
+                              <Tabs
+                                v-model="activeTab"
                                 class="size-full min-h-0 min-w-0"
-                                :class="{ 'pt-2': !topPanel?.isCollapsed }"
                               >
+                                <!-- The gutter above lives here; it closes with the main
+                                   panel's collapse (data-panel-gap, index.css). -->
                                 <div
-                                  id="bottom-sidebar"
-                                  class="bg-background flex size-full min-h-0 min-w-0 flex-col overflow-clip overscroll-none rounded-3xl"
+                                  data-panel-gap
+                                  class="size-full min-h-0 min-w-0"
+                                  :class="{ 'pt-2': !topPanel?.isCollapsed }"
                                 >
-                                  <div class="flex gap-2 p-2">
-                                    <div
-                                      class="relative flex min-w-0 grow gap-2"
-                                    >
-                                      <TabsList
-                                        v-if="source.length > 0"
-                                        class="flex min-w-0 items-stretch gap-2 bg-transparent p-0"
+                                  <div
+                                    id="bottom-sidebar"
+                                    class="bg-background flex size-full min-h-0 min-w-0 flex-col overflow-clip overscroll-none rounded-3xl"
+                                  >
+                                    <div class="flex gap-2 p-2">
+                                      <div
+                                        class="relative flex min-w-0 grow gap-2"
                                       >
-                                        <TabsTrigger
-                                          v-for="tab in source"
-                                          :key="tab.id"
-                                          :value="tab.id"
-                                          class="hover:bg-secondary/50 data-[state=inactive]:text-secondary-foreground/50 data-[state=inactive]:bg-secondary/50 group size-full w-60 max-w-60 min-w-0 border-0 pr-1!"
-                                          :class="{
-                                            'min-w-40': tab.id === activeTab,
-                                            'bg-secondary! shadow-none!':
-                                              tab.id === activeTab,
-                                          }"
-                                          @click="setActiveTab(tab.id)"
+                                        <TabsList
+                                          v-if="source.length > 0"
+                                          class="flex min-w-0 items-stretch gap-2 bg-transparent p-0"
                                         >
-                                          <IconTerminal />
-                                          <span
-                                            class="flex grow items-center truncate"
+                                          <TabsTrigger
+                                            v-for="tab in source"
+                                            :key="tab.id"
+                                            :value="tab.id"
+                                            class="hover:bg-secondary/50 data-[state=inactive]:text-secondary-foreground/50 data-[state=inactive]:bg-secondary/50 group size-full w-60 max-w-60 min-w-0 border-0 pr-1!"
+                                            :class="{
+                                              'min-w-40': tab.id === activeTab,
+                                              'bg-secondary! shadow-none!':
+                                                tab.id === activeTab,
+                                            }"
+                                            @click="setActiveTab(tab.id)"
                                           >
-                                            {{ tab.label }}
-                                          </span>
+                                            <IconTerminal />
+                                            <span
+                                              class="flex grow items-center truncate"
+                                            >
+                                              {{ tab.label }}
+                                            </span>
+                                            <TooltipProvider>
+                                              <Tooltip>
+                                                <TooltipTrigger as-child>
+                                                  <InputGroupButton
+                                                    :aria-label="
+                                                      t(
+                                                        'layouts.app.tabs.close'
+                                                      )
+                                                    "
+                                                    variant="ghost"
+                                                    size="icon-xs"
+                                                    class="invisible group-hover:visible"
+                                                    @click.stop.prevent="
+                                                      closeTab(tab.id)
+                                                    "
+                                                  >
+                                                    <IconX />
+                                                  </InputGroupButton>
+                                                </TooltipTrigger>
+                                                <TooltipContent>
+                                                  {{
+                                                    t("layouts.app.tabs.close")
+                                                  }}
+                                                </TooltipContent>
+                                              </Tooltip>
+                                            </TooltipProvider>
+                                          </TabsTrigger>
+                                        </TabsList>
+                                        <div
+                                          class="sticky right-0 z-30 flex shrink-0 items-center"
+                                        >
                                           <TooltipProvider>
                                             <Tooltip>
                                               <TooltipTrigger as-child>
-                                                <InputGroupButton
+                                                <Button
                                                   :aria-label="
-                                                    t('layouts.app.tabs.close')
+                                                    t('layouts.app.tabs.new')
                                                   "
                                                   variant="ghost"
-                                                  size="icon-xs"
-                                                  class="invisible group-hover:visible"
-                                                  @click.stop.prevent="
-                                                    closeTab(tab.id)
+                                                  size="icon"
+                                                  @click="newTab()"
+                                                >
+                                                  <IconPlus />
+                                                </Button>
+                                              </TooltipTrigger>
+                                              <TooltipContent>
+                                                {{ t("layouts.app.tabs.new") }}
+                                              </TooltipContent>
+                                            </Tooltip>
+                                          </TooltipProvider>
+                                        </div>
+                                      </div>
+                                      <div
+                                        class="flex shrink-0 items-center justify-end gap-2"
+                                      >
+                                        <ButtonGroup>
+                                          <TooltipProvider>
+                                            <Tooltip>
+                                              <TooltipTrigger as-child>
+                                                <Button
+                                                  :aria-label="
+                                                    topPanel?.isCollapsed
+                                                      ? t(
+                                                          'layouts.app.panel.minimize'
+                                                        )
+                                                      : t(
+                                                          'layouts.app.panel.maximize'
+                                                        )
+                                                  "
+                                                  variant="outline"
+                                                  size="icon"
+                                                  @click="
+                                                    topPanel?.isCollapsed
+                                                      ? topPanel?.expand()
+                                                      : topPanel?.collapse()
                                                   "
                                                 >
-                                                  <IconX />
-                                                </InputGroupButton>
+                                                  <IconMinimize
+                                                    v-if="topPanel?.isCollapsed"
+                                                  />
+                                                  <IconMaximize v-else />
+                                                </Button>
                                               </TooltipTrigger>
                                               <TooltipContent>
                                                 {{
-                                                  t("layouts.app.tabs.close")
+                                                  topPanel?.isCollapsed
+                                                    ? t(
+                                                        "layouts.app.panel.minimize"
+                                                      )
+                                                    : t(
+                                                        "layouts.app.panel.maximize"
+                                                      )
+                                                }}
+                                              </TooltipContent>
+                                            </Tooltip>
+                                            <Tooltip>
+                                              <TooltipTrigger as-child>
+                                                <Button
+                                                  :aria-label="
+                                                    t('layouts.app.panel.close')
+                                                  "
+                                                  variant="outline"
+                                                  size="icon"
+                                                  @click="
+                                                    bottomPanel?.collapse()
+                                                  "
+                                                >
+                                                  <IconX />
+                                                </Button>
+                                              </TooltipTrigger>
+                                              <TooltipContent>
+                                                {{
+                                                  t("layouts.app.panel.close")
                                                 }}
                                               </TooltipContent>
                                             </Tooltip>
                                           </TooltipProvider>
-                                        </TabsTrigger>
-                                      </TabsList>
-                                      <div
-                                        class="sticky right-0 z-30 flex shrink-0 items-center"
-                                      >
-                                        <TooltipProvider>
-                                          <Tooltip>
-                                            <TooltipTrigger as-child>
-                                              <Button
-                                                :aria-label="
-                                                  t('layouts.app.tabs.new')
-                                                "
-                                                variant="ghost"
-                                                size="icon"
-                                                @click="newTab()"
-                                              >
-                                                <IconPlus />
-                                              </Button>
-                                            </TooltipTrigger>
-                                            <TooltipContent>
-                                              {{ t("layouts.app.tabs.new") }}
-                                            </TooltipContent>
-                                          </Tooltip>
-                                        </TooltipProvider>
+                                        </ButtonGroup>
                                       </div>
                                     </div>
-                                    <div
-                                      class="flex shrink-0 items-center justify-end gap-2"
-                                    >
-                                      <ButtonGroup>
-                                        <TooltipProvider>
-                                          <Tooltip>
-                                            <TooltipTrigger as-child>
-                                              <Button
-                                                :aria-label="
-                                                  topPanel?.isCollapsed
-                                                    ? t(
-                                                        'layouts.app.panel.minimize'
-                                                      )
-                                                    : t(
-                                                        'layouts.app.panel.maximize'
-                                                      )
-                                                "
-                                                variant="outline"
-                                                size="icon"
-                                                @click="
-                                                  topPanel?.isCollapsed
-                                                    ? topPanel?.expand()
-                                                    : topPanel?.collapse()
-                                                "
-                                              >
-                                                <IconMinimize
-                                                  v-if="topPanel?.isCollapsed"
-                                                />
-                                                <IconMaximize v-else />
-                                              </Button>
-                                            </TooltipTrigger>
-                                            <TooltipContent>
-                                              {{
-                                                topPanel?.isCollapsed
-                                                  ? t(
-                                                      "layouts.app.panel.minimize"
-                                                    )
-                                                  : t(
-                                                      "layouts.app.panel.maximize"
-                                                    )
-                                              }}
-                                            </TooltipContent>
-                                          </Tooltip>
-                                          <Tooltip>
-                                            <TooltipTrigger as-child>
-                                              <Button
-                                                :aria-label="
-                                                  t('layouts.app.panel.close')
-                                                "
-                                                variant="outline"
-                                                size="icon"
-                                                @click="bottomPanel?.collapse()"
-                                              >
-                                                <IconX />
-                                              </Button>
-                                            </TooltipTrigger>
-                                            <TooltipContent>
-                                              {{ t("layouts.app.panel.close") }}
-                                            </TooltipContent>
-                                          </Tooltip>
-                                        </TooltipProvider>
-                                      </ButtonGroup>
-                                    </div>
+                                    <ScrollContainer>
+                                      <TabsContent
+                                        v-for="tab in source"
+                                        :key="tab.id"
+                                        :value="tab.id"
+                                      >
+                                        <Terminal />
+                                      </TabsContent>
+                                      <Empty v-if="source.length === 0">
+                                        <EmptyHeader>
+                                          <EmptyMedia variant="icon">
+                                            <IconLayers />
+                                          </EmptyMedia>
+                                          <EmptyTitle>
+                                            {{
+                                              t(
+                                                "layouts.app.empty.console.title"
+                                              )
+                                            }}
+                                          </EmptyTitle>
+                                          <EmptyDescription>
+                                            {{
+                                              t(
+                                                "layouts.app.empty.console.description"
+                                              )
+                                            }}
+                                          </EmptyDescription>
+                                        </EmptyHeader>
+                                        <EmptyContent>
+                                          <Button
+                                            variant="outline"
+                                            @click="newTab()"
+                                          >
+                                            {{
+                                              t(
+                                                "layouts.app.empty.console.action"
+                                              )
+                                            }}
+                                          </Button>
+                                        </EmptyContent>
+                                      </Empty>
+                                    </ScrollContainer>
                                   </div>
-                                  <ScrollContainer>
-                                    <TabsContent
-                                      v-for="tab in source"
-                                      :key="tab.id"
-                                      :value="tab.id"
-                                    >
-                                      <Terminal />
-                                    </TabsContent>
-                                    <Empty v-if="source.length === 0">
-                                      <EmptyHeader>
-                                        <EmptyMedia variant="icon">
-                                          <IconLayers />
-                                        </EmptyMedia>
-                                        <EmptyTitle>
-                                          {{
-                                            t("layouts.app.empty.console.title")
-                                          }}
-                                        </EmptyTitle>
-                                        <EmptyDescription>
-                                          {{
-                                            t(
-                                              "layouts.app.empty.console.description"
-                                            )
-                                          }}
-                                        </EmptyDescription>
-                                      </EmptyHeader>
-                                      <EmptyContent>
-                                        <Button
-                                          variant="outline"
-                                          @click="newTab()"
-                                        >
-                                          {{
-                                            t(
-                                              "layouts.app.empty.console.action"
-                                            )
-                                          }}
-                                        </Button>
-                                      </EmptyContent>
-                                    </Empty>
-                                  </ScrollContainer>
                                 </div>
-                              </div>
-                            </Tabs>
-                          </ResizablePanel>
-                        </ContextMenuTrigger>
-                        <ContextMenuContent>
-                          <ContextMenuItem
-                            @click="
-                              topPanel?.isCollapsed
-                                ? topPanel?.expand()
-                                : topPanel?.collapse()
-                            "
-                          >
-                            <IconMinimize v-if="topPanel?.isCollapsed" />
-                            <IconMaximize v-else />
-                            {{
-                              topPanel?.isCollapsed
-                                ? t("layouts.app.panel.collapse")
-                                : t("layouts.app.panel.expand")
-                            }}
-                          </ContextMenuItem>
-                          <ContextMenuItem @click="bottomPanel?.collapse()">
-                            <IconX /> {{ t("layouts.app.panel.close") }}
-                          </ContextMenuItem>
-                        </ContextMenuContent>
-                      </ContextMenu>
-                    </ResizablePanelGroup>
-                  </ResizablePanel>
-                  <LayoutResizeHandle
-                    gutter="after"
-                    side="left"
-                    :collapsed="rightPanel?.isCollapsed"
-                    @dblclick="
-                      rightPanel?.isCollapsed
-                        ? rightPanel?.expand()
-                        : rightPanel?.collapse()
-                    "
-                  />
-                  <ContextMenu>
-                    <ContextMenuTrigger as-child>
-                      <ResizablePanel
-                        ref="rightPanel"
-                        class="rounded-3xl"
-                        collapsible
-                        :min-size="22"
-                        :default-size="28"
-                        :max-size="38"
-                        :collapsed-size="0"
-                        as-child
-                        :inert="rightPanel?.isCollapsed"
-                        @collapse="rightPanelCollapsed = true"
-                        @expand="rightPanelCollapsed = false"
-                      >
-                        <div class="grid size-full min-h-0 min-w-0">
-                          <div class="min-h-0 min-w-0 pl-2">
-                            <div
-                              :id="sidebarTargetId('right')"
-                              class="h-full grow overflow-clip rounded-3xl"
-                            ></div>
+                              </Tabs>
+                            </ResizablePanel>
+                          </ContextMenuTrigger>
+                          <ContextMenuContent>
+                            <ContextMenuItem
+                              @click="
+                                topPanel?.isCollapsed
+                                  ? topPanel?.expand()
+                                  : topPanel?.collapse()
+                              "
+                            >
+                              <IconMinimize v-if="topPanel?.isCollapsed" />
+                              <IconMaximize v-else />
+                              {{
+                                topPanel?.isCollapsed
+                                  ? t("layouts.app.panel.collapse")
+                                  : t("layouts.app.panel.expand")
+                              }}
+                            </ContextMenuItem>
+                            <ContextMenuItem @click="bottomPanel?.collapse()">
+                              <IconX /> {{ t("layouts.app.panel.close") }}
+                            </ContextMenuItem>
+                          </ContextMenuContent>
+                        </ContextMenu>
+                      </ResizablePanelGroup>
+                    </ResizablePanel>
+                    <LayoutResizeHandle
+                      gutter="after"
+                      side="left"
+                      :collapsed="rightPanel?.isCollapsed"
+                      @dblclick="
+                        rightPanel?.isCollapsed
+                          ? rightPanel?.expand()
+                          : rightPanel?.collapse()
+                      "
+                    />
+                    <ContextMenu>
+                      <ContextMenuTrigger as-child>
+                        <ResizablePanel
+                          ref="rightPanel"
+                          class="rounded-3xl"
+                          collapsible
+                          :min-size="22"
+                          :default-size="28"
+                          :max-size="38"
+                          :collapsed-size="0"
+                          as-child
+                          :inert="rightPanel?.isCollapsed"
+                          @collapse="rightPanelCollapsed = true"
+                          @expand="rightPanelCollapsed = false"
+                        >
+                          <div class="grid size-full min-h-0 min-w-0">
+                            <div class="min-h-0 min-w-0 pl-2">
+                              <div
+                                :id="sidebarTargetId('right')"
+                                class="h-full grow overflow-clip rounded-3xl"
+                              ></div>
+                            </div>
                           </div>
-                        </div>
-                      </ResizablePanel>
-                    </ContextMenuTrigger>
-                    <ContextMenuContent>
-                      <ContextMenuItem @click="rightPanel?.collapse()">
-                        <IconX /> {{ t("layouts.app.panel.close") }}
-                      </ContextMenuItem>
-                    </ContextMenuContent>
-                  </ContextMenu>
-                </ResizablePanelGroup>
-              </ResizablePanel>
-              <LayoutResizeHandle
-                gutter="after"
-                side="left"
-                :visible="hasRightDockContent"
-                :collapsed="rightDockPanel?.isCollapsed"
-                :disabled="!hasRightDockContent"
-                @dblclick="
-                  rightDockPanel?.isCollapsed
-                    ? rightDockPanel?.expand()
-                    : rightDockPanel?.collapse()
-                "
-              />
-              <ResizablePanel
-                id="app-right-dock"
-                ref="rightDockPanel"
-                collapsible
-                :default-size="32"
-                :min-size="24"
-                :max-size="50"
-                :collapsed-size="0"
-                class="min-h-0 min-w-0"
-                @collapse="
-                  animatePanels && hasRightDockContent && closeChatWindow()
-                "
-              >
-                <div class="size-full min-h-0 min-w-0 pl-2">
-                  <AiChatWindow />
-                </div>
-              </ResizablePanel>
-            </ResizablePanelGroup>
+                        </ResizablePanel>
+                      </ContextMenuTrigger>
+                      <ContextMenuContent>
+                        <ContextMenuItem @click="rightPanel?.collapse()">
+                          <IconX /> {{ t("layouts.app.panel.close") }}
+                        </ContextMenuItem>
+                      </ContextMenuContent>
+                    </ContextMenu>
+                  </ResizablePanelGroup>
+                </ResizablePanel>
+                <LayoutResizeHandle
+                  gutter="after"
+                  side="left"
+                  :visible="hasRightDockContent"
+                  :collapsed="rightDockPanel?.isCollapsed"
+                  :disabled="!hasRightDockContent"
+                  @dblclick="
+                    rightDockPanel?.isCollapsed
+                      ? rightDockPanel?.expand()
+                      : rightDockPanel?.collapse()
+                  "
+                />
+                <ResizablePanel
+                  id="app-right-dock"
+                  ref="rightDockPanel"
+                  collapsible
+                  :default-size="32"
+                  :min-size="24"
+                  :max-size="50"
+                  :collapsed-size="0"
+                  class="min-h-0 min-w-0"
+                  @collapse="
+                    animatePanels && hasRightDockContent && closeChatWindow()
+                  "
+                >
+                  <div class="size-full min-h-0 min-w-0 pl-2">
+                    <AiChatWindow />
+                  </div>
+                </ResizablePanel>
+              </ResizablePanelGroup>
+            </div>
+            <BottomBar />
           </div>
-          <BottomBar />
-        </div>
-      </SidebarInset>
-    </ResizablePanel>
-  </ResizablePanelGroup>
+        </SidebarInset>
+      </ResizablePanel>
+    </ResizablePanelGroup>
+  </div>
 </template>

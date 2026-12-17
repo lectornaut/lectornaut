@@ -1,6 +1,5 @@
 <script lang="ts" setup>
 import { useSidebar } from "@/components/ui/sidebar"
-import { useMacOSTrafficLightsVisible } from "@/composables/usePlatform"
 import { useSidebarAppearance } from "@/composables/useSidebarAppearance"
 import {
   IconChevronRight,
@@ -8,7 +7,6 @@ import {
   IconGrid2X2Plus,
   IconPanelLeftSimple,
 } from "@/data/icons"
-import { getPlatformSpecialKey } from "@/helpers/shortcuts"
 import { useAuthStore } from "@/stores/authStore"
 import { useThemeStore } from "@/stores/themeStore"
 import { useUiPreferencesStore } from "@/stores/uiPreferencesStore"
@@ -24,7 +22,7 @@ const props = withDefaults(
 )
 
 const { t } = useI18n()
-const { open, isMobile, setOpenMobile } = useSidebar()
+const { isMobile, setOpenMobile } = useSidebar()
 const authStore = useAuthStore()
 const { onboarding } = storeToRefs(authStore)
 const uiPreferencesStore = useUiPreferencesStore()
@@ -57,11 +55,6 @@ watch(railLabels, (on) => {
   if (railLeaving.value)
     railLeaveTimer = setTimeout(() => (railLeaving.value = false), 200)
 })
-
-const macOSTrafficLightsVisible = useMacOSTrafficLightsVisible()
-const showCollapsedTrigger = computed(
-  () => showsRail.value && !macOSTrafficLightsVisible.value
-)
 
 // Navigation owns the edit sheet's state; the context menu below opens it via
 // this exposed handle. (Not named `navigation` — that would shadow the
@@ -96,16 +89,22 @@ function togglePinned() {
 <template>
   <ContextMenu>
     <!-- Preview (hover card): drop the trigger's span from layout so the
-         card's max-height reaches <Sidebar> and SidebarContent can scroll. -->
+         card's max-height reaches <Sidebar> and SidebarContent can scroll.
+         Docked: the span and shadcn's wrapper div fill the panel, so the
+         container's h-full (and the footer) reaches the window's bottom. -->
     <ContextMenuTrigger
-      :class="{ contents: props.preview }"
+      :class="
+        props.preview
+          ? 'contents'
+          : 'block h-full [&>[data-slot=sidebar]]:h-full'
+      "
       :data-rail="railLabels || railLeaving ? 'labels' : undefined"
       :data-rail-leaving="railLeaving || undefined"
     >
       <Sidebar
         :collapsible="collapsibleMode"
         variant="inset"
-        class="@container/sidebar relative min-h-0 w-full pt-0 transition-none group-data-[collapsible=icon]:w-full [[data-rail=labels]_&]:[&_[data-sidebar=menu-item]]:flex [[data-rail=labels]_&]:[&_[data-sidebar=menu-item]]:justify-center"
+        class="@container/sidebar relative h-full min-h-0 w-full pt-0 transition-none group-data-[collapsible=icon]:w-full [[data-rail=labels]_&]:[&_[data-sidebar=menu-item]]:flex [[data-rail=labels]_&]:[&_[data-sidebar=menu-item]]:justify-center"
         data-tauri-drag-region="deep"
       >
         <!-- <Separator
@@ -116,54 +115,13 @@ function togglePinned() {
           orientation="vertical"
           class="absolute right-3 h-full bg-red-400"
         /> -->
-        <!-- pt +1px: the Tabbar row is 34px (32px buttons + the tabs' 1px
-             border), so this row's buttons centre on the same line. -->
-        <div
-          v-if="open || props.preview || showCollapsedTrigger"
-          v-motion-fade
-          class="flex items-center justify-between gap-2 px-2 pt-[calc(--spacing(2)+1px)] in-data-[rail=labels]:justify-center"
-          :class="{
-            'pl-[calc(var(--spacing-macos-window-controls)-(--spacing(2)))]':
-              !props.preview && macOSTrafficLightsVisible,
-            // Full width: line the toggle's icon up with the nav icons' column.
-            'pl-3': open && !props.preview && !macOSTrafficLightsVisible,
-          }"
-        >
-          <!-- <Separator class="absolute -translate-x-full bg-red-400" /> -->
-          <div class="flex items-center gap-2">
-            <TooltipProvider v-if="!props.preview">
-              <Tooltip>
-                <TooltipTrigger as-child>
-                  <AppSidebarTrigger v-motion-fade />
-                </TooltipTrigger>
-                <TooltipContent class="flex items-center gap-2 pr-2">
-                  {{ t("components.ui.toggleSidebar") }}
-                  <KbdGroup>
-                    <Kbd>{{ getPlatformSpecialKey() }}</Kbd>
-                    <Kbd>B</Kbd>
-                  </KbdGroup>
-                </TooltipContent>
-              </Tooltip>
-            </TooltipProvider>
-          </div>
-          <span
-            v-if="!props.preview && open"
-            v-motion-fade
-            class="hidden items-center @min-[192px]/sidebar:inline-flex"
-          >
-            <BackForth />
-          </span>
-        </div>
-        <SidebarHeader
-          :class="[
-            { 'mt-10': !open && !props.preview && !showCollapsedTrigger },
-          ]"
-        >
+        <SidebarHeader>
           <TeamSwitcher />
           <WorkspaceSwitcher />
         </SidebarHeader>
         <SidebarContent @click.capture="closeSidebarOnMobile">
-          <ScrollContainer class="no-scrollbar">
+          <!-- `!`: ScrollContainer's own scrollbar-thin otherwise wins. -->
+          <ScrollContainer class="no-scrollbar scrollbar-none!">
             <Navigation ref="navigationRef" :labels-leaving="railLeaving" />
           </ScrollContainer>
         </SidebarContent>
