@@ -2,9 +2,19 @@
 import { useNavigation } from "@/composables/useNavigation"
 import { isTauri, useIsFullscreen } from "@/composables/usePlatform"
 import { IconBadgeCheck, IconGripHorizontal, IconRotateCcw } from "@/data/icons"
+import { useSidebarAppearance } from "@/composables/useSidebarAppearance"
+import { RAIL_LABEL_BUTTON_CLASS } from "@/helpers/sidebarRail"
 
 const { t } = useI18n()
 const isFullscreen = useIsFullscreen()
+// The labelled rail already shows the name, so the rail tooltip repeats it.
+// `labelsLeaving` (MainSidebar's collapse fade) keeps it off until the fade
+// ends: toggling the tooltip re-creates the button and would cut the fade.
+const props = defineProps<{ labelsLeaving?: boolean }>()
+const { view: sidebarView } = useSidebarAppearance()
+const railLabels = computed(
+  () => sidebarView.value === "labels" || props.labelsLeaving
+)
 
 // Drag-reorder targets; the wiring lives in useNavigation. `el` is the live
 // sidebar list, `rosterListEl` is the edit dialog's roster list.
@@ -38,10 +48,12 @@ defineExpose({ openEdit: () => (editOpen.value = true) })
 </script>
 
 <template>
-  <SidebarGroup>
+  <SidebarGroup
+    class="[[data-rail=labels]_&]:group-data-[collapsible=icon]:px-0"
+  >
     <SidebarGroupContent
       id="tour-primary-navigation"
-      class="group-data-[collapsible=icon]:w-8"
+      class="group-data-[collapsible=icon]:w-8 [[data-rail=labels]_&]:group-data-[collapsible=icon]:w-full"
     >
       <SidebarMenu ref="el">
         <template v-if="isLoading">
@@ -56,8 +68,13 @@ defineExpose({ openEdit: () => (editOpen.value = true) })
             class="group/nav nav-item"
           >
             <SidebarMenuButton
-              class="group-has-[.router-link-active]/nav:bg-sidebar-accent group-has-[.router-link-active]/nav:text-sidebar-accent-foreground"
-              :tooltip="t('navigation.menu.' + item.id)"
+              :class="[
+                'group-has-[.router-link-active]/nav:bg-sidebar-accent group-has-[.router-link-active]/nav:text-sidebar-accent-foreground',
+                RAIL_LABEL_BUTTON_CLASS,
+              ]"
+              :tooltip="
+                railLabels ? undefined : t('navigation.menu.' + item.id)
+              "
               as-child
             >
               <RouterLink :to="item.url">

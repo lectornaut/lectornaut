@@ -63,6 +63,7 @@ export const settingsThemeDocSchema = z.object({
   pointerCursors: z.boolean().optional(),
   chatWindowMode: z.enum(["floating", "sidebar"]).optional(),
   leftDockPinned: z.boolean().optional(),
+  navigationLayout: z.enum(["horizontal", "vertical"]).optional(),
   leftDockOpen: z.boolean().optional(),
   rightDockOpen: z.boolean().optional(),
 })

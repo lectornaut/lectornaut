@@ -1,9 +1,6 @@
 <script lang="ts" setup>
 import { useSidebar } from "@/components/ui/sidebar"
-import {
-  SIDEBAR_WIDTH,
-  SIDEBAR_WIDTH_ICON,
-} from "@/components/ui/sidebar/utils"
+import { SIDEBAR_WIDTH } from "@/components/ui/sidebar/utils"
 import {
   IconArrowLeft,
   IconArrowRight,
@@ -17,6 +14,7 @@ import {
 } from "@/data/icons"
 import { sidebarTargetId } from "@/composables/useSidebarSlots"
 import { usePopout } from "@/composables/usePopout"
+import { useSidebarAppearance } from "@/composables/useSidebarAppearance"
 import { generateId } from "@/helpers/utilities"
 import { emitter } from "@/modules/mitt"
 import { useUiPreferencesStore } from "@/stores/uiPreferencesStore"
@@ -36,6 +34,7 @@ const {
   rightPanelCollapsed,
   bottomPanelCollapsed,
   sidebarPinned,
+  sidebarExpanded,
 } = storeToRefs(uiPreferencesStore)
 
 const sidebarPanel = ref<InstanceType<typeof SplitterPanel>>()
@@ -83,10 +82,20 @@ const remToPanelPercent = (rem: number, fallbackPx: number) => {
   )
 }
 
+// Full / labelled rail / icon rail / hidden, from the toggle + pin + Appearance
+// prefs (see useSidebarAppearance). `railRem` is the rail on screen, or the one
+// a full sidebar would collapse to.
+const {
+  view: sidebarView,
+  collapsedView: sidebarCollapsedView,
+  isRail,
+  railRem,
+} = useSidebarAppearance()
+
 const iconRailPanelSize = computed(() => {
   if (!viewportWidth.value) return 4
   return remToPanelPercent(
-    Number.parseFloat(SIDEBAR_WIDTH_ICON) + SIDEBAR_INSET_PADDING_REM,
+    railRem.value + SIDEBAR_INSET_PADDING_REM,
     FALLBACK_RAIL_PX
   )
 })
@@ -109,22 +118,24 @@ const sidebarPanelSizes = computed(() => {
   }
 })
 
-// Mobile renders the sidebar as a Sheet portaled out of this panel, so a
-// pinned icon-rail snap would leave a ~3rem empty strip on the left with no
-// content. Derive an effective pin state that disables pinning on mobile
-// without touching the persisted preference.
-const effectiveSidebarPinned = computed(
-  () => sidebarPinned.value && !isMobile.value
-)
+// Mobile renders the sidebar as a Sheet portaled out of this panel, so a rail
+// snap would leave an empty strip on the left with no content: no rail there.
+const sidebarIsRail = computed(() => isRail.value && !isMobile.value)
 
+// The panel is "collapsed" whenever the sidebar isn't full: at the rail width
+// for a rail, at 0 when hidden. From full it collapses to the pinned rail, or
+// to 0 when unpinned.
 const sidebarPanelCollapsedSize = computed(() =>
-  effectiveSidebarPinned.value ? iconRailPanelSize.value : 0
+  !isMobile.value && (isRail.value || sidebarCollapsedView.value !== "hidden")
+    ? iconRailPanelSize.value
+    : 0
 )
 
 const syncPanelCollapsed = (
   panel: InstanceType<typeof SplitterPanel> | undefined,
   collapsed: boolean,
-  collapsedSize?: number
+  collapsedSize?: number,
+  minSize?: number
 ) => {
   if (!panel) return
   if (collapsed) {
@@ -144,6 +155,13 @@ const syncPanelCollapsed = (
       panel.resize(collapsedSize)
     }
   } else if (panel.isCollapsed) {
+    panel.expand()
+  } else if (minSize !== undefined && (panel.getSize() ?? 0) < minSize) {
+    // Rail -> full while the collapsed size changes too (unpinned: rail
+    // width -> 0): reka no longer counts the rail as collapsed, so expand()
+    // is a no-op and the panel strands below its min. Re-collapse to the new
+    // size, then expand restores the pre-collapse width.
+    panel.resize(collapsedSize ?? 0)
     panel.expand()
   }
 }
@@ -176,7 +194,8 @@ const applyPersistedPanelState = () => {
   syncPanelCollapsed(
     sidebarPanel.value,
     isMobile.value || !sidebarOpen.value,
-    sidebarPanelCollapsedSize.value
+    sidebarPanelCollapsedSize.value,
+    sidebarPanelSizes.value.min
   )
   syncPanelCollapsed(leftPanel.value, leftPanelCollapsed.value)
   syncPanelCollapsed(rightPanel.value, rightPanelCollapsed.value)
@@ -193,15 +212,103 @@ const applyPersistedPanelState = () => {
 // pre-flush watchers run, cleared in nextTick once the cascade has settled.
 const isPanelStateInTransition = ref(false)
 
+// On a rail the handle is disabled, so any collapse/expand event is reka
+// re-snapping to a new collapsed size, never the user: ignore it (an expand
+// would otherwise read as a toggle, see AppShell's onProviderOpen). The one
+// exception is a drag that collapsed a pinned sidebar to its rail and is now
+// pulling it back out: the handle stays live until release, so honour it.
+const sidebarDragging = ref(false)
+
+// The sidebar handle spans the whole window, the others only the content row
+// (between Tabbar and the status bar). Hand it the row's offsets so its hover
+// line starts and ends where theirs do.
+const contentRow = useTemplateRef<HTMLElement>("contentRow")
+const mainGroup = useTemplateRef("mainGroup")
+const { top: contentRowTop, bottom: contentRowBottom } =
+  useElementBounding(contentRow)
+const { top: mainGroupTop, bottom: mainGroupBottom } = useElementBounding(
+  () => mainGroup.value?.$el as HTMLElement | undefined
+)
+const sidebarHandleInset = computed(() => ({
+  "--handle-inset-start": `${contentRowTop.value - mainGroupTop.value}px`,
+  "--handle-inset-end": `${mainGroupBottom.value - contentRowBottom.value}px`,
+}))
+
+// Rails have fixed widths, so reka's resize stays off there (and from a
+// collapsed panel it only reports outward drags anyway). The handle becomes a
+// gesture instead: drag out = expand, drag in = collapse (hide when
+// unpinned), click = toggle. A hidden sidebar that would come back as a rail
+// works the same way (drag out or click shows it): reka would only expand it
+// at the full sidebar's 14rem min and then toggle on every crossing. One step
+// per gesture; a double click lands one toggle (second click ignored).
+const sidebarHidden = computed(() => sidebarView.value === "hidden")
+const handleIsGesture = computed(
+  () =>
+    !isMobile.value &&
+    (sidebarIsRail.value ||
+      (sidebarHidden.value &&
+        (themeStore.themeSettings.navigationLayout === "vertical" ||
+          !sidebarExpanded.value)))
+)
+const RAIL_DRAG_PX = 12
+let railGestureMoved = false
+// Whether the press began in gesture mode. Set on mousedown, whose `detail`
+// counts clicks: the second press of a double click keeps the first's value,
+// since the first click may already have left gesture mode (rail -> full).
+// A reka drag that ends on a rail is never armed, so its release click can't
+// toggle the sidebar back.
+let railGestureArmed = false
+const onSidebarHandleMouseDown = (event: MouseEvent) => {
+  if (event.detail <= 1) railGestureArmed = handleIsGesture.value
+}
+const stepSidebar = (outward: boolean) => {
+  if (sidebarHidden.value) {
+    if (outward) uiPreferencesStore.sidebarOpen = true
+  } else if (!outward && !sidebarPinned.value) {
+    // Unpinned, dragging in hides it, as dragging the full sidebar in does.
+    uiPreferencesStore.sidebarOpen = false
+  } else {
+    sidebarExpanded.value = outward
+  }
+}
+const onSidebarHandlePointerDown = (down: PointerEvent) => {
+  if (!handleIsGesture.value || down.button !== 0) return
+  railGestureMoved = false
+  // A press released outside the window sends no pointerup here: stop on
+  // pointercancel / blur, or on the first move with no button held.
+  const stopMove = useEventListener(window, "pointermove", (move) => {
+    if (move.buttons === 0) return stop()
+    const dx = move.clientX - down.clientX
+    if (railGestureMoved || Math.abs(dx) < RAIL_DRAG_PX) return
+    railGestureMoved = true
+    stepSidebar(dx > 0)
+  })
+  const stopEnd = useEventListener(
+    window,
+    ["pointerup", "pointercancel", "blur"],
+    () => stop()
+  )
+  const stop = () => {
+    stopMove()
+    stopEnd()
+  }
+}
+const onSidebarHandleClick = (event: MouseEvent) => {
+  if (!railGestureArmed || railGestureMoved || event.detail > 1) return
+  if (sidebarHidden.value) uiPreferencesStore.sidebarOpen = true
+  else sidebarExpanded.value = !sidebarExpanded.value
+}
 const onSidebarPanelCollapse = () => {
   if (isMobile.value) return
   if (isPanelStateInTransition.value) return
+  if (sidebarIsRail.value) return
   setSidebarOpen(false)
 }
 
 const onSidebarPanelExpand = () => {
   if (isMobile.value) return
   if (isPanelStateInTransition.value) return
+  if (sidebarIsRail.value && !sidebarDragging.value) return
   setSidebarOpen(true)
 }
 
@@ -294,6 +401,7 @@ watch(
   [
     sidebarOpen,
     sidebarPinned,
+    sidebarView,
     leftPanelCollapsed,
     rightPanelCollapsed,
     bottomPanelCollapsed,
@@ -356,6 +464,7 @@ const closeTab = (id: string) => {
 
 <template>
   <ResizablePanelGroup
+    ref="mainGroup"
     direction="horizontal"
     auto-save-id="app-main-layout"
     :class="{ 'animate-layout-panels': animatePanels }"
@@ -367,24 +476,34 @@ const closeTab = (id: string) => {
       :default-size="sidebarPanelSizes.default"
       :max-size="sidebarPanelSizes.max"
       :collapsed-size="sidebarPanelCollapsedSize"
-      :inert="sidebarPanel?.isCollapsed && (!sidebarPinned || isMobile)"
+      :inert="
+        sidebarPanel?.isCollapsed && (sidebarView === 'hidden' || isMobile)
+      "
       @collapse="onSidebarPanelCollapse"
       @expand="onSidebarPanelExpand"
     >
       <MainSidebar />
     </ResizablePanel>
-    <!-- Stay mounted (hide + disable instead of v-if): reka warns, and the
-         group's handle indices shift, when a handle unmounts. -->
+    <!-- Always mounted: reka warns, and the group's handle indices shift,
+         when a handle unmounts. On a rail it's disabled for reka and driven
+         by the toggle gesture above. -->
     <LayoutResizeHandle
-      :visible="!effectiveSidebarPinned || sidebarOpen"
-      :disabled="effectiveSidebarPinned && !sidebarOpen"
+      :disabled="handleIsGesture"
+      :gesture="handleIsGesture"
+      :style="sidebarHandleInset"
       fade
       class="z-30"
       :collapsed="sidebarPanel?.isCollapsed"
+      @dragging="sidebarDragging = $event"
+      @mousedown="onSidebarHandleMouseDown"
+      @pointerdown="onSidebarHandlePointerDown"
+      @click="onSidebarHandleClick"
       @dblclick="
-        sidebarPanel?.isCollapsed
+        railGestureArmed ||
+        handleIsGesture ||
+        (sidebarPanel?.isCollapsed
           ? sidebarPanel?.expand()
-          : sidebarPanel?.collapse()
+          : sidebarPanel?.collapse())
       "
     />
     <ResizablePanel as-child>
@@ -392,8 +511,9 @@ const closeTab = (id: string) => {
         <div class="flex min-h-0 min-w-0 grow flex-col">
           <Tabbar />
           <div
+            ref="contentRow"
             class="flex min-h-0 min-w-0 grow self-stretch overscroll-none scroll-smooth px-2 transition-[padding] duration-200 ease-in-out"
-            :class="{ 'pl-0': effectiveSidebarPinned && !sidebarOpen }"
+            :class="{ 'pl-0': sidebarIsRail }"
           >
             <ResizablePanelGroup
               direction="horizontal"

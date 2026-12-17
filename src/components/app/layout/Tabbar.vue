@@ -5,6 +5,7 @@ import { useMacOSWindowControls } from "@/composables/useMacOSWindowControls"
 import { useMacOSTrafficLightsVisible } from "@/composables/usePlatform"
 import { useMenuAwareHoverCard } from "@/composables/useMenuAwareHoverCard"
 import { useShortcutKeys } from "@/composables/useShortcutKeys"
+import { useSidebarAppearance } from "@/composables/useSidebarAppearance"
 import { useTabActions } from "@/composables/useTabRouterSync"
 import { useTabs } from "@/composables/useTabs"
 import {
@@ -15,7 +16,7 @@ import {
   IconGalleryHorizontalEnd,
   IconHistory,
   IconPanelBottom,
-  IconPanelLeftSimple,
+  IconPanelLeft,
   IconPanelRight,
   IconPenLine,
   IconPin,
@@ -72,12 +73,12 @@ const {
 
 // Panel/sidebar collapse flags live in the per-user UI-preferences store.
 const uiPreferencesStore = useUiPreferencesStore()
-const {
-  leftPanelCollapsed,
-  rightPanelCollapsed,
-  bottomPanelCollapsed,
-  sidebarPinned,
-} = storeToRefs(uiPreferencesStore)
+const { leftPanelCollapsed, rightPanelCollapsed, bottomPanelCollapsed } =
+  storeToRefs(uiPreferencesStore)
+// Hidden sidebar → its trigger + hover peek live here; on a rail the tab bar
+// clears the macOS traffic lights by the rail's width (--sidebar-width-icon),
+// never under p-2: flush to the panel edge, its overflow clips the focus ring.
+const { view: sidebarView, isRail: sidebarIsRail } = useSidebarAppearance()
 
 // Display strings for the keyboard shortcuts surfaced in menus/tooltips.
 const leftPanelKeys = useShortcutKeys("Sidebar.Left.Toggle")
@@ -338,13 +339,13 @@ watch(copied, (isCopied) => {
           :class="{
             'pl-macos-window-controls':
               macOSTrafficLightsVisible &&
-              (isMobile || (!open && !sidebarPinned)),
-            'pl-[calc(var(--spacing-macos-window-controls)-var(--sidebar-width-icon)-(--spacing(4)))]':
-              macOSTrafficLightsVisible && !isMobile && !open && sidebarPinned,
+              (isMobile || sidebarView === 'hidden'),
+            'pl-[max(--spacing(2),calc(var(--spacing-macos-window-controls)-var(--sidebar-width-icon)-(--spacing(4))))]':
+              macOSTrafficLightsVisible && !isMobile && sidebarIsRail,
           }"
         >
           <HoverCard
-            v-if="!isMobile && !open && !sidebarPinned"
+            v-if="!isMobile && sidebarView === 'hidden'"
             :open="sidebarPeekOpen"
             :open-delay="500"
             :close-delay="0"
@@ -364,9 +365,7 @@ watch(copied, (isCopied) => {
             </HoverCardContent>
           </HoverCard>
           <TooltipProvider
-            v-else-if="
-              isMobile || (!open && sidebarPinned && macOSTrafficLightsVisible)
-            "
+            v-else-if="isMobile || (sidebarIsRail && macOSTrafficLightsVisible)"
           >
             <Tooltip>
               <TooltipTrigger as-child>
@@ -693,7 +692,7 @@ watch(copied, (isCopied) => {
                 <TooltipTrigger as-child>
                   <Button
                     :aria-label="t('tabs.newTab')"
-                    variant="outline"
+                    variant="secondary"
                     size="icon-sm"
                     @click="openNewTab"
                   >
@@ -895,7 +894,7 @@ watch(copied, (isCopied) => {
                           "
                           @select.prevent
                         >
-                          <IconPanelLeftSimple
+                          <IconPanelLeft
                             :weight="leftPanelCollapsed ? 'regular' : 'duotone'"
                           />
                           {{ t("layouts.app.statusBar.leftPanel") }}

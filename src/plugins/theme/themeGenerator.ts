@@ -3,8 +3,9 @@ import {
   ANCHOR_FAMILY,
   BASE_FAMILIES,
   DESTRUCTIVE_FAMILY,
-  DESTRUCTIVE_SHADE,
+  NEUTRAL_MUTED_SHADE,
   paletteVar,
+  RING_SHADE,
   type AccentFamily,
   type BaseFamily,
 } from "../../utils/theme/families.ts"
@@ -12,6 +13,9 @@ import {
   buildBaseTokens,
   paletteColor,
   pickContrastVar,
+  readableDestructiveShade,
+  readableShade,
+  RING_MIN_CONTRAST,
   THEME_COLOR_ALPHA_TOKENS,
   type BaseSourceToken,
 } from "../../utils/theme/tokens.ts"
@@ -37,12 +41,10 @@ const SIZE_TOKENS = {
 
 const LIGHT_ACCENT_SHADES = {
   primary: 300,
-  ring: 400,
   charts: [500, 600, 700, 800, 900],
 } as const
 const DARK_ACCENT_SHADES = {
   primary: 700,
-  ring: 600,
   charts: [500, 400, 300, 200, 100],
 } as const
 
@@ -86,26 +88,34 @@ export const BACKGROUND_ALPHA_DEFAULTS = {
 // Per-source-token palette shades for the two base renderers. Both expand
 // through the shared `buildBaseTokens` graph, so only the source values (and,
 // for presets, the white/near-black background) differ between them.
+// - `muted` and `input` are half steps (150/250, 850/750): full shades read
+//   heavy on fields and switch tracks.
+// - Light `secondary` is 200, mirroring dark 900 vs muted 850: 100 vanished on
+//   the translucent chrome (white/50 over grey vibrancy lands on ~100).
+// - Destructive is measured on `card` (where it sits), so the heavier
+//   `secondary` doesn't push light red past 700.
 const PRESET_SOURCE_SHADES = {
   light: {
     foreground: 800,
     card: 50,
     "card-foreground": 900,
-    secondary: 100,
-    muted: 200,
+    secondary: 200,
+    muted: NEUTRAL_MUTED_SHADE.light,
     "muted-foreground": 600,
+    input: 250,
   },
   dark: {
     foreground: 200,
     card: 900,
     "card-foreground": 100,
     secondary: 900,
-    muted: 800,
+    muted: NEUTRAL_MUTED_SHADE.dark,
     "muted-foreground": 400,
+    input: 750,
   },
 } satisfies Record<
   ThemeMode,
-  Record<Exclude<BaseSourceToken, "background">, number>
+  Record<Exclude<BaseSourceToken, "background" | "border">, number>
 >
 
 const ACCENT_BASE_SOURCE_SHADES = {
@@ -114,9 +124,10 @@ const ACCENT_BASE_SOURCE_SHADES = {
     foreground: 950,
     card: 100,
     "card-foreground": 950,
-    secondary: 100,
-    muted: 200,
+    secondary: 200,
+    muted: NEUTRAL_MUTED_SHADE.light,
     "muted-foreground": 600,
+    input: 250,
   },
   dark: {
     background: 950,
@@ -124,10 +135,28 @@ const ACCENT_BASE_SOURCE_SHADES = {
     card: 900,
     "card-foreground": 100,
     secondary: 900,
-    muted: 800,
+    muted: NEUTRAL_MUTED_SHADE.dark,
     "muted-foreground": 400,
+    input: 750,
   },
-} satisfies Record<ThemeMode, Record<BaseSourceToken, number>>
+} satisfies Record<
+  ThemeMode,
+  Record<Exclude<BaseSourceToken, "border">, number>
+>
+
+function withReadableMutedText<
+  T extends { muted: number; "muted-foreground": number },
+>(family: AccentFamily | BaseFamily, shades: T, mode: ThemeMode): T {
+  return {
+    ...shades,
+    "muted-foreground": readableShade(
+      family,
+      shades["muted-foreground"],
+      paletteColor(family, shades.muted),
+      mode
+    ),
+  }
+}
 
 // Preset base: the active base family's shades on a white (light) or
 // near-black (dark) surface. Dark never sits on pure black (a lighter card on a
@@ -138,17 +167,22 @@ export function buildPresetBaseTokens(
   family: BaseFamily,
   mode: ThemeMode
 ): ThemeTokens {
-  const shades = PRESET_SOURCE_SHADES[mode]
+  const shades = withReadableMutedText(family, PRESET_SOURCE_SHADES[mode], mode)
 
-  return buildBaseTokens(
-    (token) =>
-      token === "background"
-        ? mode === LIGHT_MODE
-          ? "var(--color-white)"
-          : `color-mix(in oklab, ${paletteVar(family, 950)} 50%, ${paletteVar(ANCHOR_FAMILY, 950)})`
-        : paletteVar(family, shades[token]),
-    (target) => `var(--${target})`
-  )
+  return {
+    ...buildBaseTokens(
+      (token) =>
+        token === "background"
+          ? mode === LIGHT_MODE
+            ? "var(--color-white)"
+            : `color-mix(in oklab, ${paletteVar(family, 950)} 50%, ${paletteVar(ANCHOR_FAMILY, 950)})`
+          : token === "border"
+            ? borderBetween(family, shades)
+            : paletteVar(family, shades[token]),
+      (target) => `var(--${target})`
+    ),
+    ...buildDestructiveTokens(paletteColor(family, shades.card), mode),
+  }
 }
 
 // Accent-as-base (`data-base="accent"`): an accent family tinting every
@@ -157,12 +191,58 @@ export function buildAccentBaseTokens(
   family: AccentFamily,
   mode: ThemeMode
 ): ThemeTokens {
-  const shades = ACCENT_BASE_SOURCE_SHADES[mode]
-
-  return buildBaseTokens(
-    (token) => paletteVar(family, shades[token]),
-    (target) => `var(--${target})`
+  const shades = withReadableMutedText(
+    family,
+    ACCENT_BASE_SOURCE_SHADES[mode],
+    mode
   )
+
+  return {
+    ...buildBaseTokens(
+      (token) =>
+        token === "border"
+          ? borderBetween(family, shades)
+          : paletteVar(family, shades[token]),
+      (target) => `var(--${target})`
+    ),
+    ...buildDestructiveTokens(paletteColor(family, shades.card), mode),
+    // Higher specificity than the accent block: re-check the ring on this
+    // accent-tinted surface instead of the neutral one.
+    ...buildRingTokens(family, paletteColor(family, shades.muted), mode),
+  }
+}
+
+// Border sits two-thirds of the way from `muted` to `input`: distinct from
+// muted fills (selected rows, drawers) on tinted bases too, still quieter
+// than a full `input` step.
+function borderBetween(
+  family: AccentFamily | BaseFamily,
+  shades: { muted: number; input: number }
+): string {
+  return `color-mix(in oklab, ${paletteVar(family, shades.muted)}, ${paletteVar(family, shades.input)} 67%)`
+}
+
+// Ring hue from the accent family, shade stepped until it reads on `against`.
+function buildRingTokens(
+  family: AccentFamily | BaseFamily,
+  against: string,
+  mode: ThemeMode
+): ThemeTokens {
+  const ring = paletteVar(
+    family,
+    readableShade(family, RING_SHADE[mode], against, mode, RING_MIN_CONTRAST)
+  )
+  return { "--ring": ring, "--sidebar-ring": ring }
+}
+
+function buildDestructiveTokens(floor: string, mode: ThemeMode): ThemeTokens {
+  const shade = readableDestructiveShade(floor, mode)
+  return {
+    "--destructive": paletteVar(DESTRUCTIVE_FAMILY, shade),
+    "--destructive-foreground": pickContrastVar(
+      paletteColor(DESTRUCTIVE_FAMILY, shade)
+    ),
+  }
 }
 
 export function buildAccentTokens(
@@ -171,15 +251,15 @@ export function buildAccentTokens(
 ): ThemeTokens {
   const shades = mode === LIGHT_MODE ? LIGHT_ACCENT_SHADES : DARK_ACCENT_SHADES
   const primary = paletteColor(family, shades.primary)
-  const destructive = paletteColor(DESTRUCTIVE_FAMILY, DESTRUCTIVE_SHADE[mode])
 
   return {
     "--primary": paletteVar(family, shades.primary),
     "--primary-foreground": pickContrastVar(primary),
-    "--destructive": paletteVar(DESTRUCTIVE_FAMILY, DESTRUCTIVE_SHADE[mode]),
-    "--destructive-foreground": pickContrastVar(destructive),
-    "--ring": paletteVar(family, shades.ring),
-    "--sidebar-ring": paletteVar(family, shades.ring),
+    ...buildRingTokens(
+      family,
+      paletteColor(ANCHOR_FAMILY, NEUTRAL_MUTED_SHADE[mode]),
+      mode
+    ),
     "--chart-1": paletteVar(family, shades.charts[0]),
     "--chart-2": paletteVar(family, shades.charts[1]),
     "--chart-3": paletteVar(family, shades.charts[2]),

@@ -28,6 +28,8 @@ const props = withDefaults(
      * with the panel), and the handle centres itself on the gap.
      */
     gutter?: "before" | "after"
+    /** Fixed-width target (sidebar rail): click/drag toggles, no resizing. */
+    gesture?: boolean
   }>(),
   {
     direction: "horizontal",
@@ -37,6 +39,7 @@ const props = withDefaults(
     visible: true,
     fade: false,
     gutter: undefined,
+    gesture: false,
   }
 )
 
@@ -94,6 +97,7 @@ const collapseLabel = computed(() =>
           :disabled="isDisabled"
           :data-collapsed="collapsed ? '' : undefined"
           :data-gutter="gutter"
+          :data-gesture="gesture ? '' : undefined"
           :class="[
             'layout-resize-handle z-20 bg-transparent after:rounded-full focus-visible:ring-0 focus-visible:ring-offset-0 focus-visible:outline-none',
             props.class,
@@ -102,7 +106,18 @@ const collapseLabel = computed(() =>
         />
       </TooltipTrigger>
       <TooltipContent :side="side" class="p-1!">
-        <div class="flex flex-col gap-1">
+        <div
+          v-if="gesture"
+          class="bg-accent/5 flex flex-col gap-2 rounded-lg p-2"
+        >
+          <span class="flex items-center gap-2">
+            <IconHand /> {{ t("tooltips.dragToToggle") }}
+          </span>
+          <span class="flex items-center gap-2">
+            <IconPointerClick /> {{ t("tooltips.clickToToggle") }}
+          </span>
+        </div>
+        <div v-else class="flex flex-col gap-1">
           <div class="bg-accent/5 flex flex-col gap-2 rounded-lg p-2">
             <span class="flex items-center gap-2">
               <IconHand /> {{ t("tooltips.dragToResize") }}
@@ -179,20 +194,31 @@ const collapseLabel = computed(() =>
   top: calc(var(--spacing) * -0.5);
 }
 
+.layout-resize-handle[data-gesture] {
+  cursor: col-resize;
+}
+
 .layout-resize-handle::before {
   content: "";
   position: absolute;
   pointer-events: auto;
 }
 
+/* Gesture mode is disabled for reka, which then stops updating its state
+   attribute (it can stay "hover" after the drag that collapsed the sidebar):
+   ignore it there and use real :hover / :active instead. */
 .layout-resize-handle:is(
     :focus-visible,
-    [data-resize-handle-state="hover"]
+    [data-resize-handle-state="hover"]:not([data-gesture]),
+    [data-gesture]:hover
   )::after {
   background-color: var(--muted);
 }
 
-.layout-resize-handle[data-resize-handle-state="drag"]::after {
+.layout-resize-handle:is(
+    [data-resize-handle-state="drag"]:not([data-gesture]),
+    [data-gesture]:active
+  )::after {
   background-color: var(--foreground);
 }
 
@@ -204,11 +230,15 @@ const collapseLabel = computed(() =>
 
 .layout-resize-handle[data-orientation="horizontal"]:is(
     :focus-visible,
-    [data-resize-handle-state="hover"],
-    [data-resize-handle-state="drag"]
+    [data-resize-handle-state="hover"]:not([data-gesture]),
+    [data-resize-handle-state="drag"]:not([data-gesture]),
+    [data-gesture]:hover,
+    [data-gesture]:active
   )::after {
-  top: calc(var(--spacing) * 6);
-  bottom: calc(var(--spacing) * 6);
+  /* --handle-inset-*: extra offset for a handle taller than its neighbours
+     (MainLayout's sidebar handle), so every hover line lines up. */
+  top: calc(var(--handle-inset-start, 0px) + var(--spacing) * 6);
+  bottom: calc(var(--handle-inset-end, 0px) + var(--spacing) * 6);
 }
 
 .layout-resize-handle[data-orientation="horizontal"][data-collapsed] {

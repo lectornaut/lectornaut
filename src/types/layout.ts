@@ -18,6 +18,7 @@ export interface LayoutTabIndicator {
 export interface NavigationUiState {
   sidebarOpen: boolean
   sidebarPinned: boolean
+  sidebarExpanded: boolean
   leftPanelCollapsed: boolean
   rightPanelCollapsed: boolean
   bottomPanelCollapsed: boolean

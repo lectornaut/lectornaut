@@ -27,6 +27,7 @@ import { isTauri, platform } from "@/composables/usePlatform"
 import { state as resolvedTheme } from "@/modules/theme"
 import { useAppPreferencesStore } from "@/stores/appPreferencesStore"
 import { useThemeStore } from "@/stores/themeStore"
+import { useUiPreferencesStore } from "@/stores/uiPreferencesStore"
 import type { ChatWindowMode } from "@/types/settings"
 import { normalizeHexColor } from "@/utils/theme/customTheme"
 import { storeToRefs } from "pinia"
@@ -37,6 +38,14 @@ const { t } = useI18n()
 const themeStore = useThemeStore()
 const { themeSettings } = storeToRefs(themeStore)
 const { dockIcon, nativeFontSmoothing } = storeToRefs(useAppPreferencesStore())
+// Same switches as the sidebar's right-click "Sidebar layout" menu.
+const { sidebarPinned, sidebarExpanded } = storeToRefs(useUiPreferencesStore())
+const selectedSidebarView = computed({
+  get: () => (sidebarExpanded.value ? "expanded" : "collapsed"),
+  set: (value: "expanded" | "collapsed") => {
+    sidebarExpanded.value = value === "expanded"
+  },
+})
 
 const selectedTheme = computed({
   get: () => themeSettings.value.mode,
@@ -167,6 +176,13 @@ const handleToggleReducedMotion = (value: unknown) => {
 
 const handleToggleFontSmoothing = (value: unknown) => {
   nativeFontSmoothing.value = value === true
+  toast.success(t("settings.appearance.updateSuccess"), {
+    duration: TOAST_DURATION.short,
+  })
+}
+
+const handleToggleSidebarPinned = (value: unknown) => {
+  sidebarPinned.value = value === true
   toast.success(t("settings.appearance.updateSuccess"), {
     duration: TOAST_DURATION.short,
   })
@@ -567,6 +583,74 @@ const accentSwatchStyle = (option: ColorSwatch<AccentId>) => ({
             id="pointer-cursors"
             :model-value="selectedPointerCursors"
             @update:model-value="handleTogglePointerCursors"
+          />
+        </Field>
+      </FieldSet>
+      <FieldSeparator />
+      <FieldSet>
+        <Field orientation="horizontal">
+          <FieldContent>
+            <FieldLabel for="sidebar-view">
+              {{ t("settings.appearance.sidebarView.label") }}
+            </FieldLabel>
+            <FieldDescription>
+              {{ t("settings.appearance.sidebarView.description") }}
+            </FieldDescription>
+          </FieldContent>
+          <Select v-model="selectedSidebarView">
+            <SelectTrigger id="sidebar-view">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectGroup>
+                <SelectItem value="expanded">
+                  {{ t("settings.sidebarRail.iconsAndText") }}
+                </SelectItem>
+                <SelectItem value="collapsed">
+                  {{ t("settings.sidebarRail.iconsOnly") }}
+                </SelectItem>
+              </SelectGroup>
+            </SelectContent>
+          </Select>
+        </Field>
+        <Field orientation="horizontal">
+          <FieldContent>
+            <FieldLabel for="navigation-layout">
+              {{ t("settings.appearance.navigationLayout.label") }}
+            </FieldLabel>
+            <FieldDescription>
+              {{ t("settings.appearance.navigationLayout.description") }}
+            </FieldDescription>
+          </FieldContent>
+          <Select v-model="themeSettings.navigationLayout">
+            <SelectTrigger id="navigation-layout">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectGroup>
+                <SelectItem value="horizontal">
+                  {{ t("settings.appearance.navigationLayout.horizontal") }}
+                </SelectItem>
+                <SelectItem value="vertical">
+                  {{ t("settings.appearance.navigationLayout.vertical") }}
+                </SelectItem>
+              </SelectGroup>
+            </SelectContent>
+          </Select>
+        </Field>
+        <Field orientation="horizontal">
+          <FieldContent>
+            <FieldLabel for="sidebar-pinned">
+              {{ t("settings.appearance.sidebarPinned.label") }}
+            </FieldLabel>
+            <FieldDescription>
+              {{ t("settings.appearance.sidebarPinned.description") }}
+            </FieldDescription>
+          </FieldContent>
+          <Switch
+            id="sidebar-pinned"
+            :model-value="sidebarPinned"
+            @update:model-value="handleToggleSidebarPinned"
           />
         </Field>
       </FieldSet>

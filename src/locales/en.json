@@ -561,6 +561,8 @@
     "closePanel": "Close panel",
     "doubleClickToggle": "Double click to toggle",
     "dragToResize": "Drag to resize",
+    "dragToToggle": "Drag to expand or collapse",
+    "clickToToggle": "Click to toggle",
     "leftArrowCollapse": "← Collapse",
     "leftArrowExpand": "← Expand",
     "rightArrowCollapse": "→ Collapse",
@@ -645,6 +647,10 @@
     "typeToConfirm": "Type {phrase} to confirm"
   },
   "settings": {
+    "sidebarRail": {
+      "iconsOnly": "Icons only",
+      "iconsAndText": "Icons and text"
+    },
     "connectionResources": {
       "agentTitle": "Connection Agents",
       "toolTitle": "Connection Tools",
@@ -1809,6 +1815,20 @@
         "description": "Show Ask AI and pinned chats in a floating window or the right sidebar.",
         "floating": "Floating window",
         "sidebar": "Sidebar dock"
+      },
+      "sidebarPinned": {
+        "label": "Pin sidebar",
+        "description": "Keep the sidebar docked. When unpinned it slides away and opens over the page."
+      },
+      "sidebarView": {
+        "label": "Sidebar view",
+        "description": "Show icons with their names, or icons only."
+      },
+      "navigationLayout": {
+        "label": "Sidebar layout",
+        "description": "Show labels beside icons or under them when the sidebar is expanded.",
+        "horizontal": "Horizontal",
+        "vertical": "Vertical"
       }
     },
     "workflows": {
@@ -4113,10 +4133,9 @@
       "sidebar": {
         "close": "Close sidebar",
         "edit": "Edit navigation",
-        "expand": "Expand sidebar",
-        "minimize": "Minimize sidebar",
-        "pin": "Pin sidebar",
-        "unpin": "Unpin sidebar"
+        "layout": "Layout",
+        "view": "View",
+        "pin": "Pin sidebar"
       },
       "empty": {
         "console": {

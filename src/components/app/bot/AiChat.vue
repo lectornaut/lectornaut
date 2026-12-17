@@ -765,7 +765,12 @@ const renderedMessages = computed(() =>
             :key="message.id"
             :message-id="message.id"
             :scroll-anchor="message.role === 'user'"
+            class="-m-1 p-1"
           >
+            <!-- The item's `content-visibility:auto` implies paint
+                 containment, clipping focus rings (`ring-3`) on controls
+                 flush with its edge. `-m-1 p-1` gives them 4px to paint
+                 into with no layout shift. -->
             <!-- A turn fired from a generative-UI surface: it reads as the
                  user's reply (same bubble as typed text), the field
                  label as a quiet caption above the picked value(s). No

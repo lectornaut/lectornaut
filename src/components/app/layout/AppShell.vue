@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import { isTauri } from "@/composables/usePlatform"
+import { useSidebarAppearance } from "@/composables/useSidebarAppearance"
 import { useTeamActions } from "@/composables/useTeamActions"
 import { useWorkspaceActions } from "@/composables/useWorkspaceActions"
 import { emitter } from "@/modules/mitt"
@@ -15,7 +16,8 @@ const { currentTeam, isLoading: isTeamLoading } = useTeamActions()
 const { currentWorkspace, isBootstrapping: isWorkspaceBootstrapping } =
   useWorkspaceActions()
 const uiPreferencesStore = useUiPreferencesStore()
-const { sidebarOpen, sidebarWidth } = storeToRefs(uiPreferencesStore)
+const { sidebarOpen, sidebarPinned, sidebarExpanded, sidebarWidth } =
+  storeToRefs(uiPreferencesStore)
 
 const themeStore = useThemeStore()
 const { themeSettings } = storeToRefs(themeStore)
@@ -27,6 +29,22 @@ const reduceTransparency = useMediaQuery(
 const isSidebarTranslucent = computed(
   () => themeSettings.value.translucentSidebar && !reduceTransparency.value
 )
+
+// shadcn's `open` means "showing the full-width sidebar"; useSidebarAppearance
+// maps the pin, expand/collapse and layout switches to full / rail / hidden.
+// ⌘B (shadcn's toggle) flips expand/collapse when pinned, shown/hidden when not.
+const { view: sidebarView, railRem } = useSidebarAppearance()
+const providerOpen = computed(() => sidebarView.value === "full")
+const onProviderOpen = (next: boolean) => {
+  const flag = sidebarPinned.value ? sidebarExpanded : sidebarOpen
+  const fullReachable =
+    themeSettings.value.navigationLayout === "horizontal" &&
+    (sidebarPinned.value || sidebarExpanded.value)
+  if (fullReachable) flag.value = next
+  // No full state to toggle out of, so shadcn's open stays false and its
+  // setOpen(!open) always asks for true: treat it as a toggle.
+  else if (next) flag.value = !flag.value
+}
 
 const billingStore = useBillingStore()
 const { canUseFeature } = billingStore
@@ -128,9 +146,13 @@ onBeforeUnmount(() =>
 
 <template>
   <SidebarProvider
-    v-model:open="sidebarOpen"
+    :open="providerOpen"
     :class="{ 'bg-transparent!': isSidebarTranslucent }"
-    :style="{ '--sidebar-width': `${sidebarWidth}rem` }"
+    :style="{
+      '--sidebar-width': `${sidebarWidth}rem`,
+      '--sidebar-width-icon': `${railRem}rem`,
+    }"
+    @update:open="onProviderOpen"
   >
     <div class="flex size-full min-h-0 min-w-0 grow flex-col overflow-clip">
       <div class="flex min-h-0 min-w-0 grow" data-tauri-drag-region>

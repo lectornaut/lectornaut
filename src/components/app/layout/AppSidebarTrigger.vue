@@ -1,11 +1,25 @@
 <script setup lang="ts">
 // App-level stand-in for shadcn's <SidebarTrigger>, whose icon is hardcoded
-// regular. Ours goes duotone while the sidebar (or its mobile sheet) is open.
+// regular. Ours goes duotone while the flag ⌘B flips is on (see AppShell's
+// onProviderOpen): expanded when pinned, shown when unpinned, so a visible
+// rail reads "on" too. shadcn's `open` alone means full width only.
 import { useSidebar } from "@/components/ui/sidebar"
 import { IconPanelLeftSimple } from "@/data/icons"
+import { useUiPreferencesStore } from "@/stores/uiPreferencesStore"
+import { storeToRefs } from "pinia"
 
 const { t } = useI18n()
-const { toggleSidebar, open, openMobile, isMobile } = useSidebar()
+const { toggleSidebar, openMobile, isMobile } = useSidebar()
+const { sidebarOpen, sidebarPinned, sidebarExpanded } = storeToRefs(
+  useUiPreferencesStore()
+)
+const on = computed(() =>
+  isMobile.value
+    ? openMobile.value
+    : sidebarPinned.value
+      ? sidebarExpanded.value
+      : sidebarOpen.value
+)
 </script>
 
 <template>
@@ -19,7 +33,7 @@ const { toggleSidebar, open, openMobile, isMobile } = useSidebar()
   >
     <IconPanelLeftSimple
       class="cn-rtl-flip"
-      :weight="(isMobile ? openMobile : open) ? 'duotone' : 'regular'"
+      :weight="on ? 'duotone' : 'regular'"
     />
   </Button>
 </template>

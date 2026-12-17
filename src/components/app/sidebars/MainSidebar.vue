@@ -1,18 +1,16 @@
 <script lang="ts" setup>
 import { useSidebar } from "@/components/ui/sidebar"
 import { useMacOSTrafficLightsVisible } from "@/composables/usePlatform"
+import { useSidebarAppearance } from "@/composables/useSidebarAppearance"
 import {
   IconChevronRight,
   IconGift,
   IconGrid2X2Plus,
-  IconMinus,
-  IconPin,
-  IconPinOff,
-  IconPlus,
-  IconX,
+  IconPanelLeftSimple,
 } from "@/data/icons"
 import { getPlatformSpecialKey } from "@/helpers/shortcuts"
 import { useAuthStore } from "@/stores/authStore"
+import { useThemeStore } from "@/stores/themeStore"
 import { useUiPreferencesStore } from "@/stores/uiPreferencesStore"
 import { storeToRefs } from "pinia"
 
@@ -26,19 +24,43 @@ const props = withDefaults(
 )
 
 const { t } = useI18n()
-const { open, isMobile, setOpenMobile, toggleSidebar } = useSidebar()
+const { open, isMobile, setOpenMobile } = useSidebar()
 const authStore = useAuthStore()
 const { onboarding } = storeToRefs(authStore)
 const uiPreferencesStore = useUiPreferencesStore()
-const { agentsSidebarVisible, sidebarPinned } = storeToRefs(uiPreferencesStore)
+const { agentsSidebarVisible, sidebarPinned, sidebarExpanded } =
+  storeToRefs(uiPreferencesStore)
+const { themeSettings } = storeToRefs(useThemeStore())
+
+// full / labels / icons / hidden from the pin, expand and layout switches.
+// shadcn's `open` here means "showing full", not expanded.
+const { view, isRail } = useSidebarAppearance()
+const showsRail = computed(
+  () => !props.preview && !isMobile.value && isRail.value
+)
+const railLabels = computed(() => showsRail.value && view.value === "labels")
+
+// Labels -> icons rail: hold the labelled layout while the width shrinks
+// (the panel's 200ms flex-grow transition) and fade the captions out, so the
+// collapse animates like the expand does. Any other change applies at once.
+// Reduced motion (app toggle or OS) kills that transition, so skip the hold.
+const prefersReducedMotion = usePreferredReducedMotion()
+const railLeaving = ref(false)
+let railLeaveTimer: ReturnType<typeof setTimeout> | undefined
+watch(railLabels, (on) => {
+  clearTimeout(railLeaveTimer)
+  railLeaving.value =
+    !on &&
+    showsRail.value &&
+    !themeSettings.value.reducedMotion &&
+    prefersReducedMotion.value !== "reduce"
+  if (railLeaving.value)
+    railLeaveTimer = setTimeout(() => (railLeaving.value = false), 200)
+})
 
 const macOSTrafficLightsVisible = useMacOSTrafficLightsVisible()
 const showCollapsedTrigger = computed(
-  () =>
-    !isMobile.value &&
-    sidebarPinned.value &&
-    !open.value &&
-    !macOSTrafficLightsVisible.value
+  () => showsRail.value && !macOSTrafficLightsVisible.value
 )
 
 // Navigation owns the edit sheet's state; the context menu below opens it via
@@ -47,14 +69,23 @@ const showCollapsedTrigger = computed(
 const navigationRef = ref<{ openEdit: () => void }>()
 
 // In preview mode (e.g. settings preview) the sidebar must stay fully open and
-// non-collapsible; otherwise pin → icon rail, unpin → slide-out offcanvas.
+// non-collapsible; otherwise it slides offcanvas only when hidden, and every
+// rail (pinned collapse, or a rail-style expanded sidebar) is shadcn's icon mode.
 const collapsibleMode = computed<"none" | "icon" | "offcanvas">(() => {
   if (props.preview) return "none"
-  return sidebarPinned.value ? "icon" : "offcanvas"
+  return view.value === "hidden" ? "offcanvas" : "icon"
 })
 
 function closeSidebarOnMobile() {
   if (isMobile.value) setOpenMobile(false)
+}
+
+// Expanded = icons + text, collapsed = icons only (radio values).
+const expandedChoice = computed(() =>
+  sidebarExpanded.value ? "expanded" : "collapsed"
+)
+function setExpandedChoice(value: unknown) {
+  sidebarExpanded.value = value === "expanded"
 }
 
 function togglePinned() {
@@ -66,11 +97,15 @@ function togglePinned() {
   <ContextMenu>
     <!-- Preview (hover card): drop the trigger's span from layout so the
          card's max-height reaches <Sidebar> and SidebarContent can scroll. -->
-    <ContextMenuTrigger :class="{ contents: props.preview }">
+    <ContextMenuTrigger
+      :class="{ contents: props.preview }"
+      :data-rail="railLabels || railLeaving ? 'labels' : undefined"
+      :data-rail-leaving="railLeaving || undefined"
+    >
       <Sidebar
         :collapsible="collapsibleMode"
         variant="inset"
-        class="@container/sidebar relative min-h-0 w-full pt-0 transition-none group-data-[collapsible=icon]:w-full"
+        class="@container/sidebar relative min-h-0 w-full pt-0 transition-none group-data-[collapsible=icon]:w-full [[data-rail=labels]_&]:[&_[data-sidebar=menu-item]]:flex [[data-rail=labels]_&]:[&_[data-sidebar=menu-item]]:justify-center"
         data-tauri-drag-region="deep"
       >
         <!-- <Separator
@@ -81,13 +116,17 @@ function togglePinned() {
           orientation="vertical"
           class="absolute right-3 h-full bg-red-400"
         /> -->
+        <!-- pt +1px: the Tabbar row is 34px (32px buttons + the tabs' 1px
+             border), so this row's buttons centre on the same line. -->
         <div
           v-if="open || props.preview || showCollapsedTrigger"
           v-motion-fade
-          class="flex items-center justify-between gap-2 px-2 pt-2"
+          class="flex items-center justify-between gap-2 px-2 pt-[calc(--spacing(2)+1px)] in-data-[rail=labels]:justify-center"
           :class="{
             'pl-[calc(var(--spacing-macos-window-controls)-(--spacing(2)))]':
               !props.preview && macOSTrafficLightsVisible,
+            // Full width: line the toggle's icon up with the nav icons' column.
+            'pl-3': open && !props.preview && !macOSTrafficLightsVisible,
           }"
         >
           <!-- <Separator class="absolute -translate-x-full bg-red-400" /> -->
@@ -124,8 +163,8 @@ function togglePinned() {
           <WorkspaceSwitcher />
         </SidebarHeader>
         <SidebarContent @click.capture="closeSidebarOnMobile">
-          <ScrollContainer>
-            <Navigation ref="navigationRef" />
+          <ScrollContainer class="no-scrollbar">
+            <Navigation ref="navigationRef" :labels-leaving="railLeaving" />
           </ScrollContainer>
         </SidebarContent>
         <SidebarFooter v-if="onboarding">
@@ -133,13 +172,13 @@ function togglePinned() {
             <SidebarMenuItem>
               <SidebarMenuButton
                 tooltip="Complete your onboarding"
-                class="bg-primary text-destructive-foreground hover:bg-destructive hover:text-destructive-foreground active:bg-destructive active:text-destructive-foreground"
+                class="bg-ring/10 text-sidebar-foreground hover:bg-ring/15 hover:text-sidebar-foreground active:bg-ring/20 active:text-sidebar-foreground"
                 as-child
               >
                 <RouterLink to="/welcome">
-                  <IconGift />
+                  <IconGift class="text-ring" />
                   <span class="truncate"> Complete onboarding </span>
-                  <SidebarMenuBadge>
+                  <SidebarMenuBadge class="text-muted-foreground">
                     <IconChevronRight />
                   </SidebarMenuBadge>
                 </RouterLink>
@@ -161,37 +200,55 @@ function togglePinned() {
         <IconGrid2X2Plus />
         {{ t("layouts.app.sidebar.edit") }}
       </ContextMenuItem>
-      <ContextMenuSeparator />
-      <!--
-        Single toggle item whose label depends on (a) which dimension is
-        being toggled — desktop `open` vs mobile `openMobile` — and (b) the
-        pin state, since closing-while-pinned just collapses to the icon
-        rail rather than sliding the sidebar offscreen. `toggleSidebar`
-        from shadcn's `useSidebar()` already routes to the right setter for
-        the platform, so all this branch picks is the wording + icon.
-      -->
-      <ContextMenuItem @click="toggleSidebar">
-        <IconPlus v-if="!isMobile && !open" />
-        <IconMinus v-else-if="!isMobile && sidebarPinned" />
-        <IconX v-else />
-        {{
-          !isMobile && !open
-            ? t("layouts.app.sidebar.expand")
-            : !isMobile && sidebarPinned
-              ? t("layouts.app.sidebar.minimize")
-              : t("layouts.app.sidebar.close")
-        }}
-      </ContextMenuItem>
       <template v-if="!isMobile">
-        <ContextMenuItem @click="togglePinned">
-          <IconPinOff v-if="sidebarPinned" />
-          <IconPin v-else />
-          {{
-            sidebarPinned
-              ? t("layouts.app.sidebar.unpin")
-              : t("layouts.app.sidebar.pin")
-          }}
-        </ContextMenuItem>
+        <ContextMenuSeparator />
+        <ContextMenuSub>
+          <ContextMenuSubTrigger class="gap-2.5">
+            <IconPanelLeftSimple />
+            {{ t("settings.appearance.navigationLayout.label") }}
+          </ContextMenuSubTrigger>
+          <ContextMenuSubContent class="w-46">
+            <!-- Stays open on select so the switch is seen flipping. The
+                 Switch is display only; the whole row is the control. -->
+            <ContextMenuItem @select.prevent="togglePinned">
+              {{ t("layouts.app.sidebar.pin") }}
+              <Switch
+                :model-value="sidebarPinned"
+                size="sm"
+                tabindex="-1"
+                aria-hidden="true"
+                class="pointer-events-none ml-auto"
+              />
+            </ContextMenuItem>
+            <ContextMenuSeparator />
+            <ContextMenuLabel>
+              {{ t("layouts.app.sidebar.view") }}
+            </ContextMenuLabel>
+            <ContextMenuRadioGroup
+              :model-value="expandedChoice"
+              @update:model-value="setExpandedChoice"
+            >
+              <ContextMenuRadioItem value="expanded">
+                {{ t("settings.sidebarRail.iconsAndText") }}
+              </ContextMenuRadioItem>
+              <ContextMenuRadioItem value="collapsed">
+                {{ t("settings.sidebarRail.iconsOnly") }}
+              </ContextMenuRadioItem>
+            </ContextMenuRadioGroup>
+            <ContextMenuSeparator />
+            <ContextMenuLabel>
+              {{ t("layouts.app.sidebar.layout") }}
+            </ContextMenuLabel>
+            <ContextMenuRadioGroup v-model="themeSettings.navigationLayout">
+              <ContextMenuRadioItem value="horizontal">
+                {{ t("settings.appearance.navigationLayout.horizontal") }}
+              </ContextMenuRadioItem>
+              <ContextMenuRadioItem value="vertical">
+                {{ t("settings.appearance.navigationLayout.vertical") }}
+              </ContextMenuRadioItem>
+            </ContextMenuRadioGroup>
+          </ContextMenuSubContent>
+        </ContextMenuSub>
       </template>
     </ContextMenuContent>
   </ContextMenu>

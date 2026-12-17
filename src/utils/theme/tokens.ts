@@ -8,10 +8,12 @@
 // inside the Vite config (where the `@/` alias isn't wired yet).
 
 import colors from "tailwindcss/colors"
-import { getContrastRatio, parseCssColor, rgbToHex } from "./color.ts"
+import { getContrastRatio, mix, parseCssColor, rgbToHex } from "./color.ts"
 import {
   ANCHOR_FAMILY,
   DARK_SURFACE_SHADE,
+  DESTRUCTIVE_FAMILY,
+  DESTRUCTIVE_SHADE,
   LIGHT_SURFACE_SHADE,
   paletteVar,
 } from "./families.ts"
@@ -21,6 +23,14 @@ import {
 // Raw palette value (an oklch string in Tailwind v4) straight from the JS
 // colors object. Throws loudly at generation time if a family/shade is absent.
 export function paletteColor(family: string, shade: number): string {
+  // Half step, as in `paletteVar` (sRGB midpoint: close enough for contrast).
+  if (shade % 100 === 50 && shade > 50 && shade < 950) {
+    return mix(
+      paletteColor(family, shade - 50),
+      paletteColor(family, shade + 50),
+      0.5
+    )
+  }
   const palette = (colors as Record<string, Record<number, string>>)[family]
   const value = palette?.[shade]
 
@@ -60,6 +70,89 @@ export function pickContrastVar(color: string): string {
     : DARK_SURFACE_VAR
 }
 
+// ── Readable text on tinted surfaces ────────────────────────────────────────
+//
+// Neutral bases clear these at their default shade; tinted bases
+// (accent-as-base, custom) can't, so every renderer steps a shade toward the
+// contrast end until the text reads on its surface.
+//
+// `muted-foreground` on `muted` (hover row / muted surface): WCAG AA body.
+export const MUTED_TEXT_MIN_CONTRAST = 4.5
+// `text-destructive` sits on its own tint (`bg-destructive/10` in light,
+// `/20` in dark on the button) over the base floor; it must reach AA there.
+export const DESTRUCTIVE_TINT = { light: 0.1, dark: 0.2 } as const
+
+// Focus indicator (`border-ring`) vs adjacent surface: WCAG 1.4.11 asks 3;
+// 3.3 against `muted` leaves headroom for the field fill (`bg-input/50`) the
+// ring outlines, which sits a touch closer to the ring than `muted` does.
+export const RING_MIN_CONTRAST = 3.3
+
+// Blend-based twin of `readableShade` for custom colors: push `color` toward
+// `target` from `ratio` until it reads on `against`.
+export function readableMix(
+  color: string,
+  target: string,
+  ratio: number,
+  against: string,
+  min: number
+): string {
+  let result = mix(color, target, ratio)
+  while (ratio < 0.95 && getContrastRatio(result, against) < min) {
+    ratio += 0.05
+    result = mix(color, target, ratio)
+  }
+  return result
+}
+
+// First palette shade from `start`, stepping toward the contrast end (darker
+// in light mode, lighter in dark), that reads on `against`.
+export function readableShade(
+  family: string,
+  start: number,
+  against: string,
+  mode: "light" | "dark",
+  min = MUTED_TEXT_MIN_CONTRAST
+): number {
+  const step = mode === "light" ? 100 : -100
+  let shade = start
+  while (
+    shade + step >= 100 &&
+    shade + step <= 900 &&
+    getContrastRatio(paletteColor(family, shade), against) < min
+  ) {
+    shade += step
+  }
+  return shade
+}
+
+// Destructive is fixed-hue (red) but its readable shade depends on the
+// surface, so it is a BASE token: every base renderer emits it.
+export const DESTRUCTIVE_TOKEN_NAMES = [
+  "--destructive",
+  "--destructive-foreground",
+] as const
+
+export function readableDestructiveShade(
+  floor: string,
+  mode: "light" | "dark"
+): number {
+  // Measure against the real backdrop: the floor with this red's own tint
+  // mixed in, so a darker (or tinted) floor can't slip under AA.
+  const step = mode === "light" ? 100 : -100
+  const reads = (shade: number) => {
+    const red = paletteColor(DESTRUCTIVE_FAMILY, shade)
+    return (
+      getContrastRatio(red, mix(floor, red, DESTRUCTIVE_TINT[mode])) >=
+      MUTED_TEXT_MIN_CONTRAST
+    )
+  }
+  let shade: number = DESTRUCTIVE_SHADE[mode]
+  while (shade + step >= 100 && shade + step <= 900 && !reads(shade)) {
+    shade += step
+  }
+  return shade
+}
+
 // ── Base token graph ────────────────────────────────────────────────────────
 //
 // The 21 base tokens, in CSS emission order. A `source` token carries a real
@@ -77,6 +170,8 @@ export const BASE_SOURCE_TOKENS = [
   "secondary",
   "muted",
   "muted-foreground",
+  "input",
+  "border",
 ] as const
 
 export type BaseSourceToken = (typeof BASE_SOURCE_TOKENS)[number]
@@ -98,20 +193,25 @@ export const BASE_TOKEN_GRAPH: readonly BaseTokenEntry[] = [
   { token: "muted-foreground", kind: "source" },
   { token: "accent", kind: "alias", of: "muted" },
   { token: "accent-foreground", kind: "alias", of: "card-foreground" },
-  { token: "border", kind: "alias", of: "muted" },
-  { token: "input", kind: "alias", of: "muted" },
+  // Own source, two-thirds of the way from `muted` to `input`: a selected row is
+  // `bg-muted` and its `border-b` divider vanished when border aliased muted.
+  { token: "border", kind: "source" },
+  // Own source, one step past `muted`: controls (checkbox, switch, field fill)
+  // must stay visible on `accent`/`muted` hover rows, which alias `muted`.
+  { token: "input", kind: "source" },
   { token: "sidebar", kind: "alias", of: "card" },
   { token: "sidebar-foreground", kind: "alias", of: "card-foreground" },
   { token: "sidebar-primary", kind: "alias", of: "foreground" },
   { token: "sidebar-primary-foreground", kind: "alias", of: "card" },
   { token: "sidebar-accent", kind: "alias", of: "muted" },
   { token: "sidebar-accent-foreground", kind: "alias", of: "card-foreground" },
-  { token: "sidebar-border", kind: "alias", of: "muted" },
+  { token: "sidebar-border", kind: "alias", of: "border" },
 ]
 
-export const BASE_TOKEN_NAMES = BASE_TOKEN_GRAPH.map(
-  (entry) => `--${entry.token}`
-)
+export const BASE_TOKEN_NAMES = [
+  ...BASE_TOKEN_GRAPH.map((entry) => `--${entry.token}`),
+  ...DESTRUCTIVE_TOKEN_NAMES,
+]
 
 export const BACKGROUND_TOKENS = new Map([
   ["--background", "--bg-alpha"],
@@ -127,14 +227,12 @@ export const BACKGROUND_TOKENS = new Map([
   ["--destructive", "--destructive-alpha"],
 ])
 
-// The 11 accent tokens, in emission order. Accents don't form a clean
+// The 9 accent tokens, in emission order. Accents don't form a clean
 // source/alias graph (presets pick discrete shades, custom blends derived
 // steps), so this is just the shared name list for the runtime clear-list.
 export const ACCENT_TOKEN_NAMES = [
   "--primary",
   "--primary-foreground",
-  "--destructive",
-  "--destructive-foreground",
   "--ring",
   "--sidebar-ring",
   "--chart-1",

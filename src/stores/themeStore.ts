@@ -52,7 +52,11 @@ import {
 import { firestore } from "@/modules/firebase"
 import { parseSafe } from "@/schemas/_utils"
 import { settingsThemeDocSchema } from "@/schemas/settings"
-import type { ChatWindowMode, SettingsThemeDoc } from "@/types/settings"
+import type {
+  ChatWindowMode,
+  NavigationLayout,
+  SettingsThemeDoc,
+} from "@/types/settings"
 import { createDebouncedCloudSync } from "@/utils/firebase/firebase-optimistic"
 import { useDocumentQuery } from "@/utils/firebase/firebase-query"
 import { safeSetDocument as safeSetDoc } from "@/utils/firebase/firebase-sync-engine"
@@ -117,6 +121,10 @@ export const useThemeStore = defineStore("theme", () => {
     "floating"
   )
   const leftDockPinned = useStorage<boolean>("leftDockPinned", false)
+  const navigationLayout = useStorage<NavigationLayout>(
+    "navigationLayout",
+    "horizontal"
+  )
   const leftDockOpen = useStorage<boolean>("leftDockOpen", true)
   const rightDockOpen = useStorage<boolean>("rightDockOpen", false)
   const rightDockPinned = computed({
@@ -140,6 +148,7 @@ export const useThemeStore = defineStore("theme", () => {
     translucentSidebar,
     reducedMotion,
     pointerCursors,
+    navigationLayout,
     leftDockPinned,
     leftDockOpen,
     rightDockPinned,
@@ -160,28 +169,31 @@ export const useThemeStore = defineStore("theme", () => {
   const { data: themeDocData, isLoading: themePending } =
     useDocumentQuery(themeDocRef)
 
+  const localThemeDoc = () => ({
+    mode: mode.value,
+    base: base.value,
+    accent: accent.value,
+    customBaseColor: customBaseColor.value,
+    customAccentColor: customAccentColor.value,
+    font: font.value,
+    size: size.value,
+    language: language.value,
+    editorTheme: editorTheme.value,
+    editorFontSize: editorFontSize.value,
+    translucentSidebar: translucentSidebar.value,
+    reducedMotion: reducedMotion.value,
+    pointerCursors: pointerCursors.value,
+    chatWindowMode: chatWindowMode.value,
+    leftDockPinned: leftDockPinned.value,
+    navigationLayout: navigationLayout.value,
+    leftDockOpen: leftDockOpen.value,
+    rightDockOpen: rightDockOpen.value,
+  })
+
   async function persistTheme(): Promise<boolean> {
     return safeSetDoc(
       themeDocRef.value,
-      {
-        mode: mode.value,
-        base: base.value,
-        accent: accent.value,
-        customBaseColor: customBaseColor.value,
-        customAccentColor: customAccentColor.value,
-        font: font.value,
-        size: size.value,
-        language: language.value,
-        editorTheme: editorTheme.value,
-        editorFontSize: editorFontSize.value,
-        translucentSidebar: translucentSidebar.value,
-        reducedMotion: reducedMotion.value,
-        pointerCursors: pointerCursors.value,
-        chatWindowMode: chatWindowMode.value,
-        leftDockPinned: leftDockPinned.value,
-        leftDockOpen: leftDockOpen.value,
-        rightDockOpen: rightDockOpen.value,
-      },
+      localThemeDoc(),
       "settings.themes.persist"
     )
   }
@@ -200,6 +212,42 @@ export const useThemeStore = defineStore("theme", () => {
       errorLabel: "settings.theme",
     })
 
+  const themeSources = [
+    mode,
+    base,
+    accent,
+    customBaseColor,
+    customAccentColor,
+    font,
+    size,
+    language,
+    editorTheme,
+    editorFontSize,
+    translucentSidebar,
+    reducedMotion,
+    pointerCursors,
+    navigationLayout,
+    chatWindowMode,
+    leftDockPinned,
+    leftDockOpen,
+    rightDockOpen,
+  ]
+
+  // A local edit stays "dirty" until a snapshot carrying it comes back.
+  // `pendingTheme` alone leaves a gap: during the 500ms debounce nothing is in
+  // flight, so the echo of an EARLIER write would land and revert the newer
+  // local value (rapid toggles flickered back). Same pattern as
+  // uiPreferencesStore's navigationUiDirty.
+  const themeDirty = ref(false)
+  let applyingRemoteTheme = false
+  watch(
+    themeSources,
+    () => {
+      if (!applyingRemoteTheme) themeDirty.value = true
+    },
+    { flush: "sync" }
+  )
+
   watch(
     themeDocData,
     (docData) => {
@@ -207,6 +255,16 @@ export const useThemeStore = defineStore("theme", () => {
 
       const themeDoc = toSettingsThemeDoc(docData)
       if (!themeDoc) return
+
+      if (themeDirty.value) {
+        const landed = Object.entries(localThemeDoc()).every(
+          ([key, value]) => themeDoc[key as keyof typeof themeDoc] === value
+        )
+        if (landed) themeDirty.value = false
+        return
+      }
+
+      applyingRemoteTheme = true
 
       if (
         themeDoc.chatWindowMode &&
@@ -219,6 +277,12 @@ export const useThemeStore = defineStore("theme", () => {
         themeDoc.leftDockPinned !== leftDockPinned.value
       ) {
         leftDockPinned.value = themeDoc.leftDockPinned
+      }
+      if (
+        themeDoc.navigationLayout &&
+        themeDoc.navigationLayout !== navigationLayout.value
+      ) {
+        navigationLayout.value = themeDoc.navigationLayout
       }
       if (
         typeof themeDoc.leftDockOpen === "boolean" &&
@@ -314,6 +378,7 @@ export const useThemeStore = defineStore("theme", () => {
       ) {
         pointerCursors.value = themeDoc.pointerCursors
       }
+      applyingRemoteTheme = false
     },
     { immediate: true }
   )
@@ -365,25 +430,7 @@ export const useThemeStore = defineStore("theme", () => {
   )
 
   watchDebounced(
-    [
-      mode,
-      base,
-      accent,
-      customBaseColor,
-      customAccentColor,
-      font,
-      size,
-      language,
-      editorTheme,
-      editorFontSize,
-      translucentSidebar,
-      reducedMotion,
-      pointerCursors,
-      chatWindowMode,
-      leftDockPinned,
-      leftDockOpen,
-      rightDockOpen,
-    ],
+    themeSources,
     () => {
       void persistThemeWithSync()
     },

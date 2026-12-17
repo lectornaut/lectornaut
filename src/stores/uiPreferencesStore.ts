@@ -54,6 +54,9 @@ export const useUiPreferencesStore = defineStore("uiPreferences", () => {
   // When pinned, MainSidebar collapses to an icon rail instead of sliding
   // offscreen. Same lane as `sidebarOpen`.
   const sidebarPinned = useStorage<boolean>("layout.sidebar.pinned", false)
+  // Expand (icons + text) vs collapse (icons only). Separate from `sidebarOpen`,
+  // which is shown/hidden and only matters while unpinned (offcanvas). Same lane.
+  const sidebarExpanded = useStorage<boolean>("layout.sidebar.expanded", true)
   // Expanded MainSidebar width in rem, set by dragging its rail. Device-local on
   // purpose (screen sizes differ), so it is NOT mirrored to `navigation.ui`.
   const sidebarWidth = useStorage<number>("layout.sidebar.width", 16)
@@ -96,6 +99,7 @@ export const useUiPreferencesStore = defineStore("uiPreferences", () => {
   const getNavigationUiState = (): NavigationUiState => ({
     sidebarOpen: sidebarOpen.value,
     sidebarPinned: sidebarPinned.value,
+    sidebarExpanded: sidebarExpanded.value,
     leftPanelCollapsed: leftPanelCollapsed.value,
     rightPanelCollapsed: rightPanelCollapsed.value,
     bottomPanelCollapsed: bottomPanelCollapsed.value,
@@ -110,6 +114,8 @@ export const useUiPreferencesStore = defineStore("uiPreferences", () => {
     ui.sidebarOpen === sidebarOpen.value &&
     typeof ui.sidebarPinned === "boolean" &&
     ui.sidebarPinned === sidebarPinned.value &&
+    typeof ui.sidebarExpanded === "boolean" &&
+    ui.sidebarExpanded === sidebarExpanded.value &&
     typeof ui.leftPanelCollapsed === "boolean" &&
     ui.leftPanelCollapsed === leftPanelCollapsed.value &&
     typeof ui.rightPanelCollapsed === "boolean" &&
@@ -204,6 +210,7 @@ export const useUiPreferencesStore = defineStore("uiPreferences", () => {
     [
       sidebarOpen,
       sidebarPinned,
+      sidebarExpanded,
       leftPanelCollapsed,
       rightPanelCollapsed,
       bottomPanelCollapsed,
@@ -268,6 +275,12 @@ export const useUiPreferencesStore = defineStore("uiPreferences", () => {
               sidebarPinned.value = ui.sidebarPinned
             }
             if (
+              typeof ui.sidebarExpanded === "boolean" &&
+              ui.sidebarExpanded !== sidebarExpanded.value
+            ) {
+              sidebarExpanded.value = ui.sidebarExpanded
+            }
+            if (
               typeof ui.leftPanelCollapsed === "boolean" &&
               ui.leftPanelCollapsed !== leftPanelCollapsed.value
             ) {
@@ -315,6 +328,7 @@ export const useUiPreferencesStore = defineStore("uiPreferences", () => {
     [
       sidebarOpen,
       sidebarPinned,
+      sidebarExpanded,
       leftPanelCollapsed,
       rightPanelCollapsed,
       bottomPanelCollapsed,
@@ -332,6 +346,7 @@ export const useUiPreferencesStore = defineStore("uiPreferences", () => {
     // State
     sidebarOpen,
     sidebarPinned,
+    sidebarExpanded,
     sidebarWidth,
     leftPanelCollapsed,
     rightPanelCollapsed,

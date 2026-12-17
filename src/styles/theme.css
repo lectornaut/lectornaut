@@ -48,20 +48,28 @@
     --popover-foreground: --alpha(
       var(--color-neutral-800) / var(--popover-foreground-alpha)
     );
-    --secondary: --alpha(var(--color-neutral-100) / var(--secondary-alpha));
+    --secondary: --alpha(var(--color-neutral-200) / var(--secondary-alpha));
     --secondary-foreground: --alpha(
       var(--color-neutral-800) / var(--secondary-foreground-alpha)
     );
-    --muted: --alpha(var(--color-neutral-200) / var(--muted-alpha));
+    --muted: --alpha(
+      color-mix(in oklab, var(--color-neutral-100), var(--color-neutral-200)) / var(--muted-alpha)
+    );
     --muted-foreground: --alpha(
       var(--color-neutral-600) / var(--muted-foreground-alpha)
     );
-    --accent: --alpha(var(--color-neutral-200) / var(--accent-alpha));
+    --accent: --alpha(
+      color-mix(in oklab, var(--color-neutral-100), var(--color-neutral-200)) / var(--accent-alpha)
+    );
     --accent-foreground: --alpha(
       var(--color-neutral-900) / var(--accent-foreground-alpha)
     );
-    --border: --alpha(var(--color-neutral-200) / var(--border-alpha));
-    --input: --alpha(var(--color-neutral-200) / var(--input-alpha));
+    --border: --alpha(
+      color-mix(in oklab, color-mix(in oklab, var(--color-neutral-100), var(--color-neutral-200)), color-mix(in oklab, var(--color-neutral-200), var(--color-neutral-300)) 67%) / var(--border-alpha)
+    );
+    --input: --alpha(
+      color-mix(in oklab, var(--color-neutral-200), var(--color-neutral-300)) / var(--input-alpha)
+    );
     --sidebar: --alpha(var(--color-neutral-50) / var(--sidebar-alpha));
     --sidebar-foreground: --alpha(
       var(--color-neutral-900) / var(--sidebar-foreground-alpha)
@@ -73,25 +81,25 @@
       var(--color-neutral-50) / var(--sidebar-primary-foreground-alpha)
     );
     --sidebar-accent: --alpha(
-      var(--color-neutral-200) / var(--sidebar-accent-alpha)
+      color-mix(in oklab, var(--color-neutral-100), var(--color-neutral-200)) / var(--sidebar-accent-alpha)
     );
     --sidebar-accent-foreground: --alpha(
       var(--color-neutral-900) / var(--sidebar-accent-foreground-alpha)
     );
     --sidebar-border: --alpha(
-      var(--color-neutral-200) / var(--sidebar-border-alpha)
+      color-mix(in oklab, color-mix(in oklab, var(--color-neutral-100), var(--color-neutral-200)), color-mix(in oklab, var(--color-neutral-200), var(--color-neutral-300)) 67%) / var(--sidebar-border-alpha)
+    );
+    --destructive: --alpha(var(--color-red-700) / var(--destructive-alpha));
+    --destructive-foreground: --alpha(
+      var(--color-neutral-50) / var(--destructive-foreground-alpha)
     );
     --primary: --alpha(var(--color-neutral-300) / var(--primary-alpha));
     --primary-foreground: --alpha(
       var(--color-neutral-950) / var(--primary-foreground-alpha)
     );
-    --destructive: --alpha(var(--color-red-600) / var(--destructive-alpha));
-    --destructive-foreground: --alpha(
-      var(--color-neutral-50) / var(--destructive-foreground-alpha)
-    );
-    --ring: --alpha(var(--color-neutral-400) / var(--ring-alpha));
+    --ring: --alpha(var(--color-neutral-500) / var(--ring-alpha));
     --sidebar-ring: --alpha(
-      var(--color-neutral-400) / var(--sidebar-ring-alpha)
+      var(--color-neutral-500) / var(--sidebar-ring-alpha)
     );
     --chart-1: --alpha(var(--color-neutral-500) / var(--chart-1-alpha));
     --chart-2: --alpha(var(--color-neutral-600) / var(--chart-2-alpha));
@@ -154,20 +162,28 @@
     --popover-foreground: --alpha(
       var(--color-slate-800) / var(--popover-foreground-alpha)
     );
-    --secondary: --alpha(var(--color-slate-100) / var(--secondary-alpha));
+    --secondary: --alpha(var(--color-slate-200) / var(--secondary-alpha));
     --secondary-foreground: --alpha(
       var(--color-slate-800) / var(--secondary-foreground-alpha)
     );
-    --muted: --alpha(var(--color-slate-200) / var(--muted-alpha));
+    --muted: --alpha(
+      color-mix(in oklab, var(--color-slate-100), var(--color-slate-200)) / var(--muted-alpha)
+    );
     --muted-foreground: --alpha(
       var(--color-slate-600) / var(--muted-foreground-alpha)
     );
-    --accent: --alpha(var(--color-slate-200) / var(--accent-alpha));
+    --accent: --alpha(
+      color-mix(in oklab, var(--color-slate-100), var(--color-slate-200)) / var(--accent-alpha)
+    );
     --accent-foreground: --alpha(
       var(--color-slate-900) / var(--accent-foreground-alpha)
     );
-    --border: --alpha(var(--color-slate-200) / var(--border-alpha));
-    --input: --alpha(var(--color-slate-200) / var(--input-alpha));
+    --border: --alpha(
+      color-mix(in oklab, color-mix(in oklab, var(--color-slate-100), var(--color-slate-200)), color-mix(in oklab, var(--color-slate-200), var(--color-slate-300)) 67%) / var(--border-alpha)
+    );
+    --input: --alpha(
+      color-mix(in oklab, var(--color-slate-200), var(--color-slate-300)) / var(--input-alpha)
+    );
     --sidebar: --alpha(var(--color-slate-50) / var(--sidebar-alpha));
     --sidebar-foreground: --alpha(
       var(--color-slate-900) / var(--sidebar-foreground-alpha)
@@ -179,13 +195,17 @@
       var(--color-slate-50) / var(--sidebar-primary-foreground-alpha)
     );
     --sidebar-accent: --alpha(
-      var(--color-slate-200) / var(--sidebar-accent-alpha)
+      color-mix(in oklab, var(--color-slate-100), var(--color-slate-200)) / var(--sidebar-accent-alpha)
     );
     --sidebar-accent-foreground: --alpha(
       var(--color-slate-900) / var(--sidebar-accent-foreground-alpha)
     );
     --sidebar-border: --alpha(
-      var(--color-slate-200) / var(--sidebar-border-alpha)
+      color-mix(in oklab, color-mix(in oklab, var(--color-slate-100), var(--color-slate-200)), color-mix(in oklab, var(--color-slate-200), var(--color-slate-300)) 67%) / var(--sidebar-border-alpha)
+    );
+    --destructive: --alpha(var(--color-red-700) / var(--destructive-alpha));
+    --destructive-foreground: --alpha(
+      var(--color-neutral-50) / var(--destructive-foreground-alpha)
     );
   }
 
@@ -208,16 +228,24 @@
     --secondary-foreground: --alpha(
       var(--color-slate-200) / var(--secondary-foreground-alpha)
     );
-    --muted: --alpha(var(--color-slate-800) / var(--muted-alpha));
+    --muted: --alpha(
+      color-mix(in oklab, var(--color-slate-800), var(--color-slate-900)) / var(--muted-alpha)
+    );
     --muted-foreground: --alpha(
       var(--color-slate-400) / var(--muted-foreground-alpha)
     );
-    --accent: --alpha(var(--color-slate-800) / var(--accent-alpha));
+    --accent: --alpha(
+      color-mix(in oklab, var(--color-slate-800), var(--color-slate-900)) / var(--accent-alpha)
+    );
     --accent-foreground: --alpha(
       var(--color-slate-100) / var(--accent-foreground-alpha)
     );
-    --border: --alpha(var(--color-slate-800) / var(--border-alpha));
-    --input: --alpha(var(--color-slate-800) / var(--input-alpha));
+    --border: --alpha(
+      color-mix(in oklab, color-mix(in oklab, var(--color-slate-800), var(--color-slate-900)), color-mix(in oklab, var(--color-slate-700), var(--color-slate-800)) 67%) / var(--border-alpha)
+    );
+    --input: --alpha(
+      color-mix(in oklab, var(--color-slate-700), var(--color-slate-800)) / var(--input-alpha)
+    );
     --sidebar: --alpha(var(--color-slate-900) / var(--sidebar-alpha));
     --sidebar-foreground: --alpha(
       var(--color-slate-100) / var(--sidebar-foreground-alpha)
@@ -229,13 +257,17 @@
       var(--color-slate-900) / var(--sidebar-primary-foreground-alpha)
     );
     --sidebar-accent: --alpha(
-      var(--color-slate-800) / var(--sidebar-accent-alpha)
+      color-mix(in oklab, var(--color-slate-800), var(--color-slate-900)) / var(--sidebar-accent-alpha)
     );
     --sidebar-accent-foreground: --alpha(
       var(--color-slate-100) / var(--sidebar-accent-foreground-alpha)
     );
     --sidebar-border: --alpha(
-      var(--color-slate-800) / var(--sidebar-border-alpha)
+      color-mix(in oklab, color-mix(in oklab, var(--color-slate-800), var(--color-slate-900)), color-mix(in oklab, var(--color-slate-700), var(--color-slate-800)) 67%) / var(--sidebar-border-alpha)
+    );
+    --destructive: --alpha(var(--color-red-400) / var(--destructive-alpha));
+    --destructive-foreground: --alpha(
+      var(--color-neutral-950) / var(--destructive-foreground-alpha)
     );
   }
 
@@ -250,20 +282,28 @@
     --popover-foreground: --alpha(
       var(--color-gray-800) / var(--popover-foreground-alpha)
     );
-    --secondary: --alpha(var(--color-gray-100) / var(--secondary-alpha));
+    --secondary: --alpha(var(--color-gray-200) / var(--secondary-alpha));
     --secondary-foreground: --alpha(
       var(--color-gray-800) / var(--secondary-foreground-alpha)
     );
-    --muted: --alpha(var(--color-gray-200) / var(--muted-alpha));
+    --muted: --alpha(
+      color-mix(in oklab, var(--color-gray-100), var(--color-gray-200)) / var(--muted-alpha)
+    );
     --muted-foreground: --alpha(
       var(--color-gray-600) / var(--muted-foreground-alpha)
     );
-    --accent: --alpha(var(--color-gray-200) / var(--accent-alpha));
+    --accent: --alpha(
+      color-mix(in oklab, var(--color-gray-100), var(--color-gray-200)) / var(--accent-alpha)
+    );
     --accent-foreground: --alpha(
       var(--color-gray-900) / var(--accent-foreground-alpha)
     );
-    --border: --alpha(var(--color-gray-200) / var(--border-alpha));
-    --input: --alpha(var(--color-gray-200) / var(--input-alpha));
+    --border: --alpha(
+      color-mix(in oklab, color-mix(in oklab, var(--color-gray-100), var(--color-gray-200)), color-mix(in oklab, var(--color-gray-200), var(--color-gray-300)) 67%) / var(--border-alpha)
+    );
+    --input: --alpha(
+      color-mix(in oklab, var(--color-gray-200), var(--color-gray-300)) / var(--input-alpha)
+    );
     --sidebar: --alpha(var(--color-gray-50) / var(--sidebar-alpha));
     --sidebar-foreground: --alpha(
       var(--color-gray-900) / var(--sidebar-foreground-alpha)
@@ -275,13 +315,17 @@
       var(--color-gray-50) / var(--sidebar-primary-foreground-alpha)
     );
     --sidebar-accent: --alpha(
-      var(--color-gray-200) / var(--sidebar-accent-alpha)
+      color-mix(in oklab, var(--color-gray-100), var(--color-gray-200)) / var(--sidebar-accent-alpha)
     );
     --sidebar-accent-foreground: --alpha(
       var(--color-gray-900) / var(--sidebar-accent-foreground-alpha)
     );
     --sidebar-border: --alpha(
-      var(--color-gray-200) / var(--sidebar-border-alpha)
+      color-mix(in oklab, color-mix(in oklab, var(--color-gray-100), var(--color-gray-200)), color-mix(in oklab, var(--color-gray-200), var(--color-gray-300)) 67%) / var(--sidebar-border-alpha)
+    );
+    --destructive: --alpha(var(--color-red-700) / var(--destructive-alpha));
+    --destructive-foreground: --alpha(
+      var(--color-neutral-50) / var(--destructive-foreground-alpha)
     );
   }
 
@@ -304,16 +348,24 @@
     --secondary-foreground: --alpha(
       var(--color-gray-200) / var(--secondary-foreground-alpha)
     );
-    --muted: --alpha(var(--color-gray-800) / var(--muted-alpha));
+    --muted: --alpha(
+      color-mix(in oklab, var(--color-gray-800), var(--color-gray-900)) / var(--muted-alpha)
+    );
     --muted-foreground: --alpha(
       var(--color-gray-400) / var(--muted-foreground-alpha)
     );
-    --accent: --alpha(var(--color-gray-800) / var(--accent-alpha));
+    --accent: --alpha(
+      color-mix(in oklab, var(--color-gray-800), var(--color-gray-900)) / var(--accent-alpha)
+    );
     --accent-foreground: --alpha(
       var(--color-gray-100) / var(--accent-foreground-alpha)
     );
-    --border: --alpha(var(--color-gray-800) / var(--border-alpha));
-    --input: --alpha(var(--color-gray-800) / var(--input-alpha));
+    --border: --alpha(
+      color-mix(in oklab, color-mix(in oklab, var(--color-gray-800), var(--color-gray-900)), color-mix(in oklab, var(--color-gray-700), var(--color-gray-800)) 67%) / var(--border-alpha)
+    );
+    --input: --alpha(
+      color-mix(in oklab, var(--color-gray-700), var(--color-gray-800)) / var(--input-alpha)
+    );
     --sidebar: --alpha(var(--color-gray-900) / var(--sidebar-alpha));
     --sidebar-foreground: --alpha(
       var(--color-gray-100) / var(--sidebar-foreground-alpha)
@@ -325,13 +377,17 @@
       var(--color-gray-900) / var(--sidebar-primary-foreground-alpha)
     );
     --sidebar-accent: --alpha(
-      var(--color-gray-800) / var(--sidebar-accent-alpha)
+      color-mix(in oklab, var(--color-gray-800), var(--color-gray-900)) / var(--sidebar-accent-alpha)
     );
     --sidebar-accent-foreground: --alpha(
       var(--color-gray-100) / var(--sidebar-accent-foreground-alpha)
     );
     --sidebar-border: --alpha(
-      var(--color-gray-800) / var(--sidebar-border-alpha)
+      color-mix(in oklab, color-mix(in oklab, var(--color-gray-800), var(--color-gray-900)), color-mix(in oklab, var(--color-gray-700), var(--color-gray-800)) 67%) / var(--sidebar-border-alpha)
+    );
+    --destructive: --alpha(var(--color-red-400) / var(--destructive-alpha));
+    --destructive-foreground: --alpha(
+      var(--color-neutral-950) / var(--destructive-foreground-alpha)
     );
   }
 
@@ -346,20 +402,28 @@
     --popover-foreground: --alpha(
       var(--color-zinc-800) / var(--popover-foreground-alpha)
     );
-    --secondary: --alpha(var(--color-zinc-100) / var(--secondary-alpha));
+    --secondary: --alpha(var(--color-zinc-200) / var(--secondary-alpha));
     --secondary-foreground: --alpha(
       var(--color-zinc-800) / var(--secondary-foreground-alpha)
     );
-    --muted: --alpha(var(--color-zinc-200) / var(--muted-alpha));
+    --muted: --alpha(
+      color-mix(in oklab, var(--color-zinc-100), var(--color-zinc-200)) / var(--muted-alpha)
+    );
     --muted-foreground: --alpha(
       var(--color-zinc-600) / var(--muted-foreground-alpha)
     );
-    --accent: --alpha(var(--color-zinc-200) / var(--accent-alpha));
+    --accent: --alpha(
+      color-mix(in oklab, var(--color-zinc-100), var(--color-zinc-200)) / var(--accent-alpha)
+    );
     --accent-foreground: --alpha(
       var(--color-zinc-900) / var(--accent-foreground-alpha)
     );
-    --border: --alpha(var(--color-zinc-200) / var(--border-alpha));
-    --input: --alpha(var(--color-zinc-200) / var(--input-alpha));
+    --border: --alpha(
+      color-mix(in oklab, color-mix(in oklab, var(--color-zinc-100), var(--color-zinc-200)), color-mix(in oklab, var(--color-zinc-200), var(--color-zinc-300)) 67%) / var(--border-alpha)
+    );
+    --input: --alpha(
+      color-mix(in oklab, var(--color-zinc-200), var(--color-zinc-300)) / var(--input-alpha)
+    );
     --sidebar: --alpha(var(--color-zinc-50) / var(--sidebar-alpha));
     --sidebar-foreground: --alpha(
       var(--color-zinc-900) / var(--sidebar-foreground-alpha)
@@ -371,13 +435,17 @@
       var(--color-zinc-50) / var(--sidebar-primary-foreground-alpha)
     );
     --sidebar-accent: --alpha(
-      var(--color-zinc-200) / var(--sidebar-accent-alpha)
+      color-mix(in oklab, var(--color-zinc-100), var(--color-zinc-200)) / var(--sidebar-accent-alpha)
     );
     --sidebar-accent-foreground: --alpha(
       var(--color-zinc-900) / var(--sidebar-accent-foreground-alpha)
     );
     --sidebar-border: --alpha(
-      var(--color-zinc-200) / var(--sidebar-border-alpha)
+      color-mix(in oklab, color-mix(in oklab, var(--color-zinc-100), var(--color-zinc-200)), color-mix(in oklab, var(--color-zinc-200), var(--color-zinc-300)) 67%) / var(--sidebar-border-alpha)
+    );
+    --destructive: --alpha(var(--color-red-700) / var(--destructive-alpha));
+    --destructive-foreground: --alpha(
+      var(--color-neutral-50) / var(--destructive-foreground-alpha)
     );
   }
 
@@ -400,16 +468,24 @@
     --secondary-foreground: --alpha(
       var(--color-zinc-200) / var(--secondary-foreground-alpha)
     );
-    --muted: --alpha(var(--color-zinc-800) / var(--muted-alpha));
+    --muted: --alpha(
+      color-mix(in oklab, var(--color-zinc-800), var(--color-zinc-900)) / var(--muted-alpha)
+    );
     --muted-foreground: --alpha(
       var(--color-zinc-400) / var(--muted-foreground-alpha)
     );
-    --accent: --alpha(var(--color-zinc-800) / var(--accent-alpha));
+    --accent: --alpha(
+      color-mix(in oklab, var(--color-zinc-800), var(--color-zinc-900)) / var(--accent-alpha)
+    );
     --accent-foreground: --alpha(
       var(--color-zinc-100) / var(--accent-foreground-alpha)
     );
-    --border: --alpha(var(--color-zinc-800) / var(--border-alpha));
-    --input: --alpha(var(--color-zinc-800) / var(--input-alpha));
+    --border: --alpha(
+      color-mix(in oklab, color-mix(in oklab, var(--color-zinc-800), var(--color-zinc-900)), color-mix(in oklab, var(--color-zinc-700), var(--color-zinc-800)) 67%) / var(--border-alpha)
+    );
+    --input: --alpha(
+      color-mix(in oklab, var(--color-zinc-700), var(--color-zinc-800)) / var(--input-alpha)
+    );
     --sidebar: --alpha(var(--color-zinc-900) / var(--sidebar-alpha));
     --sidebar-foreground: --alpha(
       var(--color-zinc-100) / var(--sidebar-foreground-alpha)
@@ -421,13 +497,17 @@
       var(--color-zinc-900) / var(--sidebar-primary-foreground-alpha)
     );
     --sidebar-accent: --alpha(
-      var(--color-zinc-800) / var(--sidebar-accent-alpha)
+      color-mix(in oklab, var(--color-zinc-800), var(--color-zinc-900)) / var(--sidebar-accent-alpha)
     );
     --sidebar-accent-foreground: --alpha(
       var(--color-zinc-100) / var(--sidebar-accent-foreground-alpha)
     );
     --sidebar-border: --alpha(
-      var(--color-zinc-800) / var(--sidebar-border-alpha)
+      color-mix(in oklab, color-mix(in oklab, var(--color-zinc-800), var(--color-zinc-900)), color-mix(in oklab, var(--color-zinc-700), var(--color-zinc-800)) 67%) / var(--sidebar-border-alpha)
+    );
+    --destructive: --alpha(var(--color-red-400) / var(--destructive-alpha));
+    --destructive-foreground: --alpha(
+      var(--color-neutral-950) / var(--destructive-foreground-alpha)
     );
   }
 
@@ -442,20 +522,28 @@
     --popover-foreground: --alpha(
       var(--color-neutral-800) / var(--popover-foreground-alpha)
     );
-    --secondary: --alpha(var(--color-neutral-100) / var(--secondary-alpha));
+    --secondary: --alpha(var(--color-neutral-200) / var(--secondary-alpha));
     --secondary-foreground: --alpha(
       var(--color-neutral-800) / var(--secondary-foreground-alpha)
     );
-    --muted: --alpha(var(--color-neutral-200) / var(--muted-alpha));
+    --muted: --alpha(
+      color-mix(in oklab, var(--color-neutral-100), var(--color-neutral-200)) / var(--muted-alpha)
+    );
     --muted-foreground: --alpha(
       var(--color-neutral-600) / var(--muted-foreground-alpha)
     );
-    --accent: --alpha(var(--color-neutral-200) / var(--accent-alpha));
+    --accent: --alpha(
+      color-mix(in oklab, var(--color-neutral-100), var(--color-neutral-200)) / var(--accent-alpha)
+    );
     --accent-foreground: --alpha(
       var(--color-neutral-900) / var(--accent-foreground-alpha)
     );
-    --border: --alpha(var(--color-neutral-200) / var(--border-alpha));
-    --input: --alpha(var(--color-neutral-200) / var(--input-alpha));
+    --border: --alpha(
+      color-mix(in oklab, color-mix(in oklab, var(--color-neutral-100), var(--color-neutral-200)), color-mix(in oklab, var(--color-neutral-200), var(--color-neutral-300)) 67%) / var(--border-alpha)
+    );
+    --input: --alpha(
+      color-mix(in oklab, var(--color-neutral-200), var(--color-neutral-300)) / var(--input-alpha)
+    );
     --sidebar: --alpha(var(--color-neutral-50) / var(--sidebar-alpha));
     --sidebar-foreground: --alpha(
       var(--color-neutral-900) / var(--sidebar-foreground-alpha)
@@ -467,13 +555,17 @@
       var(--color-neutral-50) / var(--sidebar-primary-foreground-alpha)
     );
     --sidebar-accent: --alpha(
-      var(--color-neutral-200) / var(--sidebar-accent-alpha)
+      color-mix(in oklab, var(--color-neutral-100), var(--color-neutral-200)) / var(--sidebar-accent-alpha)
     );
     --sidebar-accent-foreground: --alpha(
       var(--color-neutral-900) / var(--sidebar-accent-foreground-alpha)
     );
     --sidebar-border: --alpha(
-      var(--color-neutral-200) / var(--sidebar-border-alpha)
+      color-mix(in oklab, color-mix(in oklab, var(--color-neutral-100), var(--color-neutral-200)), color-mix(in oklab, var(--color-neutral-200), var(--color-neutral-300)) 67%) / var(--sidebar-border-alpha)
+    );
+    --destructive: --alpha(var(--color-red-700) / var(--destructive-alpha));
+    --destructive-foreground: --alpha(
+      var(--color-neutral-50) / var(--destructive-foreground-alpha)
     );
   }
 
@@ -496,16 +588,24 @@
     --secondary-foreground: --alpha(
       var(--color-neutral-200) / var(--secondary-foreground-alpha)
     );
-    --muted: --alpha(var(--color-neutral-800) / var(--muted-alpha));
+    --muted: --alpha(
+      color-mix(in oklab, var(--color-neutral-800), var(--color-neutral-900)) / var(--muted-alpha)
+    );
     --muted-foreground: --alpha(
       var(--color-neutral-400) / var(--muted-foreground-alpha)
     );
-    --accent: --alpha(var(--color-neutral-800) / var(--accent-alpha));
+    --accent: --alpha(
+      color-mix(in oklab, var(--color-neutral-800), var(--color-neutral-900)) / var(--accent-alpha)
+    );
     --accent-foreground: --alpha(
       var(--color-neutral-100) / var(--accent-foreground-alpha)
     );
-    --border: --alpha(var(--color-neutral-800) / var(--border-alpha));
-    --input: --alpha(var(--color-neutral-800) / var(--input-alpha));
+    --border: --alpha(
+      color-mix(in oklab, color-mix(in oklab, var(--color-neutral-800), var(--color-neutral-900)), color-mix(in oklab, var(--color-neutral-700), var(--color-neutral-800)) 67%) / var(--border-alpha)
+    );
+    --input: --alpha(
+      color-mix(in oklab, var(--color-neutral-700), var(--color-neutral-800)) / var(--input-alpha)
+    );
     --sidebar: --alpha(var(--color-neutral-900) / var(--sidebar-alpha));
     --sidebar-foreground: --alpha(
       var(--color-neutral-100) / var(--sidebar-foreground-alpha)
@@ -517,13 +617,17 @@
       var(--color-neutral-900) / var(--sidebar-primary-foreground-alpha)
     );
     --sidebar-accent: --alpha(
-      var(--color-neutral-800) / var(--sidebar-accent-alpha)
+      color-mix(in oklab, var(--color-neutral-800), var(--color-neutral-900)) / var(--sidebar-accent-alpha)
     );
     --sidebar-accent-foreground: --alpha(
       var(--color-neutral-100) / var(--sidebar-accent-foreground-alpha)
     );
     --sidebar-border: --alpha(
-      var(--color-neutral-800) / var(--sidebar-border-alpha)
+      color-mix(in oklab, color-mix(in oklab, var(--color-neutral-800), var(--color-neutral-900)), color-mix(in oklab, var(--color-neutral-700), var(--color-neutral-800)) 67%) / var(--sidebar-border-alpha)
+    );
+    --destructive: --alpha(var(--color-red-400) / var(--destructive-alpha));
+    --destructive-foreground: --alpha(
+      var(--color-neutral-950) / var(--destructive-foreground-alpha)
     );
   }
 
@@ -538,20 +642,28 @@
     --popover-foreground: --alpha(
       var(--color-stone-800) / var(--popover-foreground-alpha)
     );
-    --secondary: --alpha(var(--color-stone-100) / var(--secondary-alpha));
+    --secondary: --alpha(var(--color-stone-200) / var(--secondary-alpha));
     --secondary-foreground: --alpha(
       var(--color-stone-800) / var(--secondary-foreground-alpha)
     );
-    --muted: --alpha(var(--color-stone-200) / var(--muted-alpha));
+    --muted: --alpha(
+      color-mix(in oklab, var(--color-stone-100), var(--color-stone-200)) / var(--muted-alpha)
+    );
     --muted-foreground: --alpha(
       var(--color-stone-600) / var(--muted-foreground-alpha)
     );
-    --accent: --alpha(var(--color-stone-200) / var(--accent-alpha));
+    --accent: --alpha(
+      color-mix(in oklab, var(--color-stone-100), var(--color-stone-200)) / var(--accent-alpha)
+    );
     --accent-foreground: --alpha(
       var(--color-stone-900) / var(--accent-foreground-alpha)
     );
-    --border: --alpha(var(--color-stone-200) / var(--border-alpha));
-    --input: --alpha(var(--color-stone-200) / var(--input-alpha));
+    --border: --alpha(
+      color-mix(in oklab, color-mix(in oklab, var(--color-stone-100), var(--color-stone-200)), color-mix(in oklab, var(--color-stone-200), var(--color-stone-300)) 67%) / var(--border-alpha)
+    );
+    --input: --alpha(
+      color-mix(in oklab, var(--color-stone-200), var(--color-stone-300)) / var(--input-alpha)
+    );
     --sidebar: --alpha(var(--color-stone-50) / var(--sidebar-alpha));
     --sidebar-foreground: --alpha(
       var(--color-stone-900) / var(--sidebar-foreground-alpha)
@@ -563,13 +675,17 @@
       var(--color-stone-50) / var(--sidebar-primary-foreground-alpha)
     );
     --sidebar-accent: --alpha(
-      var(--color-stone-200) / var(--sidebar-accent-alpha)
+      color-mix(in oklab, var(--color-stone-100), var(--color-stone-200)) / var(--sidebar-accent-alpha)
     );
     --sidebar-accent-foreground: --alpha(
       var(--color-stone-900) / var(--sidebar-accent-foreground-alpha)
     );
     --sidebar-border: --alpha(
-      var(--color-stone-200) / var(--sidebar-border-alpha)
+      color-mix(in oklab, color-mix(in oklab, var(--color-stone-100), var(--color-stone-200)), color-mix(in oklab, var(--color-stone-200), var(--color-stone-300)) 67%) / var(--sidebar-border-alpha)
+    );
+    --destructive: --alpha(var(--color-red-700) / var(--destructive-alpha));
+    --destructive-foreground: --alpha(
+      var(--color-neutral-50) / var(--destructive-foreground-alpha)
     );
   }
 
@@ -592,16 +708,24 @@
     --secondary-foreground: --alpha(
       var(--color-stone-200) / var(--secondary-foreground-alpha)
     );
-    --muted: --alpha(var(--color-stone-800) / var(--muted-alpha));
+    --muted: --alpha(
+      color-mix(in oklab, var(--color-stone-800), var(--color-stone-900)) / var(--muted-alpha)
+    );
     --muted-foreground: --alpha(
       var(--color-stone-400) / var(--muted-foreground-alpha)
     );
-    --accent: --alpha(var(--color-stone-800) / var(--accent-alpha));
+    --accent: --alpha(
+      color-mix(in oklab, var(--color-stone-800), var(--color-stone-900)) / var(--accent-alpha)
+    );
     --accent-foreground: --alpha(
       var(--color-stone-100) / var(--accent-foreground-alpha)
     );
-    --border: --alpha(var(--color-stone-800) / var(--border-alpha));
-    --input: --alpha(var(--color-stone-800) / var(--input-alpha));
+    --border: --alpha(
+      color-mix(in oklab, color-mix(in oklab, var(--color-stone-800), var(--color-stone-900)), color-mix(in oklab, var(--color-stone-700), var(--color-stone-800)) 67%) / var(--border-alpha)
+    );
+    --input: --alpha(
+      color-mix(in oklab, var(--color-stone-700), var(--color-stone-800)) / var(--input-alpha)
+    );
     --sidebar: --alpha(var(--color-stone-900) / var(--sidebar-alpha));
     --sidebar-foreground: --alpha(
       var(--color-stone-100) / var(--sidebar-foreground-alpha)
@@ -613,13 +737,17 @@
       var(--color-stone-900) / var(--sidebar-primary-foreground-alpha)
     );
     --sidebar-accent: --alpha(
-      var(--color-stone-800) / var(--sidebar-accent-alpha)
+      color-mix(in oklab, var(--color-stone-800), var(--color-stone-900)) / var(--sidebar-accent-alpha)
     );
     --sidebar-accent-foreground: --alpha(
       var(--color-stone-100) / var(--sidebar-accent-foreground-alpha)
     );
     --sidebar-border: --alpha(
-      var(--color-stone-800) / var(--sidebar-border-alpha)
+      color-mix(in oklab, color-mix(in oklab, var(--color-stone-800), var(--color-stone-900)), color-mix(in oklab, var(--color-stone-700), var(--color-stone-800)) 67%) / var(--sidebar-border-alpha)
+    );
+    --destructive: --alpha(var(--color-red-300) / var(--destructive-alpha));
+    --destructive-foreground: --alpha(
+      var(--color-neutral-950) / var(--destructive-foreground-alpha)
     );
   }
 
@@ -634,20 +762,28 @@
     --popover-foreground: --alpha(
       var(--color-taupe-800) / var(--popover-foreground-alpha)
     );
-    --secondary: --alpha(var(--color-taupe-100) / var(--secondary-alpha));
+    --secondary: --alpha(var(--color-taupe-200) / var(--secondary-alpha));
     --secondary-foreground: --alpha(
       var(--color-taupe-800) / var(--secondary-foreground-alpha)
     );
-    --muted: --alpha(var(--color-taupe-200) / var(--muted-alpha));
+    --muted: --alpha(
+      color-mix(in oklab, var(--color-taupe-100), var(--color-taupe-200)) / var(--muted-alpha)
+    );
     --muted-foreground: --alpha(
       var(--color-taupe-600) / var(--muted-foreground-alpha)
     );
-    --accent: --alpha(var(--color-taupe-200) / var(--accent-alpha));
+    --accent: --alpha(
+      color-mix(in oklab, var(--color-taupe-100), var(--color-taupe-200)) / var(--accent-alpha)
+    );
     --accent-foreground: --alpha(
       var(--color-taupe-900) / var(--accent-foreground-alpha)
     );
-    --border: --alpha(var(--color-taupe-200) / var(--border-alpha));
-    --input: --alpha(var(--color-taupe-200) / var(--input-alpha));
+    --border: --alpha(
+      color-mix(in oklab, color-mix(in oklab, var(--color-taupe-100), var(--color-taupe-200)), color-mix(in oklab, var(--color-taupe-200), var(--color-taupe-300)) 67%) / var(--border-alpha)
+    );
+    --input: --alpha(
+      color-mix(in oklab, var(--color-taupe-200), var(--color-taupe-300)) / var(--input-alpha)
+    );
     --sidebar: --alpha(var(--color-taupe-50) / var(--sidebar-alpha));
     --sidebar-foreground: --alpha(
       var(--color-taupe-900) / var(--sidebar-foreground-alpha)
@@ -659,13 +795,17 @@
       var(--color-taupe-50) / var(--sidebar-primary-foreground-alpha)
     );
     --sidebar-accent: --alpha(
-      var(--color-taupe-200) / var(--sidebar-accent-alpha)
+      color-mix(in oklab, var(--color-taupe-100), var(--color-taupe-200)) / var(--sidebar-accent-alpha)
     );
     --sidebar-accent-foreground: --alpha(
       var(--color-taupe-900) / var(--sidebar-accent-foreground-alpha)
     );
     --sidebar-border: --alpha(
-      var(--color-taupe-200) / var(--sidebar-border-alpha)
+      color-mix(in oklab, color-mix(in oklab, var(--color-taupe-100), var(--color-taupe-200)), color-mix(in oklab, var(--color-taupe-200), var(--color-taupe-300)) 67%) / var(--sidebar-border-alpha)
+    );
+    --destructive: --alpha(var(--color-red-700) / var(--destructive-alpha));
+    --destructive-foreground: --alpha(
+      var(--color-neutral-50) / var(--destructive-foreground-alpha)
     );
   }
 
@@ -688,16 +828,24 @@
     --secondary-foreground: --alpha(
       var(--color-taupe-200) / var(--secondary-foreground-alpha)
     );
-    --muted: --alpha(var(--color-taupe-800) / var(--muted-alpha));
+    --muted: --alpha(
+      color-mix(in oklab, var(--color-taupe-800), var(--color-taupe-900)) / var(--muted-alpha)
+    );
     --muted-foreground: --alpha(
       var(--color-taupe-400) / var(--muted-foreground-alpha)
     );
-    --accent: --alpha(var(--color-taupe-800) / var(--accent-alpha));
+    --accent: --alpha(
+      color-mix(in oklab, var(--color-taupe-800), var(--color-taupe-900)) / var(--accent-alpha)
+    );
     --accent-foreground: --alpha(
       var(--color-taupe-100) / var(--accent-foreground-alpha)
     );
-    --border: --alpha(var(--color-taupe-800) / var(--border-alpha));
-    --input: --alpha(var(--color-taupe-800) / var(--input-alpha));
+    --border: --alpha(
+      color-mix(in oklab, color-mix(in oklab, var(--color-taupe-800), var(--color-taupe-900)), color-mix(in oklab, var(--color-taupe-700), var(--color-taupe-800)) 67%) / var(--border-alpha)
+    );
+    --input: --alpha(
+      color-mix(in oklab, var(--color-taupe-700), var(--color-taupe-800)) / var(--input-alpha)
+    );
     --sidebar: --alpha(var(--color-taupe-900) / var(--sidebar-alpha));
     --sidebar-foreground: --alpha(
       var(--color-taupe-100) / var(--sidebar-foreground-alpha)
@@ -709,13 +857,17 @@
       var(--color-taupe-900) / var(--sidebar-primary-foreground-alpha)
     );
     --sidebar-accent: --alpha(
-      var(--color-taupe-800) / var(--sidebar-accent-alpha)
+      color-mix(in oklab, var(--color-taupe-800), var(--color-taupe-900)) / var(--sidebar-accent-alpha)
     );
     --sidebar-accent-foreground: --alpha(
       var(--color-taupe-100) / var(--sidebar-accent-foreground-alpha)
     );
     --sidebar-border: --alpha(
-      var(--color-taupe-800) / var(--sidebar-border-alpha)
+      color-mix(in oklab, color-mix(in oklab, var(--color-taupe-800), var(--color-taupe-900)), color-mix(in oklab, var(--color-taupe-700), var(--color-taupe-800)) 67%) / var(--sidebar-border-alpha)
+    );
+    --destructive: --alpha(var(--color-red-400) / var(--destructive-alpha));
+    --destructive-foreground: --alpha(
+      var(--color-neutral-950) / var(--destructive-foreground-alpha)
     );
   }
 
@@ -730,20 +882,28 @@
     --popover-foreground: --alpha(
       var(--color-mauve-800) / var(--popover-foreground-alpha)
     );
-    --secondary: --alpha(var(--color-mauve-100) / var(--secondary-alpha));
+    --secondary: --alpha(var(--color-mauve-200) / var(--secondary-alpha));
     --secondary-foreground: --alpha(
       var(--color-mauve-800) / var(--secondary-foreground-alpha)
     );
-    --muted: --alpha(var(--color-mauve-200) / var(--muted-alpha));
+    --muted: --alpha(
+      color-mix(in oklab, var(--color-mauve-100), var(--color-mauve-200)) / var(--muted-alpha)
+    );
     --muted-foreground: --alpha(
       var(--color-mauve-600) / var(--muted-foreground-alpha)
     );
-    --accent: --alpha(var(--color-mauve-200) / var(--accent-alpha));
+    --accent: --alpha(
+      color-mix(in oklab, var(--color-mauve-100), var(--color-mauve-200)) / var(--accent-alpha)
+    );
     --accent-foreground: --alpha(
       var(--color-mauve-900) / var(--accent-foreground-alpha)
     );
-    --border: --alpha(var(--color-mauve-200) / var(--border-alpha));
-    --input: --alpha(var(--color-mauve-200) / var(--input-alpha));
+    --border: --alpha(
+      color-mix(in oklab, color-mix(in oklab, var(--color-mauve-100), var(--color-mauve-200)), color-mix(in oklab, var(--color-mauve-200), var(--color-mauve-300)) 67%) / var(--border-alpha)
+    );
+    --input: --alpha(
+      color-mix(in oklab, var(--color-mauve-200), var(--color-mauve-300)) / var(--input-alpha)
+    );
     --sidebar: --alpha(var(--color-mauve-50) / var(--sidebar-alpha));
     --sidebar-foreground: --alpha(
       var(--color-mauve-900) / var(--sidebar-foreground-alpha)
@@ -755,13 +915,17 @@
       var(--color-mauve-50) / var(--sidebar-primary-foreground-alpha)
     );
     --sidebar-accent: --alpha(
-      var(--color-mauve-200) / var(--sidebar-accent-alpha)
+      color-mix(in oklab, var(--color-mauve-100), var(--color-mauve-200)) / var(--sidebar-accent-alpha)
     );
     --sidebar-accent-foreground: --alpha(
       var(--color-mauve-900) / var(--sidebar-accent-foreground-alpha)
     );
     --sidebar-border: --alpha(
-      var(--color-mauve-200) / var(--sidebar-border-alpha)
+      color-mix(in oklab, color-mix(in oklab, var(--color-mauve-100), var(--color-mauve-200)), color-mix(in oklab, var(--color-mauve-200), var(--color-mauve-300)) 67%) / var(--sidebar-border-alpha)
+    );
+    --destructive: --alpha(var(--color-red-700) / var(--destructive-alpha));
+    --destructive-foreground: --alpha(
+      var(--color-neutral-50) / var(--destructive-foreground-alpha)
     );
   }
 
@@ -784,16 +948,24 @@
     --secondary-foreground: --alpha(
       var(--color-mauve-200) / var(--secondary-foreground-alpha)
     );
-    --muted: --alpha(var(--color-mauve-800) / var(--muted-alpha));
+    --muted: --alpha(
+      color-mix(in oklab, var(--color-mauve-800), var(--color-mauve-900)) / var(--muted-alpha)
+    );
     --muted-foreground: --alpha(
       var(--color-mauve-400) / var(--muted-foreground-alpha)
     );
-    --accent: --alpha(var(--color-mauve-800) / var(--accent-alpha));
+    --accent: --alpha(
+      color-mix(in oklab, var(--color-mauve-800), var(--color-mauve-900)) / var(--accent-alpha)
+    );
     --accent-foreground: --alpha(
       var(--color-mauve-100) / var(--accent-foreground-alpha)
     );
-    --border: --alpha(var(--color-mauve-800) / var(--border-alpha));
-    --input: --alpha(var(--color-mauve-800) / var(--input-alpha));
+    --border: --alpha(
+      color-mix(in oklab, color-mix(in oklab, var(--color-mauve-800), var(--color-mauve-900)), color-mix(in oklab, var(--color-mauve-700), var(--color-mauve-800)) 67%) / var(--border-alpha)
+    );
+    --input: --alpha(
+      color-mix(in oklab, var(--color-mauve-700), var(--color-mauve-800)) / var(--input-alpha)
+    );
     --sidebar: --alpha(var(--color-mauve-900) / var(--sidebar-alpha));
     --sidebar-foreground: --alpha(
       var(--color-mauve-100) / var(--sidebar-foreground-alpha)
@@ -805,13 +977,17 @@
       var(--color-mauve-900) / var(--sidebar-primary-foreground-alpha)
     );
     --sidebar-accent: --alpha(
-      var(--color-mauve-800) / var(--sidebar-accent-alpha)
+      color-mix(in oklab, var(--color-mauve-800), var(--color-mauve-900)) / var(--sidebar-accent-alpha)
     );
     --sidebar-accent-foreground: --alpha(
       var(--color-mauve-100) / var(--sidebar-accent-foreground-alpha)
     );
     --sidebar-border: --alpha(
-      var(--color-mauve-800) / var(--sidebar-border-alpha)
+      color-mix(in oklab, color-mix(in oklab, var(--color-mauve-800), var(--color-mauve-900)), color-mix(in oklab, var(--color-mauve-700), var(--color-mauve-800)) 67%) / var(--sidebar-border-alpha)
+    );
+    --destructive: --alpha(var(--color-red-400) / var(--destructive-alpha));
+    --destructive-foreground: --alpha(
+      var(--color-neutral-950) / var(--destructive-foreground-alpha)
     );
   }
 
@@ -826,20 +1002,28 @@
     --popover-foreground: --alpha(
       var(--color-mist-800) / var(--popover-foreground-alpha)
     );
-    --secondary: --alpha(var(--color-mist-100) / var(--secondary-alpha));
+    --secondary: --alpha(var(--color-mist-200) / var(--secondary-alpha));
     --secondary-foreground: --alpha(
       var(--color-mist-800) / var(--secondary-foreground-alpha)
     );
-    --muted: --alpha(var(--color-mist-200) / var(--muted-alpha));
+    --muted: --alpha(
+      color-mix(in oklab, var(--color-mist-100), var(--color-mist-200)) / var(--muted-alpha)
+    );
     --muted-foreground: --alpha(
       var(--color-mist-600) / var(--muted-foreground-alpha)
     );
-    --accent: --alpha(var(--color-mist-200) / var(--accent-alpha));
+    --accent: --alpha(
+      color-mix(in oklab, var(--color-mist-100), var(--color-mist-200)) / var(--accent-alpha)
+    );
     --accent-foreground: --alpha(
       var(--color-mist-900) / var(--accent-foreground-alpha)
     );
-    --border: --alpha(var(--color-mist-200) / var(--border-alpha));
-    --input: --alpha(var(--color-mist-200) / var(--input-alpha));
+    --border: --alpha(
+      color-mix(in oklab, color-mix(in oklab, var(--color-mist-100), var(--color-mist-200)), color-mix(in oklab, var(--color-mist-200), var(--color-mist-300)) 67%) / var(--border-alpha)
+    );
+    --input: --alpha(
+      color-mix(in oklab, var(--color-mist-200), var(--color-mist-300)) / var(--input-alpha)
+    );
     --sidebar: --alpha(var(--color-mist-50) / var(--sidebar-alpha));
     --sidebar-foreground: --alpha(
       var(--color-mist-900) / var(--sidebar-foreground-alpha)
@@ -851,13 +1035,17 @@
       var(--color-mist-50) / var(--sidebar-primary-foreground-alpha)
     );
     --sidebar-accent: --alpha(
-      var(--color-mist-200) / var(--sidebar-accent-alpha)
+      color-mix(in oklab, var(--color-mist-100), var(--color-mist-200)) / var(--sidebar-accent-alpha)
     );
     --sidebar-accent-foreground: --alpha(
       var(--color-mist-900) / var(--sidebar-accent-foreground-alpha)
     );
     --sidebar-border: --alpha(
-      var(--color-mist-200) / var(--sidebar-border-alpha)
+      color-mix(in oklab, color-mix(in oklab, var(--color-mist-100), var(--color-mist-200)), color-mix(in oklab, var(--color-mist-200), var(--color-mist-300)) 67%) / var(--sidebar-border-alpha)
+    );
+    --destructive: --alpha(var(--color-red-700) / var(--destructive-alpha));
+    --destructive-foreground: --alpha(
+      var(--color-neutral-50) / var(--destructive-foreground-alpha)
     );
   }
 
@@ -880,16 +1068,24 @@
     --secondary-foreground: --alpha(
       var(--color-mist-200) / var(--secondary-foreground-alpha)
     );
-    --muted: --alpha(var(--color-mist-800) / var(--muted-alpha));
+    --muted: --alpha(
+      color-mix(in oklab, var(--color-mist-800), var(--color-mist-900)) / var(--muted-alpha)
+    );
     --muted-foreground: --alpha(
       var(--color-mist-400) / var(--muted-foreground-alpha)
     );
-    --accent: --alpha(var(--color-mist-800) / var(--accent-alpha));
+    --accent: --alpha(
+      color-mix(in oklab, var(--color-mist-800), var(--color-mist-900)) / var(--accent-alpha)
+    );
     --accent-foreground: --alpha(
       var(--color-mist-100) / var(--accent-foreground-alpha)
     );
-    --border: --alpha(var(--color-mist-800) / var(--border-alpha));
-    --input: --alpha(var(--color-mist-800) / var(--input-alpha));
+    --border: --alpha(
+      color-mix(in oklab, color-mix(in oklab, var(--color-mist-800), var(--color-mist-900)), color-mix(in oklab, var(--color-mist-700), var(--color-mist-800)) 67%) / var(--border-alpha)
+    );
+    --input: --alpha(
+      color-mix(in oklab, var(--color-mist-700), var(--color-mist-800)) / var(--input-alpha)
+    );
     --sidebar: --alpha(var(--color-mist-900) / var(--sidebar-alpha));
     --sidebar-foreground: --alpha(
       var(--color-mist-100) / var(--sidebar-foreground-alpha)
@@ -901,13 +1097,17 @@
       var(--color-mist-900) / var(--sidebar-primary-foreground-alpha)
     );
     --sidebar-accent: --alpha(
-      var(--color-mist-800) / var(--sidebar-accent-alpha)
+      color-mix(in oklab, var(--color-mist-800), var(--color-mist-900)) / var(--sidebar-accent-alpha)
     );
     --sidebar-accent-foreground: --alpha(
       var(--color-mist-100) / var(--sidebar-accent-foreground-alpha)
     );
     --sidebar-border: --alpha(
-      var(--color-mist-800) / var(--sidebar-border-alpha)
+      color-mix(in oklab, color-mix(in oklab, var(--color-mist-800), var(--color-mist-900)), color-mix(in oklab, var(--color-mist-700), var(--color-mist-800)) 67%) / var(--sidebar-border-alpha)
+    );
+    --destructive: --alpha(var(--color-red-300) / var(--destructive-alpha));
+    --destructive-foreground: --alpha(
+      var(--color-neutral-950) / var(--destructive-foreground-alpha)
     );
   }
 
@@ -922,20 +1122,28 @@
     --popover-foreground: --alpha(
       var(--color-olive-800) / var(--popover-foreground-alpha)
     );
-    --secondary: --alpha(var(--color-olive-100) / var(--secondary-alpha));
+    --secondary: --alpha(var(--color-olive-200) / var(--secondary-alpha));
     --secondary-foreground: --alpha(
       var(--color-olive-800) / var(--secondary-foreground-alpha)
     );
-    --muted: --alpha(var(--color-olive-200) / var(--muted-alpha));
+    --muted: --alpha(
+      color-mix(in oklab, var(--color-olive-100), var(--color-olive-200)) / var(--muted-alpha)
+    );
     --muted-foreground: --alpha(
       var(--color-olive-600) / var(--muted-foreground-alpha)
     );
-    --accent: --alpha(var(--color-olive-200) / var(--accent-alpha));
+    --accent: --alpha(
+      color-mix(in oklab, var(--color-olive-100), var(--color-olive-200)) / var(--accent-alpha)
+    );
     --accent-foreground: --alpha(
       var(--color-olive-900) / var(--accent-foreground-alpha)
     );
-    --border: --alpha(var(--color-olive-200) / var(--border-alpha));
-    --input: --alpha(var(--color-olive-200) / var(--input-alpha));
+    --border: --alpha(
+      color-mix(in oklab, color-mix(in oklab, var(--color-olive-100), var(--color-olive-200)), color-mix(in oklab, var(--color-olive-200), var(--color-olive-300)) 67%) / var(--border-alpha)
+    );
+    --input: --alpha(
+      color-mix(in oklab, var(--color-olive-200), var(--color-olive-300)) / var(--input-alpha)
+    );
     --sidebar: --alpha(var(--color-olive-50) / var(--sidebar-alpha));
     --sidebar-foreground: --alpha(
       var(--color-olive-900) / var(--sidebar-foreground-alpha)
@@ -947,13 +1155,17 @@
       var(--color-olive-50) / var(--sidebar-primary-foreground-alpha)
     );
     --sidebar-accent: --alpha(
-      var(--color-olive-200) / var(--sidebar-accent-alpha)
+      color-mix(in oklab, var(--color-olive-100), var(--color-olive-200)) / var(--sidebar-accent-alpha)
     );
     --sidebar-accent-foreground: --alpha(
       var(--color-olive-900) / var(--sidebar-accent-foreground-alpha)
     );
     --sidebar-border: --alpha(
-      var(--color-olive-200) / var(--sidebar-border-alpha)
+      color-mix(in oklab, color-mix(in oklab, var(--color-olive-100), var(--color-olive-200)), color-mix(in oklab, var(--color-olive-200), var(--color-olive-300)) 67%) / var(--sidebar-border-alpha)
+    );
+    --destructive: --alpha(var(--color-red-700) / var(--destructive-alpha));
+    --destructive-foreground: --alpha(
+      var(--color-neutral-50) / var(--destructive-foreground-alpha)
     );
   }
 
@@ -976,16 +1188,24 @@
     --secondary-foreground: --alpha(
       var(--color-olive-200) / var(--secondary-foreground-alpha)
     );
-    --muted: --alpha(var(--color-olive-800) / var(--muted-alpha));
+    --muted: --alpha(
+      color-mix(in oklab, var(--color-olive-800), var(--color-olive-900)) / var(--muted-alpha)
+    );
     --muted-foreground: --alpha(
       var(--color-olive-400) / var(--muted-foreground-alpha)
     );
-    --accent: --alpha(var(--color-olive-800) / var(--accent-alpha));
+    --accent: --alpha(
+      color-mix(in oklab, var(--color-olive-800), var(--color-olive-900)) / var(--accent-alpha)
+    );
     --accent-foreground: --alpha(
       var(--color-olive-100) / var(--accent-foreground-alpha)
     );
-    --border: --alpha(var(--color-olive-800) / var(--border-alpha));
-    --input: --alpha(var(--color-olive-800) / var(--input-alpha));
+    --border: --alpha(
+      color-mix(in oklab, color-mix(in oklab, var(--color-olive-800), var(--color-olive-900)), color-mix(in oklab, var(--color-olive-700), var(--color-olive-800)) 67%) / var(--border-alpha)
+    );
+    --input: --alpha(
+      color-mix(in oklab, var(--color-olive-700), var(--color-olive-800)) / var(--input-alpha)
+    );
     --sidebar: --alpha(var(--color-olive-900) / var(--sidebar-alpha));
     --sidebar-foreground: --alpha(
       var(--color-olive-100) / var(--sidebar-foreground-alpha)
@@ -997,13 +1217,17 @@
       var(--color-olive-900) / var(--sidebar-primary-foreground-alpha)
     );
     --sidebar-accent: --alpha(
-      var(--color-olive-800) / var(--sidebar-accent-alpha)
+      color-mix(in oklab, var(--color-olive-800), var(--color-olive-900)) / var(--sidebar-accent-alpha)
     );
     --sidebar-accent-foreground: --alpha(
       var(--color-olive-100) / var(--sidebar-accent-foreground-alpha)
     );
     --sidebar-border: --alpha(
-      var(--color-olive-800) / var(--sidebar-border-alpha)
+      color-mix(in oklab, color-mix(in oklab, var(--color-olive-800), var(--color-olive-900)), color-mix(in oklab, var(--color-olive-700), var(--color-olive-800)) 67%) / var(--sidebar-border-alpha)
+    );
+    --destructive: --alpha(var(--color-red-300) / var(--destructive-alpha));
+    --destructive-foreground: --alpha(
+      var(--color-neutral-950) / var(--destructive-foreground-alpha)
     );
   }
 
@@ -1013,12 +1237,8 @@
     --primary-foreground: --alpha(
       var(--color-neutral-950) / var(--primary-foreground-alpha)
     );
-    --destructive: --alpha(var(--color-red-600) / var(--destructive-alpha));
-    --destructive-foreground: --alpha(
-      var(--color-neutral-50) / var(--destructive-foreground-alpha)
-    );
-    --ring: --alpha(var(--color-red-400) / var(--ring-alpha));
-    --sidebar-ring: --alpha(var(--color-red-400) / var(--sidebar-ring-alpha));
+    --ring: --alpha(var(--color-red-600) / var(--ring-alpha));
+    --sidebar-ring: --alpha(var(--color-red-600) / var(--sidebar-ring-alpha));
     --chart-1: --alpha(var(--color-red-500) / var(--chart-1-alpha));
     --chart-2: --alpha(var(--color-red-600) / var(--chart-2-alpha));
     --chart-3: --alpha(var(--color-red-700) / var(--chart-3-alpha));
@@ -1030,10 +1250,6 @@
     --primary: --alpha(var(--color-red-700) / var(--primary-alpha));
     --primary-foreground: --alpha(
       var(--color-neutral-50) / var(--primary-foreground-alpha)
-    );
-    --destructive: --alpha(var(--color-red-400) / var(--destructive-alpha));
-    --destructive-foreground: --alpha(
-      var(--color-neutral-950) / var(--destructive-foreground-alpha)
     );
     --ring: --alpha(var(--color-red-600) / var(--ring-alpha));
     --sidebar-ring: --alpha(var(--color-red-600) / var(--sidebar-ring-alpha));
@@ -1049,13 +1265,9 @@
     --primary-foreground: --alpha(
       var(--color-neutral-950) / var(--primary-foreground-alpha)
     );
-    --destructive: --alpha(var(--color-red-600) / var(--destructive-alpha));
-    --destructive-foreground: --alpha(
-      var(--color-neutral-50) / var(--destructive-foreground-alpha)
-    );
-    --ring: --alpha(var(--color-orange-400) / var(--ring-alpha));
+    --ring: --alpha(var(--color-orange-700) / var(--ring-alpha));
     --sidebar-ring: --alpha(
-      var(--color-orange-400) / var(--sidebar-ring-alpha)
+      var(--color-orange-700) / var(--sidebar-ring-alpha)
     );
     --chart-1: --alpha(var(--color-orange-500) / var(--chart-1-alpha));
     --chart-2: --alpha(var(--color-orange-600) / var(--chart-2-alpha));
@@ -1068,10 +1280,6 @@
     --primary: --alpha(var(--color-orange-700) / var(--primary-alpha));
     --primary-foreground: --alpha(
       var(--color-neutral-50) / var(--primary-foreground-alpha)
-    );
-    --destructive: --alpha(var(--color-red-400) / var(--destructive-alpha));
-    --destructive-foreground: --alpha(
-      var(--color-neutral-950) / var(--destructive-foreground-alpha)
     );
     --ring: --alpha(var(--color-orange-600) / var(--ring-alpha));
     --sidebar-ring: --alpha(
@@ -1089,12 +1297,8 @@
     --primary-foreground: --alpha(
       var(--color-neutral-950) / var(--primary-foreground-alpha)
     );
-    --destructive: --alpha(var(--color-red-600) / var(--destructive-alpha));
-    --destructive-foreground: --alpha(
-      var(--color-neutral-50) / var(--destructive-foreground-alpha)
-    );
-    --ring: --alpha(var(--color-amber-400) / var(--ring-alpha));
-    --sidebar-ring: --alpha(var(--color-amber-400) / var(--sidebar-ring-alpha));
+    --ring: --alpha(var(--color-amber-700) / var(--ring-alpha));
+    --sidebar-ring: --alpha(var(--color-amber-700) / var(--sidebar-ring-alpha));
     --chart-1: --alpha(var(--color-amber-500) / var(--chart-1-alpha));
     --chart-2: --alpha(var(--color-amber-600) / var(--chart-2-alpha));
     --chart-3: --alpha(var(--color-amber-700) / var(--chart-3-alpha));
@@ -1106,10 +1310,6 @@
     --primary: --alpha(var(--color-amber-700) / var(--primary-alpha));
     --primary-foreground: --alpha(
       var(--color-neutral-50) / var(--primary-foreground-alpha)
-    );
-    --destructive: --alpha(var(--color-red-400) / var(--destructive-alpha));
-    --destructive-foreground: --alpha(
-      var(--color-neutral-950) / var(--destructive-foreground-alpha)
     );
     --ring: --alpha(var(--color-amber-600) / var(--ring-alpha));
     --sidebar-ring: --alpha(var(--color-amber-600) / var(--sidebar-ring-alpha));
@@ -1125,13 +1325,9 @@
     --primary-foreground: --alpha(
       var(--color-neutral-950) / var(--primary-foreground-alpha)
     );
-    --destructive: --alpha(var(--color-red-600) / var(--destructive-alpha));
-    --destructive-foreground: --alpha(
-      var(--color-neutral-50) / var(--destructive-foreground-alpha)
-    );
-    --ring: --alpha(var(--color-yellow-400) / var(--ring-alpha));
+    --ring: --alpha(var(--color-yellow-700) / var(--ring-alpha));
     --sidebar-ring: --alpha(
-      var(--color-yellow-400) / var(--sidebar-ring-alpha)
+      var(--color-yellow-700) / var(--sidebar-ring-alpha)
     );
     --chart-1: --alpha(var(--color-yellow-500) / var(--chart-1-alpha));
     --chart-2: --alpha(var(--color-yellow-600) / var(--chart-2-alpha));
@@ -1144,10 +1340,6 @@
     --primary: --alpha(var(--color-yellow-700) / var(--primary-alpha));
     --primary-foreground: --alpha(
       var(--color-neutral-50) / var(--primary-foreground-alpha)
-    );
-    --destructive: --alpha(var(--color-red-400) / var(--destructive-alpha));
-    --destructive-foreground: --alpha(
-      var(--color-neutral-950) / var(--destructive-foreground-alpha)
     );
     --ring: --alpha(var(--color-yellow-600) / var(--ring-alpha));
     --sidebar-ring: --alpha(
@@ -1165,12 +1357,8 @@
     --primary-foreground: --alpha(
       var(--color-neutral-950) / var(--primary-foreground-alpha)
     );
-    --destructive: --alpha(var(--color-red-600) / var(--destructive-alpha));
-    --destructive-foreground: --alpha(
-      var(--color-neutral-50) / var(--destructive-foreground-alpha)
-    );
-    --ring: --alpha(var(--color-lime-400) / var(--ring-alpha));
-    --sidebar-ring: --alpha(var(--color-lime-400) / var(--sidebar-ring-alpha));
+    --ring: --alpha(var(--color-lime-700) / var(--ring-alpha));
+    --sidebar-ring: --alpha(var(--color-lime-700) / var(--sidebar-ring-alpha));
     --chart-1: --alpha(var(--color-lime-500) / var(--chart-1-alpha));
     --chart-2: --alpha(var(--color-lime-600) / var(--chart-2-alpha));
     --chart-3: --alpha(var(--color-lime-700) / var(--chart-3-alpha));
@@ -1182,10 +1370,6 @@
     --primary: --alpha(var(--color-lime-700) / var(--primary-alpha));
     --primary-foreground: --alpha(
       var(--color-neutral-50) / var(--primary-foreground-alpha)
-    );
-    --destructive: --alpha(var(--color-red-400) / var(--destructive-alpha));
-    --destructive-foreground: --alpha(
-      var(--color-neutral-950) / var(--destructive-foreground-alpha)
     );
     --ring: --alpha(var(--color-lime-600) / var(--ring-alpha));
     --sidebar-ring: --alpha(var(--color-lime-600) / var(--sidebar-ring-alpha));
@@ -1201,12 +1385,8 @@
     --primary-foreground: --alpha(
       var(--color-neutral-950) / var(--primary-foreground-alpha)
     );
-    --destructive: --alpha(var(--color-red-600) / var(--destructive-alpha));
-    --destructive-foreground: --alpha(
-      var(--color-neutral-50) / var(--destructive-foreground-alpha)
-    );
-    --ring: --alpha(var(--color-green-400) / var(--ring-alpha));
-    --sidebar-ring: --alpha(var(--color-green-400) / var(--sidebar-ring-alpha));
+    --ring: --alpha(var(--color-green-700) / var(--ring-alpha));
+    --sidebar-ring: --alpha(var(--color-green-700) / var(--sidebar-ring-alpha));
     --chart-1: --alpha(var(--color-green-500) / var(--chart-1-alpha));
     --chart-2: --alpha(var(--color-green-600) / var(--chart-2-alpha));
     --chart-3: --alpha(var(--color-green-700) / var(--chart-3-alpha));
@@ -1218,10 +1398,6 @@
     --primary: --alpha(var(--color-green-700) / var(--primary-alpha));
     --primary-foreground: --alpha(
       var(--color-neutral-50) / var(--primary-foreground-alpha)
-    );
-    --destructive: --alpha(var(--color-red-400) / var(--destructive-alpha));
-    --destructive-foreground: --alpha(
-      var(--color-neutral-950) / var(--destructive-foreground-alpha)
     );
     --ring: --alpha(var(--color-green-600) / var(--ring-alpha));
     --sidebar-ring: --alpha(var(--color-green-600) / var(--sidebar-ring-alpha));
@@ -1237,13 +1413,9 @@
     --primary-foreground: --alpha(
       var(--color-neutral-950) / var(--primary-foreground-alpha)
     );
-    --destructive: --alpha(var(--color-red-600) / var(--destructive-alpha));
-    --destructive-foreground: --alpha(
-      var(--color-neutral-50) / var(--destructive-foreground-alpha)
-    );
-    --ring: --alpha(var(--color-emerald-400) / var(--ring-alpha));
+    --ring: --alpha(var(--color-emerald-700) / var(--ring-alpha));
     --sidebar-ring: --alpha(
-      var(--color-emerald-400) / var(--sidebar-ring-alpha)
+      var(--color-emerald-700) / var(--sidebar-ring-alpha)
     );
     --chart-1: --alpha(var(--color-emerald-500) / var(--chart-1-alpha));
     --chart-2: --alpha(var(--color-emerald-600) / var(--chart-2-alpha));
@@ -1256,10 +1428,6 @@
     --primary: --alpha(var(--color-emerald-700) / var(--primary-alpha));
     --primary-foreground: --alpha(
       var(--color-neutral-50) / var(--primary-foreground-alpha)
-    );
-    --destructive: --alpha(var(--color-red-400) / var(--destructive-alpha));
-    --destructive-foreground: --alpha(
-      var(--color-neutral-950) / var(--destructive-foreground-alpha)
     );
     --ring: --alpha(var(--color-emerald-600) / var(--ring-alpha));
     --sidebar-ring: --alpha(
@@ -1277,12 +1445,8 @@
     --primary-foreground: --alpha(
       var(--color-neutral-950) / var(--primary-foreground-alpha)
     );
-    --destructive: --alpha(var(--color-red-600) / var(--destructive-alpha));
-    --destructive-foreground: --alpha(
-      var(--color-neutral-50) / var(--destructive-foreground-alpha)
-    );
-    --ring: --alpha(var(--color-teal-400) / var(--ring-alpha));
-    --sidebar-ring: --alpha(var(--color-teal-400) / var(--sidebar-ring-alpha));
+    --ring: --alpha(var(--color-teal-700) / var(--ring-alpha));
+    --sidebar-ring: --alpha(var(--color-teal-700) / var(--sidebar-ring-alpha));
     --chart-1: --alpha(var(--color-teal-500) / var(--chart-1-alpha));
     --chart-2: --alpha(var(--color-teal-600) / var(--chart-2-alpha));
     --chart-3: --alpha(var(--color-teal-700) / var(--chart-3-alpha));
@@ -1294,10 +1458,6 @@
     --primary: --alpha(var(--color-teal-700) / var(--primary-alpha));
     --primary-foreground: --alpha(
       var(--color-neutral-50) / var(--primary-foreground-alpha)
-    );
-    --destructive: --alpha(var(--color-red-400) / var(--destructive-alpha));
-    --destructive-foreground: --alpha(
-      var(--color-neutral-950) / var(--destructive-foreground-alpha)
     );
     --ring: --alpha(var(--color-teal-600) / var(--ring-alpha));
     --sidebar-ring: --alpha(var(--color-teal-600) / var(--sidebar-ring-alpha));
@@ -1313,12 +1473,8 @@
     --primary-foreground: --alpha(
       var(--color-neutral-950) / var(--primary-foreground-alpha)
     );
-    --destructive: --alpha(var(--color-red-600) / var(--destructive-alpha));
-    --destructive-foreground: --alpha(
-      var(--color-neutral-50) / var(--destructive-foreground-alpha)
-    );
-    --ring: --alpha(var(--color-cyan-400) / var(--ring-alpha));
-    --sidebar-ring: --alpha(var(--color-cyan-400) / var(--sidebar-ring-alpha));
+    --ring: --alpha(var(--color-cyan-700) / var(--ring-alpha));
+    --sidebar-ring: --alpha(var(--color-cyan-700) / var(--sidebar-ring-alpha));
     --chart-1: --alpha(var(--color-cyan-500) / var(--chart-1-alpha));
     --chart-2: --alpha(var(--color-cyan-600) / var(--chart-2-alpha));
     --chart-3: --alpha(var(--color-cyan-700) / var(--chart-3-alpha));
@@ -1330,10 +1486,6 @@
     --primary: --alpha(var(--color-cyan-700) / var(--primary-alpha));
     --primary-foreground: --alpha(
       var(--color-neutral-50) / var(--primary-foreground-alpha)
-    );
-    --destructive: --alpha(var(--color-red-400) / var(--destructive-alpha));
-    --destructive-foreground: --alpha(
-      var(--color-neutral-950) / var(--destructive-foreground-alpha)
     );
     --ring: --alpha(var(--color-cyan-600) / var(--ring-alpha));
     --sidebar-ring: --alpha(var(--color-cyan-600) / var(--sidebar-ring-alpha));
@@ -1349,12 +1501,8 @@
     --primary-foreground: --alpha(
       var(--color-neutral-950) / var(--primary-foreground-alpha)
     );
-    --destructive: --alpha(var(--color-red-600) / var(--destructive-alpha));
-    --destructive-foreground: --alpha(
-      var(--color-neutral-50) / var(--destructive-foreground-alpha)
-    );
-    --ring: --alpha(var(--color-sky-400) / var(--ring-alpha));
-    --sidebar-ring: --alpha(var(--color-sky-400) / var(--sidebar-ring-alpha));
+    --ring: --alpha(var(--color-sky-600) / var(--ring-alpha));
+    --sidebar-ring: --alpha(var(--color-sky-600) / var(--sidebar-ring-alpha));
     --chart-1: --alpha(var(--color-sky-500) / var(--chart-1-alpha));
     --chart-2: --alpha(var(--color-sky-600) / var(--chart-2-alpha));
     --chart-3: --alpha(var(--color-sky-700) / var(--chart-3-alpha));
@@ -1366,10 +1514,6 @@
     --primary: --alpha(var(--color-sky-700) / var(--primary-alpha));
     --primary-foreground: --alpha(
       var(--color-neutral-50) / var(--primary-foreground-alpha)
-    );
-    --destructive: --alpha(var(--color-red-400) / var(--destructive-alpha));
-    --destructive-foreground: --alpha(
-      var(--color-neutral-950) / var(--destructive-foreground-alpha)
     );
     --ring: --alpha(var(--color-sky-600) / var(--ring-alpha));
     --sidebar-ring: --alpha(var(--color-sky-600) / var(--sidebar-ring-alpha));
@@ -1385,12 +1529,8 @@
     --primary-foreground: --alpha(
       var(--color-neutral-950) / var(--primary-foreground-alpha)
     );
-    --destructive: --alpha(var(--color-red-600) / var(--destructive-alpha));
-    --destructive-foreground: --alpha(
-      var(--color-neutral-50) / var(--destructive-foreground-alpha)
-    );
-    --ring: --alpha(var(--color-blue-400) / var(--ring-alpha));
-    --sidebar-ring: --alpha(var(--color-blue-400) / var(--sidebar-ring-alpha));
+    --ring: --alpha(var(--color-blue-600) / var(--ring-alpha));
+    --sidebar-ring: --alpha(var(--color-blue-600) / var(--sidebar-ring-alpha));
     --chart-1: --alpha(var(--color-blue-500) / var(--chart-1-alpha));
     --chart-2: --alpha(var(--color-blue-600) / var(--chart-2-alpha));
     --chart-3: --alpha(var(--color-blue-700) / var(--chart-3-alpha));
@@ -1403,12 +1543,8 @@
     --primary-foreground: --alpha(
       var(--color-neutral-50) / var(--primary-foreground-alpha)
     );
-    --destructive: --alpha(var(--color-red-400) / var(--destructive-alpha));
-    --destructive-foreground: --alpha(
-      var(--color-neutral-950) / var(--destructive-foreground-alpha)
-    );
-    --ring: --alpha(var(--color-blue-600) / var(--ring-alpha));
-    --sidebar-ring: --alpha(var(--color-blue-600) / var(--sidebar-ring-alpha));
+    --ring: --alpha(var(--color-blue-500) / var(--ring-alpha));
+    --sidebar-ring: --alpha(var(--color-blue-500) / var(--sidebar-ring-alpha));
     --chart-1: --alpha(var(--color-blue-500) / var(--chart-1-alpha));
     --chart-2: --alpha(var(--color-blue-400) / var(--chart-2-alpha));
     --chart-3: --alpha(var(--color-blue-300) / var(--chart-3-alpha));
@@ -1421,13 +1557,9 @@
     --primary-foreground: --alpha(
       var(--color-neutral-950) / var(--primary-foreground-alpha)
     );
-    --destructive: --alpha(var(--color-red-600) / var(--destructive-alpha));
-    --destructive-foreground: --alpha(
-      var(--color-neutral-50) / var(--destructive-foreground-alpha)
-    );
-    --ring: --alpha(var(--color-indigo-400) / var(--ring-alpha));
+    --ring: --alpha(var(--color-indigo-500) / var(--ring-alpha));
     --sidebar-ring: --alpha(
-      var(--color-indigo-400) / var(--sidebar-ring-alpha)
+      var(--color-indigo-500) / var(--sidebar-ring-alpha)
     );
     --chart-1: --alpha(var(--color-indigo-500) / var(--chart-1-alpha));
     --chart-2: --alpha(var(--color-indigo-600) / var(--chart-2-alpha));
@@ -1441,13 +1573,9 @@
     --primary-foreground: --alpha(
       var(--color-neutral-50) / var(--primary-foreground-alpha)
     );
-    --destructive: --alpha(var(--color-red-400) / var(--destructive-alpha));
-    --destructive-foreground: --alpha(
-      var(--color-neutral-950) / var(--destructive-foreground-alpha)
-    );
-    --ring: --alpha(var(--color-indigo-600) / var(--ring-alpha));
+    --ring: --alpha(var(--color-indigo-500) / var(--ring-alpha));
     --sidebar-ring: --alpha(
-      var(--color-indigo-600) / var(--sidebar-ring-alpha)
+      var(--color-indigo-500) / var(--sidebar-ring-alpha)
     );
     --chart-1: --alpha(var(--color-indigo-500) / var(--chart-1-alpha));
     --chart-2: --alpha(var(--color-indigo-400) / var(--chart-2-alpha));
@@ -1461,13 +1589,9 @@
     --primary-foreground: --alpha(
       var(--color-neutral-950) / var(--primary-foreground-alpha)
     );
-    --destructive: --alpha(var(--color-red-600) / var(--destructive-alpha));
-    --destructive-foreground: --alpha(
-      var(--color-neutral-50) / var(--destructive-foreground-alpha)
-    );
-    --ring: --alpha(var(--color-violet-400) / var(--ring-alpha));
+    --ring: --alpha(var(--color-violet-500) / var(--ring-alpha));
     --sidebar-ring: --alpha(
-      var(--color-violet-400) / var(--sidebar-ring-alpha)
+      var(--color-violet-500) / var(--sidebar-ring-alpha)
     );
     --chart-1: --alpha(var(--color-violet-500) / var(--chart-1-alpha));
     --chart-2: --alpha(var(--color-violet-600) / var(--chart-2-alpha));
@@ -1481,13 +1605,9 @@
     --primary-foreground: --alpha(
       var(--color-neutral-50) / var(--primary-foreground-alpha)
     );
-    --destructive: --alpha(var(--color-red-400) / var(--destructive-alpha));
-    --destructive-foreground: --alpha(
-      var(--color-neutral-950) / var(--destructive-foreground-alpha)
-    );
-    --ring: --alpha(var(--color-violet-600) / var(--ring-alpha));
+    --ring: --alpha(var(--color-violet-500) / var(--ring-alpha));
     --sidebar-ring: --alpha(
-      var(--color-violet-600) / var(--sidebar-ring-alpha)
+      var(--color-violet-500) / var(--sidebar-ring-alpha)
     );
     --chart-1: --alpha(var(--color-violet-500) / var(--chart-1-alpha));
     --chart-2: --alpha(var(--color-violet-400) / var(--chart-2-alpha));
@@ -1501,13 +1621,9 @@
     --primary-foreground: --alpha(
       var(--color-neutral-950) / var(--primary-foreground-alpha)
     );
-    --destructive: --alpha(var(--color-red-600) / var(--destructive-alpha));
-    --destructive-foreground: --alpha(
-      var(--color-neutral-50) / var(--destructive-foreground-alpha)
-    );
-    --ring: --alpha(var(--color-purple-400) / var(--ring-alpha));
+    --ring: --alpha(var(--color-purple-500) / var(--ring-alpha));
     --sidebar-ring: --alpha(
-      var(--color-purple-400) / var(--sidebar-ring-alpha)
+      var(--color-purple-500) / var(--sidebar-ring-alpha)
     );
     --chart-1: --alpha(var(--color-purple-500) / var(--chart-1-alpha));
     --chart-2: --alpha(var(--color-purple-600) / var(--chart-2-alpha));
@@ -1521,13 +1637,9 @@
     --primary-foreground: --alpha(
       var(--color-neutral-50) / var(--primary-foreground-alpha)
     );
-    --destructive: --alpha(var(--color-red-400) / var(--destructive-alpha));
-    --destructive-foreground: --alpha(
-      var(--color-neutral-950) / var(--destructive-foreground-alpha)
-    );
-    --ring: --alpha(var(--color-purple-600) / var(--ring-alpha));
+    --ring: --alpha(var(--color-purple-500) / var(--ring-alpha));
     --sidebar-ring: --alpha(
-      var(--color-purple-600) / var(--sidebar-ring-alpha)
+      var(--color-purple-500) / var(--sidebar-ring-alpha)
     );
     --chart-1: --alpha(var(--color-purple-500) / var(--chart-1-alpha));
     --chart-2: --alpha(var(--color-purple-400) / var(--chart-2-alpha));
@@ -1541,13 +1653,9 @@
     --primary-foreground: --alpha(
       var(--color-neutral-950) / var(--primary-foreground-alpha)
     );
-    --destructive: --alpha(var(--color-red-600) / var(--destructive-alpha));
-    --destructive-foreground: --alpha(
-      var(--color-neutral-50) / var(--destructive-foreground-alpha)
-    );
-    --ring: --alpha(var(--color-fuchsia-400) / var(--ring-alpha));
+    --ring: --alpha(var(--color-fuchsia-600) / var(--ring-alpha));
     --sidebar-ring: --alpha(
-      var(--color-fuchsia-400) / var(--sidebar-ring-alpha)
+      var(--color-fuchsia-600) / var(--sidebar-ring-alpha)
     );
     --chart-1: --alpha(var(--color-fuchsia-500) / var(--chart-1-alpha));
     --chart-2: --alpha(var(--color-fuchsia-600) / var(--chart-2-alpha));
@@ -1560,10 +1668,6 @@
     --primary: --alpha(var(--color-fuchsia-700) / var(--primary-alpha));
     --primary-foreground: --alpha(
       var(--color-neutral-50) / var(--primary-foreground-alpha)
-    );
-    --destructive: --alpha(var(--color-red-400) / var(--destructive-alpha));
-    --destructive-foreground: --alpha(
-      var(--color-neutral-950) / var(--destructive-foreground-alpha)
     );
     --ring: --alpha(var(--color-fuchsia-600) / var(--ring-alpha));
     --sidebar-ring: --alpha(
@@ -1581,12 +1685,8 @@
     --primary-foreground: --alpha(
       var(--color-neutral-950) / var(--primary-foreground-alpha)
     );
-    --destructive: --alpha(var(--color-red-600) / var(--destructive-alpha));
-    --destructive-foreground: --alpha(
-      var(--color-neutral-50) / var(--destructive-foreground-alpha)
-    );
-    --ring: --alpha(var(--color-pink-400) / var(--ring-alpha));
-    --sidebar-ring: --alpha(var(--color-pink-400) / var(--sidebar-ring-alpha));
+    --ring: --alpha(var(--color-pink-600) / var(--ring-alpha));
+    --sidebar-ring: --alpha(var(--color-pink-600) / var(--sidebar-ring-alpha));
     --chart-1: --alpha(var(--color-pink-500) / var(--chart-1-alpha));
     --chart-2: --alpha(var(--color-pink-600) / var(--chart-2-alpha));
     --chart-3: --alpha(var(--color-pink-700) / var(--chart-3-alpha));
@@ -1598,10 +1698,6 @@
     --primary: --alpha(var(--color-pink-700) / var(--primary-alpha));
     --primary-foreground: --alpha(
       var(--color-neutral-50) / var(--primary-foreground-alpha)
-    );
-    --destructive: --alpha(var(--color-red-400) / var(--destructive-alpha));
-    --destructive-foreground: --alpha(
-      var(--color-neutral-950) / var(--destructive-foreground-alpha)
     );
     --ring: --alpha(var(--color-pink-600) / var(--ring-alpha));
     --sidebar-ring: --alpha(var(--color-pink-600) / var(--sidebar-ring-alpha));
@@ -1617,12 +1713,8 @@
     --primary-foreground: --alpha(
       var(--color-neutral-950) / var(--primary-foreground-alpha)
     );
-    --destructive: --alpha(var(--color-red-600) / var(--destructive-alpha));
-    --destructive-foreground: --alpha(
-      var(--color-neutral-50) / var(--destructive-foreground-alpha)
-    );
-    --ring: --alpha(var(--color-rose-400) / var(--ring-alpha));
-    --sidebar-ring: --alpha(var(--color-rose-400) / var(--sidebar-ring-alpha));
+    --ring: --alpha(var(--color-rose-600) / var(--ring-alpha));
+    --sidebar-ring: --alpha(var(--color-rose-600) / var(--sidebar-ring-alpha));
     --chart-1: --alpha(var(--color-rose-500) / var(--chart-1-alpha));
     --chart-2: --alpha(var(--color-rose-600) / var(--chart-2-alpha));
     --chart-3: --alpha(var(--color-rose-700) / var(--chart-3-alpha));
@@ -1634,10 +1726,6 @@
     --primary: --alpha(var(--color-rose-700) / var(--primary-alpha));
     --primary-foreground: --alpha(
       var(--color-neutral-50) / var(--primary-foreground-alpha)
-    );
-    --destructive: --alpha(var(--color-red-400) / var(--destructive-alpha));
-    --destructive-foreground: --alpha(
-      var(--color-neutral-950) / var(--destructive-foreground-alpha)
     );
     --ring: --alpha(var(--color-rose-600) / var(--ring-alpha));
     --sidebar-ring: --alpha(var(--color-rose-600) / var(--sidebar-ring-alpha));
@@ -1654,12 +1742,8 @@
     --primary-foreground: --alpha(
       var(--color-neutral-950) / var(--primary-foreground-alpha)
     );
-    --destructive: --alpha(var(--color-red-600) / var(--destructive-alpha));
-    --destructive-foreground: --alpha(
-      var(--color-neutral-50) / var(--destructive-foreground-alpha)
-    );
-    --ring: --alpha(var(--color-slate-400) / var(--ring-alpha));
-    --sidebar-ring: --alpha(var(--color-slate-400) / var(--sidebar-ring-alpha));
+    --ring: --alpha(var(--color-slate-500) / var(--ring-alpha));
+    --sidebar-ring: --alpha(var(--color-slate-500) / var(--sidebar-ring-alpha));
     --chart-1: --alpha(var(--color-slate-500) / var(--chart-1-alpha));
     --chart-2: --alpha(var(--color-slate-600) / var(--chart-2-alpha));
     --chart-3: --alpha(var(--color-slate-700) / var(--chart-3-alpha));
@@ -1672,12 +1756,8 @@
     --primary-foreground: --alpha(
       var(--color-neutral-50) / var(--primary-foreground-alpha)
     );
-    --destructive: --alpha(var(--color-red-400) / var(--destructive-alpha));
-    --destructive-foreground: --alpha(
-      var(--color-neutral-950) / var(--destructive-foreground-alpha)
-    );
-    --ring: --alpha(var(--color-slate-600) / var(--ring-alpha));
-    --sidebar-ring: --alpha(var(--color-slate-600) / var(--sidebar-ring-alpha));
+    --ring: --alpha(var(--color-slate-500) / var(--ring-alpha));
+    --sidebar-ring: --alpha(var(--color-slate-500) / var(--sidebar-ring-alpha));
     --chart-1: --alpha(var(--color-slate-500) / var(--chart-1-alpha));
     --chart-2: --alpha(var(--color-slate-400) / var(--chart-2-alpha));
     --chart-3: --alpha(var(--color-slate-300) / var(--chart-3-alpha));
@@ -1690,12 +1770,8 @@
     --primary-foreground: --alpha(
       var(--color-neutral-950) / var(--primary-foreground-alpha)
     );
-    --destructive: --alpha(var(--color-red-600) / var(--destructive-alpha));
-    --destructive-foreground: --alpha(
-      var(--color-neutral-50) / var(--destructive-foreground-alpha)
-    );
-    --ring: --alpha(var(--color-gray-400) / var(--ring-alpha));
-    --sidebar-ring: --alpha(var(--color-gray-400) / var(--sidebar-ring-alpha));
+    --ring: --alpha(var(--color-gray-500) / var(--ring-alpha));
+    --sidebar-ring: --alpha(var(--color-gray-500) / var(--sidebar-ring-alpha));
     --chart-1: --alpha(var(--color-gray-500) / var(--chart-1-alpha));
     --chart-2: --alpha(var(--color-gray-600) / var(--chart-2-alpha));
     --chart-3: --alpha(var(--color-gray-700) / var(--chart-3-alpha));
@@ -1708,12 +1784,8 @@
     --primary-foreground: --alpha(
       var(--color-neutral-50) / var(--primary-foreground-alpha)
     );
-    --destructive: --alpha(var(--color-red-400) / var(--destructive-alpha));
-    --destructive-foreground: --alpha(
-      var(--color-neutral-950) / var(--destructive-foreground-alpha)
-    );
-    --ring: --alpha(var(--color-gray-600) / var(--ring-alpha));
-    --sidebar-ring: --alpha(var(--color-gray-600) / var(--sidebar-ring-alpha));
+    --ring: --alpha(var(--color-gray-500) / var(--ring-alpha));
+    --sidebar-ring: --alpha(var(--color-gray-500) / var(--sidebar-ring-alpha));
     --chart-1: --alpha(var(--color-gray-500) / var(--chart-1-alpha));
     --chart-2: --alpha(var(--color-gray-400) / var(--chart-2-alpha));
     --chart-3: --alpha(var(--color-gray-300) / var(--chart-3-alpha));
@@ -1726,12 +1798,8 @@
     --primary-foreground: --alpha(
       var(--color-neutral-950) / var(--primary-foreground-alpha)
     );
-    --destructive: --alpha(var(--color-red-600) / var(--destructive-alpha));
-    --destructive-foreground: --alpha(
-      var(--color-neutral-50) / var(--destructive-foreground-alpha)
-    );
-    --ring: --alpha(var(--color-zinc-400) / var(--ring-alpha));
-    --sidebar-ring: --alpha(var(--color-zinc-400) / var(--sidebar-ring-alpha));
+    --ring: --alpha(var(--color-zinc-500) / var(--ring-alpha));
+    --sidebar-ring: --alpha(var(--color-zinc-500) / var(--sidebar-ring-alpha));
     --chart-1: --alpha(var(--color-zinc-500) / var(--chart-1-alpha));
     --chart-2: --alpha(var(--color-zinc-600) / var(--chart-2-alpha));
     --chart-3: --alpha(var(--color-zinc-700) / var(--chart-3-alpha));
@@ -1744,12 +1812,8 @@
     --primary-foreground: --alpha(
       var(--color-neutral-50) / var(--primary-foreground-alpha)
     );
-    --destructive: --alpha(var(--color-red-400) / var(--destructive-alpha));
-    --destructive-foreground: --alpha(
-      var(--color-neutral-950) / var(--destructive-foreground-alpha)
-    );
-    --ring: --alpha(var(--color-zinc-600) / var(--ring-alpha));
-    --sidebar-ring: --alpha(var(--color-zinc-600) / var(--sidebar-ring-alpha));
+    --ring: --alpha(var(--color-zinc-500) / var(--ring-alpha));
+    --sidebar-ring: --alpha(var(--color-zinc-500) / var(--sidebar-ring-alpha));
     --chart-1: --alpha(var(--color-zinc-500) / var(--chart-1-alpha));
     --chart-2: --alpha(var(--color-zinc-400) / var(--chart-2-alpha));
     --chart-3: --alpha(var(--color-zinc-300) / var(--chart-3-alpha));
@@ -1762,13 +1826,9 @@
     --primary-foreground: --alpha(
       var(--color-neutral-950) / var(--primary-foreground-alpha)
     );
-    --destructive: --alpha(var(--color-red-600) / var(--destructive-alpha));
-    --destructive-foreground: --alpha(
-      var(--color-neutral-50) / var(--destructive-foreground-alpha)
-    );
-    --ring: --alpha(var(--color-neutral-400) / var(--ring-alpha));
+    --ring: --alpha(var(--color-neutral-500) / var(--ring-alpha));
     --sidebar-ring: --alpha(
-      var(--color-neutral-400) / var(--sidebar-ring-alpha)
+      var(--color-neutral-500) / var(--sidebar-ring-alpha)
     );
     --chart-1: --alpha(var(--color-neutral-500) / var(--chart-1-alpha));
     --chart-2: --alpha(var(--color-neutral-600) / var(--chart-2-alpha));
@@ -1782,13 +1842,9 @@
     --primary-foreground: --alpha(
       var(--color-neutral-50) / var(--primary-foreground-alpha)
     );
-    --destructive: --alpha(var(--color-red-400) / var(--destructive-alpha));
-    --destructive-foreground: --alpha(
-      var(--color-neutral-950) / var(--destructive-foreground-alpha)
-    );
-    --ring: --alpha(var(--color-neutral-600) / var(--ring-alpha));
+    --ring: --alpha(var(--color-neutral-500) / var(--ring-alpha));
     --sidebar-ring: --alpha(
-      var(--color-neutral-600) / var(--sidebar-ring-alpha)
+      var(--color-neutral-500) / var(--sidebar-ring-alpha)
     );
     --chart-1: --alpha(var(--color-neutral-500) / var(--chart-1-alpha));
     --chart-2: --alpha(var(--color-neutral-400) / var(--chart-2-alpha));
@@ -1802,12 +1858,8 @@
     --primary-foreground: --alpha(
       var(--color-neutral-950) / var(--primary-foreground-alpha)
     );
-    --destructive: --alpha(var(--color-red-600) / var(--destructive-alpha));
-    --destructive-foreground: --alpha(
-      var(--color-neutral-50) / var(--destructive-foreground-alpha)
-    );
-    --ring: --alpha(var(--color-stone-400) / var(--ring-alpha));
-    --sidebar-ring: --alpha(var(--color-stone-400) / var(--sidebar-ring-alpha));
+    --ring: --alpha(var(--color-stone-500) / var(--ring-alpha));
+    --sidebar-ring: --alpha(var(--color-stone-500) / var(--sidebar-ring-alpha));
     --chart-1: --alpha(var(--color-stone-500) / var(--chart-1-alpha));
     --chart-2: --alpha(var(--color-stone-600) / var(--chart-2-alpha));
     --chart-3: --alpha(var(--color-stone-700) / var(--chart-3-alpha));
@@ -1820,12 +1872,8 @@
     --primary-foreground: --alpha(
       var(--color-neutral-50) / var(--primary-foreground-alpha)
     );
-    --destructive: --alpha(var(--color-red-400) / var(--destructive-alpha));
-    --destructive-foreground: --alpha(
-      var(--color-neutral-950) / var(--destructive-foreground-alpha)
-    );
-    --ring: --alpha(var(--color-stone-600) / var(--ring-alpha));
-    --sidebar-ring: --alpha(var(--color-stone-600) / var(--sidebar-ring-alpha));
+    --ring: --alpha(var(--color-stone-500) / var(--ring-alpha));
+    --sidebar-ring: --alpha(var(--color-stone-500) / var(--sidebar-ring-alpha));
     --chart-1: --alpha(var(--color-stone-500) / var(--chart-1-alpha));
     --chart-2: --alpha(var(--color-stone-400) / var(--chart-2-alpha));
     --chart-3: --alpha(var(--color-stone-300) / var(--chart-3-alpha));
@@ -1838,12 +1886,8 @@
     --primary-foreground: --alpha(
       var(--color-neutral-950) / var(--primary-foreground-alpha)
     );
-    --destructive: --alpha(var(--color-red-600) / var(--destructive-alpha));
-    --destructive-foreground: --alpha(
-      var(--color-neutral-50) / var(--destructive-foreground-alpha)
-    );
-    --ring: --alpha(var(--color-taupe-400) / var(--ring-alpha));
-    --sidebar-ring: --alpha(var(--color-taupe-400) / var(--sidebar-ring-alpha));
+    --ring: --alpha(var(--color-taupe-500) / var(--ring-alpha));
+    --sidebar-ring: --alpha(var(--color-taupe-500) / var(--sidebar-ring-alpha));
     --chart-1: --alpha(var(--color-taupe-500) / var(--chart-1-alpha));
     --chart-2: --alpha(var(--color-taupe-600) / var(--chart-2-alpha));
     --chart-3: --alpha(var(--color-taupe-700) / var(--chart-3-alpha));
@@ -1856,12 +1900,8 @@
     --primary-foreground: --alpha(
       var(--color-neutral-50) / var(--primary-foreground-alpha)
     );
-    --destructive: --alpha(var(--color-red-400) / var(--destructive-alpha));
-    --destructive-foreground: --alpha(
-      var(--color-neutral-950) / var(--destructive-foreground-alpha)
-    );
-    --ring: --alpha(var(--color-taupe-600) / var(--ring-alpha));
-    --sidebar-ring: --alpha(var(--color-taupe-600) / var(--sidebar-ring-alpha));
+    --ring: --alpha(var(--color-taupe-500) / var(--ring-alpha));
+    --sidebar-ring: --alpha(var(--color-taupe-500) / var(--sidebar-ring-alpha));
     --chart-1: --alpha(var(--color-taupe-500) / var(--chart-1-alpha));
     --chart-2: --alpha(var(--color-taupe-400) / var(--chart-2-alpha));
     --chart-3: --alpha(var(--color-taupe-300) / var(--chart-3-alpha));
@@ -1874,12 +1914,8 @@
     --primary-foreground: --alpha(
       var(--color-neutral-950) / var(--primary-foreground-alpha)
     );
-    --destructive: --alpha(var(--color-red-600) / var(--destructive-alpha));
-    --destructive-foreground: --alpha(
-      var(--color-neutral-50) / var(--destructive-foreground-alpha)
-    );
-    --ring: --alpha(var(--color-mauve-400) / var(--ring-alpha));
-    --sidebar-ring: --alpha(var(--color-mauve-400) / var(--sidebar-ring-alpha));
+    --ring: --alpha(var(--color-mauve-500) / var(--ring-alpha));
+    --sidebar-ring: --alpha(var(--color-mauve-500) / var(--sidebar-ring-alpha));
     --chart-1: --alpha(var(--color-mauve-500) / var(--chart-1-alpha));
     --chart-2: --alpha(var(--color-mauve-600) / var(--chart-2-alpha));
     --chart-3: --alpha(var(--color-mauve-700) / var(--chart-3-alpha));
@@ -1892,12 +1928,8 @@
     --primary-foreground: --alpha(
       var(--color-neutral-50) / var(--primary-foreground-alpha)
     );
-    --destructive: --alpha(var(--color-red-400) / var(--destructive-alpha));
-    --destructive-foreground: --alpha(
-      var(--color-neutral-950) / var(--destructive-foreground-alpha)
-    );
-    --ring: --alpha(var(--color-mauve-600) / var(--ring-alpha));
-    --sidebar-ring: --alpha(var(--color-mauve-600) / var(--sidebar-ring-alpha));
+    --ring: --alpha(var(--color-mauve-400) / var(--ring-alpha));
+    --sidebar-ring: --alpha(var(--color-mauve-400) / var(--sidebar-ring-alpha));
     --chart-1: --alpha(var(--color-mauve-500) / var(--chart-1-alpha));
     --chart-2: --alpha(var(--color-mauve-400) / var(--chart-2-alpha));
     --chart-3: --alpha(var(--color-mauve-300) / var(--chart-3-alpha));
@@ -1910,12 +1942,8 @@
     --primary-foreground: --alpha(
       var(--color-neutral-950) / var(--primary-foreground-alpha)
     );
-    --destructive: --alpha(var(--color-red-600) / var(--destructive-alpha));
-    --destructive-foreground: --alpha(
-      var(--color-neutral-50) / var(--destructive-foreground-alpha)
-    );
-    --ring: --alpha(var(--color-mist-400) / var(--ring-alpha));
-    --sidebar-ring: --alpha(var(--color-mist-400) / var(--sidebar-ring-alpha));
+    --ring: --alpha(var(--color-mist-500) / var(--ring-alpha));
+    --sidebar-ring: --alpha(var(--color-mist-500) / var(--sidebar-ring-alpha));
     --chart-1: --alpha(var(--color-mist-500) / var(--chart-1-alpha));
     --chart-2: --alpha(var(--color-mist-600) / var(--chart-2-alpha));
     --chart-3: --alpha(var(--color-mist-700) / var(--chart-3-alpha));
@@ -1928,12 +1956,8 @@
     --primary-foreground: --alpha(
       var(--color-neutral-50) / var(--primary-foreground-alpha)
     );
-    --destructive: --alpha(var(--color-red-400) / var(--destructive-alpha));
-    --destructive-foreground: --alpha(
-      var(--color-neutral-950) / var(--destructive-foreground-alpha)
-    );
-    --ring: --alpha(var(--color-mist-600) / var(--ring-alpha));
-    --sidebar-ring: --alpha(var(--color-mist-600) / var(--sidebar-ring-alpha));
+    --ring: --alpha(var(--color-mist-500) / var(--ring-alpha));
+    --sidebar-ring: --alpha(var(--color-mist-500) / var(--sidebar-ring-alpha));
     --chart-1: --alpha(var(--color-mist-500) / var(--chart-1-alpha));
     --chart-2: --alpha(var(--color-mist-400) / var(--chart-2-alpha));
     --chart-3: --alpha(var(--color-mist-300) / var(--chart-3-alpha));
@@ -1946,12 +1970,8 @@
     --primary-foreground: --alpha(
       var(--color-neutral-950) / var(--primary-foreground-alpha)
     );
-    --destructive: --alpha(var(--color-red-600) / var(--destructive-alpha));
-    --destructive-foreground: --alpha(
-      var(--color-neutral-50) / var(--destructive-foreground-alpha)
-    );
-    --ring: --alpha(var(--color-olive-400) / var(--ring-alpha));
-    --sidebar-ring: --alpha(var(--color-olive-400) / var(--sidebar-ring-alpha));
+    --ring: --alpha(var(--color-olive-500) / var(--ring-alpha));
+    --sidebar-ring: --alpha(var(--color-olive-500) / var(--sidebar-ring-alpha));
     --chart-1: --alpha(var(--color-olive-500) / var(--chart-1-alpha));
     --chart-2: --alpha(var(--color-olive-600) / var(--chart-2-alpha));
     --chart-3: --alpha(var(--color-olive-700) / var(--chart-3-alpha));
@@ -1964,12 +1984,8 @@
     --primary-foreground: --alpha(
       var(--color-neutral-50) / var(--primary-foreground-alpha)
     );
-    --destructive: --alpha(var(--color-red-400) / var(--destructive-alpha));
-    --destructive-foreground: --alpha(
-      var(--color-neutral-950) / var(--destructive-foreground-alpha)
-    );
-    --ring: --alpha(var(--color-olive-600) / var(--ring-alpha));
-    --sidebar-ring: --alpha(var(--color-olive-600) / var(--sidebar-ring-alpha));
+    --ring: --alpha(var(--color-olive-500) / var(--ring-alpha));
+    --sidebar-ring: --alpha(var(--color-olive-500) / var(--sidebar-ring-alpha));
     --chart-1: --alpha(var(--color-olive-500) / var(--chart-1-alpha));
     --chart-2: --alpha(var(--color-olive-400) / var(--chart-2-alpha));
     --chart-3: --alpha(var(--color-olive-300) / var(--chart-3-alpha));
@@ -1989,20 +2005,28 @@
     --popover-foreground: --alpha(
       var(--color-red-950) / var(--popover-foreground-alpha)
     );
-    --secondary: --alpha(var(--color-red-100) / var(--secondary-alpha));
+    --secondary: --alpha(var(--color-red-200) / var(--secondary-alpha));
     --secondary-foreground: --alpha(
       var(--color-red-950) / var(--secondary-foreground-alpha)
     );
-    --muted: --alpha(var(--color-red-200) / var(--muted-alpha));
-    --muted-foreground: --alpha(
-      var(--color-red-600) / var(--muted-foreground-alpha)
+    --muted: --alpha(
+      color-mix(in oklab, var(--color-red-100), var(--color-red-200)) / var(--muted-alpha)
     );
-    --accent: --alpha(var(--color-red-200) / var(--accent-alpha));
+    --muted-foreground: --alpha(
+      var(--color-red-700) / var(--muted-foreground-alpha)
+    );
+    --accent: --alpha(
+      color-mix(in oklab, var(--color-red-100), var(--color-red-200)) / var(--accent-alpha)
+    );
     --accent-foreground: --alpha(
       var(--color-red-950) / var(--accent-foreground-alpha)
     );
-    --border: --alpha(var(--color-red-200) / var(--border-alpha));
-    --input: --alpha(var(--color-red-200) / var(--input-alpha));
+    --border: --alpha(
+      color-mix(in oklab, color-mix(in oklab, var(--color-red-100), var(--color-red-200)), color-mix(in oklab, var(--color-red-200), var(--color-red-300)) 67%) / var(--border-alpha)
+    );
+    --input: --alpha(
+      color-mix(in oklab, var(--color-red-200), var(--color-red-300)) / var(--input-alpha)
+    );
     --sidebar: --alpha(var(--color-red-100) / var(--sidebar-alpha));
     --sidebar-foreground: --alpha(
       var(--color-red-950) / var(--sidebar-foreground-alpha)
@@ -2014,14 +2038,20 @@
       var(--color-red-100) / var(--sidebar-primary-foreground-alpha)
     );
     --sidebar-accent: --alpha(
-      var(--color-red-200) / var(--sidebar-accent-alpha)
+      color-mix(in oklab, var(--color-red-100), var(--color-red-200)) / var(--sidebar-accent-alpha)
     );
     --sidebar-accent-foreground: --alpha(
       var(--color-red-950) / var(--sidebar-accent-foreground-alpha)
     );
     --sidebar-border: --alpha(
-      var(--color-red-200) / var(--sidebar-border-alpha)
+      color-mix(in oklab, color-mix(in oklab, var(--color-red-100), var(--color-red-200)), color-mix(in oklab, var(--color-red-200), var(--color-red-300)) 67%) / var(--sidebar-border-alpha)
     );
+    --destructive: --alpha(var(--color-red-800) / var(--destructive-alpha));
+    --destructive-foreground: --alpha(
+      var(--color-neutral-50) / var(--destructive-foreground-alpha)
+    );
+    --ring: --alpha(var(--color-red-600) / var(--ring-alpha));
+    --sidebar-ring: --alpha(var(--color-red-600) / var(--sidebar-ring-alpha));
   }
 
   :root[data-theme="dark"][data-base="accent"][data-accent="red"] {
@@ -2039,16 +2069,24 @@
     --secondary-foreground: --alpha(
       var(--color-red-50) / var(--secondary-foreground-alpha)
     );
-    --muted: --alpha(var(--color-red-800) / var(--muted-alpha));
-    --muted-foreground: --alpha(
-      var(--color-red-400) / var(--muted-foreground-alpha)
+    --muted: --alpha(
+      color-mix(in oklab, var(--color-red-800), var(--color-red-900)) / var(--muted-alpha)
     );
-    --accent: --alpha(var(--color-red-800) / var(--accent-alpha));
+    --muted-foreground: --alpha(
+      var(--color-red-300) / var(--muted-foreground-alpha)
+    );
+    --accent: --alpha(
+      color-mix(in oklab, var(--color-red-800), var(--color-red-900)) / var(--accent-alpha)
+    );
     --accent-foreground: --alpha(
       var(--color-red-100) / var(--accent-foreground-alpha)
     );
-    --border: --alpha(var(--color-red-800) / var(--border-alpha));
-    --input: --alpha(var(--color-red-800) / var(--input-alpha));
+    --border: --alpha(
+      color-mix(in oklab, color-mix(in oklab, var(--color-red-800), var(--color-red-900)), color-mix(in oklab, var(--color-red-700), var(--color-red-800)) 67%) / var(--border-alpha)
+    );
+    --input: --alpha(
+      color-mix(in oklab, var(--color-red-700), var(--color-red-800)) / var(--input-alpha)
+    );
     --sidebar: --alpha(var(--color-red-900) / var(--sidebar-alpha));
     --sidebar-foreground: --alpha(
       var(--color-red-100) / var(--sidebar-foreground-alpha)
@@ -2060,14 +2098,20 @@
       var(--color-red-900) / var(--sidebar-primary-foreground-alpha)
     );
     --sidebar-accent: --alpha(
-      var(--color-red-800) / var(--sidebar-accent-alpha)
+      color-mix(in oklab, var(--color-red-800), var(--color-red-900)) / var(--sidebar-accent-alpha)
     );
     --sidebar-accent-foreground: --alpha(
       var(--color-red-100) / var(--sidebar-accent-foreground-alpha)
     );
     --sidebar-border: --alpha(
-      var(--color-red-800) / var(--sidebar-border-alpha)
+      color-mix(in oklab, color-mix(in oklab, var(--color-red-800), var(--color-red-900)), color-mix(in oklab, var(--color-red-700), var(--color-red-800)) 67%) / var(--sidebar-border-alpha)
     );
+    --destructive: --alpha(var(--color-red-200) / var(--destructive-alpha));
+    --destructive-foreground: --alpha(
+      var(--color-neutral-950) / var(--destructive-foreground-alpha)
+    );
+    --ring: --alpha(var(--color-red-300) / var(--ring-alpha));
+    --sidebar-ring: --alpha(var(--color-red-300) / var(--sidebar-ring-alpha));
   }
 
   :root[data-theme="light"][data-base="accent"][data-accent="orange"] {
@@ -2081,20 +2125,28 @@
     --popover-foreground: --alpha(
       var(--color-orange-950) / var(--popover-foreground-alpha)
     );
-    --secondary: --alpha(var(--color-orange-100) / var(--secondary-alpha));
+    --secondary: --alpha(var(--color-orange-200) / var(--secondary-alpha));
     --secondary-foreground: --alpha(
       var(--color-orange-950) / var(--secondary-foreground-alpha)
     );
-    --muted: --alpha(var(--color-orange-200) / var(--muted-alpha));
-    --muted-foreground: --alpha(
-      var(--color-orange-600) / var(--muted-foreground-alpha)
+    --muted: --alpha(
+      color-mix(in oklab, var(--color-orange-100), var(--color-orange-200)) / var(--muted-alpha)
     );
-    --accent: --alpha(var(--color-orange-200) / var(--accent-alpha));
+    --muted-foreground: --alpha(
+      var(--color-orange-800) / var(--muted-foreground-alpha)
+    );
+    --accent: --alpha(
+      color-mix(in oklab, var(--color-orange-100), var(--color-orange-200)) / var(--accent-alpha)
+    );
     --accent-foreground: --alpha(
       var(--color-orange-950) / var(--accent-foreground-alpha)
     );
-    --border: --alpha(var(--color-orange-200) / var(--border-alpha));
-    --input: --alpha(var(--color-orange-200) / var(--input-alpha));
+    --border: --alpha(
+      color-mix(in oklab, color-mix(in oklab, var(--color-orange-100), var(--color-orange-200)), color-mix(in oklab, var(--color-orange-200), var(--color-orange-300)) 67%) / var(--border-alpha)
+    );
+    --input: --alpha(
+      color-mix(in oklab, var(--color-orange-200), var(--color-orange-300)) / var(--input-alpha)
+    );
     --sidebar: --alpha(var(--color-orange-100) / var(--sidebar-alpha));
     --sidebar-foreground: --alpha(
       var(--color-orange-950) / var(--sidebar-foreground-alpha)
@@ -2106,13 +2158,21 @@
       var(--color-orange-100) / var(--sidebar-primary-foreground-alpha)
     );
     --sidebar-accent: --alpha(
-      var(--color-orange-200) / var(--sidebar-accent-alpha)
+      color-mix(in oklab, var(--color-orange-100), var(--color-orange-200)) / var(--sidebar-accent-alpha)
     );
     --sidebar-accent-foreground: --alpha(
       var(--color-orange-950) / var(--sidebar-accent-foreground-alpha)
     );
     --sidebar-border: --alpha(
-      var(--color-orange-200) / var(--sidebar-border-alpha)
+      color-mix(in oklab, color-mix(in oklab, var(--color-orange-100), var(--color-orange-200)), color-mix(in oklab, var(--color-orange-200), var(--color-orange-300)) 67%) / var(--sidebar-border-alpha)
+    );
+    --destructive: --alpha(var(--color-red-700) / var(--destructive-alpha));
+    --destructive-foreground: --alpha(
+      var(--color-neutral-50) / var(--destructive-foreground-alpha)
+    );
+    --ring: --alpha(var(--color-orange-700) / var(--ring-alpha));
+    --sidebar-ring: --alpha(
+      var(--color-orange-700) / var(--sidebar-ring-alpha)
     );
   }
 
@@ -2131,16 +2191,24 @@
     --secondary-foreground: --alpha(
       var(--color-orange-50) / var(--secondary-foreground-alpha)
     );
-    --muted: --alpha(var(--color-orange-800) / var(--muted-alpha));
-    --muted-foreground: --alpha(
-      var(--color-orange-400) / var(--muted-foreground-alpha)
+    --muted: --alpha(
+      color-mix(in oklab, var(--color-orange-800), var(--color-orange-900)) / var(--muted-alpha)
     );
-    --accent: --alpha(var(--color-orange-800) / var(--accent-alpha));
+    --muted-foreground: --alpha(
+      var(--color-orange-300) / var(--muted-foreground-alpha)
+    );
+    --accent: --alpha(
+      color-mix(in oklab, var(--color-orange-800), var(--color-orange-900)) / var(--accent-alpha)
+    );
     --accent-foreground: --alpha(
       var(--color-orange-100) / var(--accent-foreground-alpha)
     );
-    --border: --alpha(var(--color-orange-800) / var(--border-alpha));
-    --input: --alpha(var(--color-orange-800) / var(--input-alpha));
+    --border: --alpha(
+      color-mix(in oklab, color-mix(in oklab, var(--color-orange-800), var(--color-orange-900)), color-mix(in oklab, var(--color-orange-700), var(--color-orange-800)) 67%) / var(--border-alpha)
+    );
+    --input: --alpha(
+      color-mix(in oklab, var(--color-orange-700), var(--color-orange-800)) / var(--input-alpha)
+    );
     --sidebar: --alpha(var(--color-orange-900) / var(--sidebar-alpha));
     --sidebar-foreground: --alpha(
       var(--color-orange-100) / var(--sidebar-foreground-alpha)
@@ -2152,13 +2220,21 @@
       var(--color-orange-900) / var(--sidebar-primary-foreground-alpha)
     );
     --sidebar-accent: --alpha(
-      var(--color-orange-800) / var(--sidebar-accent-alpha)
+      color-mix(in oklab, var(--color-orange-800), var(--color-orange-900)) / var(--sidebar-accent-alpha)
     );
     --sidebar-accent-foreground: --alpha(
       var(--color-orange-100) / var(--sidebar-accent-foreground-alpha)
     );
     --sidebar-border: --alpha(
-      var(--color-orange-800) / var(--sidebar-border-alpha)
+      color-mix(in oklab, color-mix(in oklab, var(--color-orange-800), var(--color-orange-900)), color-mix(in oklab, var(--color-orange-700), var(--color-orange-800)) 67%) / var(--sidebar-border-alpha)
+    );
+    --destructive: --alpha(var(--color-red-100) / var(--destructive-alpha));
+    --destructive-foreground: --alpha(
+      var(--color-neutral-950) / var(--destructive-foreground-alpha)
+    );
+    --ring: --alpha(var(--color-orange-400) / var(--ring-alpha));
+    --sidebar-ring: --alpha(
+      var(--color-orange-400) / var(--sidebar-ring-alpha)
     );
   }
 
@@ -2173,20 +2249,28 @@
     --popover-foreground: --alpha(
       var(--color-amber-950) / var(--popover-foreground-alpha)
     );
-    --secondary: --alpha(var(--color-amber-100) / var(--secondary-alpha));
+    --secondary: --alpha(var(--color-amber-200) / var(--secondary-alpha));
     --secondary-foreground: --alpha(
       var(--color-amber-950) / var(--secondary-foreground-alpha)
     );
-    --muted: --alpha(var(--color-amber-200) / var(--muted-alpha));
-    --muted-foreground: --alpha(
-      var(--color-amber-600) / var(--muted-foreground-alpha)
+    --muted: --alpha(
+      color-mix(in oklab, var(--color-amber-100), var(--color-amber-200)) / var(--muted-alpha)
     );
-    --accent: --alpha(var(--color-amber-200) / var(--accent-alpha));
+    --muted-foreground: --alpha(
+      var(--color-amber-800) / var(--muted-foreground-alpha)
+    );
+    --accent: --alpha(
+      color-mix(in oklab, var(--color-amber-100), var(--color-amber-200)) / var(--accent-alpha)
+    );
     --accent-foreground: --alpha(
       var(--color-amber-950) / var(--accent-foreground-alpha)
     );
-    --border: --alpha(var(--color-amber-200) / var(--border-alpha));
-    --input: --alpha(var(--color-amber-200) / var(--input-alpha));
+    --border: --alpha(
+      color-mix(in oklab, color-mix(in oklab, var(--color-amber-100), var(--color-amber-200)), color-mix(in oklab, var(--color-amber-200), var(--color-amber-300)) 67%) / var(--border-alpha)
+    );
+    --input: --alpha(
+      color-mix(in oklab, var(--color-amber-200), var(--color-amber-300)) / var(--input-alpha)
+    );
     --sidebar: --alpha(var(--color-amber-100) / var(--sidebar-alpha));
     --sidebar-foreground: --alpha(
       var(--color-amber-950) / var(--sidebar-foreground-alpha)
@@ -2198,14 +2282,20 @@
       var(--color-amber-100) / var(--sidebar-primary-foreground-alpha)
     );
     --sidebar-accent: --alpha(
-      var(--color-amber-200) / var(--sidebar-accent-alpha)
+      color-mix(in oklab, var(--color-amber-100), var(--color-amber-200)) / var(--sidebar-accent-alpha)
     );
     --sidebar-accent-foreground: --alpha(
       var(--color-amber-950) / var(--sidebar-accent-foreground-alpha)
     );
     --sidebar-border: --alpha(
-      var(--color-amber-200) / var(--sidebar-border-alpha)
+      color-mix(in oklab, color-mix(in oklab, var(--color-amber-100), var(--color-amber-200)), color-mix(in oklab, var(--color-amber-200), var(--color-amber-300)) 67%) / var(--sidebar-border-alpha)
     );
+    --destructive: --alpha(var(--color-red-700) / var(--destructive-alpha));
+    --destructive-foreground: --alpha(
+      var(--color-neutral-50) / var(--destructive-foreground-alpha)
+    );
+    --ring: --alpha(var(--color-amber-700) / var(--ring-alpha));
+    --sidebar-ring: --alpha(var(--color-amber-700) / var(--sidebar-ring-alpha));
   }
 
   :root[data-theme="dark"][data-base="accent"][data-accent="amber"] {
@@ -2223,16 +2313,24 @@
     --secondary-foreground: --alpha(
       var(--color-amber-50) / var(--secondary-foreground-alpha)
     );
-    --muted: --alpha(var(--color-amber-800) / var(--muted-alpha));
+    --muted: --alpha(
+      color-mix(in oklab, var(--color-amber-800), var(--color-amber-900)) / var(--muted-alpha)
+    );
     --muted-foreground: --alpha(
       var(--color-amber-400) / var(--muted-foreground-alpha)
     );
-    --accent: --alpha(var(--color-amber-800) / var(--accent-alpha));
+    --accent: --alpha(
+      color-mix(in oklab, var(--color-amber-800), var(--color-amber-900)) / var(--accent-alpha)
+    );
     --accent-foreground: --alpha(
       var(--color-amber-100) / var(--accent-foreground-alpha)
     );
-    --border: --alpha(var(--color-amber-800) / var(--border-alpha));
-    --input: --alpha(var(--color-amber-800) / var(--input-alpha));
+    --border: --alpha(
+      color-mix(in oklab, color-mix(in oklab, var(--color-amber-800), var(--color-amber-900)), color-mix(in oklab, var(--color-amber-700), var(--color-amber-800)) 67%) / var(--border-alpha)
+    );
+    --input: --alpha(
+      color-mix(in oklab, var(--color-amber-700), var(--color-amber-800)) / var(--input-alpha)
+    );
     --sidebar: --alpha(var(--color-amber-900) / var(--sidebar-alpha));
     --sidebar-foreground: --alpha(
       var(--color-amber-100) / var(--sidebar-foreground-alpha)
@@ -2244,14 +2342,20 @@
       var(--color-amber-900) / var(--sidebar-primary-foreground-alpha)
     );
     --sidebar-accent: --alpha(
-      var(--color-amber-800) / var(--sidebar-accent-alpha)
+      color-mix(in oklab, var(--color-amber-800), var(--color-amber-900)) / var(--sidebar-accent-alpha)
     );
     --sidebar-accent-foreground: --alpha(
       var(--color-amber-100) / var(--sidebar-accent-foreground-alpha)
     );
     --sidebar-border: --alpha(
-      var(--color-amber-800) / var(--sidebar-border-alpha)
+      color-mix(in oklab, color-mix(in oklab, var(--color-amber-800), var(--color-amber-900)), color-mix(in oklab, var(--color-amber-700), var(--color-amber-800)) 67%) / var(--sidebar-border-alpha)
     );
+    --destructive: --alpha(var(--color-red-100) / var(--destructive-alpha));
+    --destructive-foreground: --alpha(
+      var(--color-neutral-950) / var(--destructive-foreground-alpha)
+    );
+    --ring: --alpha(var(--color-amber-500) / var(--ring-alpha));
+    --sidebar-ring: --alpha(var(--color-amber-500) / var(--sidebar-ring-alpha));
   }
 
   :root[data-theme="light"][data-base="accent"][data-accent="yellow"] {
@@ -2265,20 +2369,28 @@
     --popover-foreground: --alpha(
       var(--color-yellow-950) / var(--popover-foreground-alpha)
     );
-    --secondary: --alpha(var(--color-yellow-100) / var(--secondary-alpha));
+    --secondary: --alpha(var(--color-yellow-200) / var(--secondary-alpha));
     --secondary-foreground: --alpha(
       var(--color-yellow-950) / var(--secondary-foreground-alpha)
     );
-    --muted: --alpha(var(--color-yellow-200) / var(--muted-alpha));
-    --muted-foreground: --alpha(
-      var(--color-yellow-600) / var(--muted-foreground-alpha)
+    --muted: --alpha(
+      color-mix(in oklab, var(--color-yellow-100), var(--color-yellow-200)) / var(--muted-alpha)
     );
-    --accent: --alpha(var(--color-yellow-200) / var(--accent-alpha));
+    --muted-foreground: --alpha(
+      var(--color-yellow-800) / var(--muted-foreground-alpha)
+    );
+    --accent: --alpha(
+      color-mix(in oklab, var(--color-yellow-100), var(--color-yellow-200)) / var(--accent-alpha)
+    );
     --accent-foreground: --alpha(
       var(--color-yellow-950) / var(--accent-foreground-alpha)
     );
-    --border: --alpha(var(--color-yellow-200) / var(--border-alpha));
-    --input: --alpha(var(--color-yellow-200) / var(--input-alpha));
+    --border: --alpha(
+      color-mix(in oklab, color-mix(in oklab, var(--color-yellow-100), var(--color-yellow-200)), color-mix(in oklab, var(--color-yellow-200), var(--color-yellow-300)) 67%) / var(--border-alpha)
+    );
+    --input: --alpha(
+      color-mix(in oklab, var(--color-yellow-200), var(--color-yellow-300)) / var(--input-alpha)
+    );
     --sidebar: --alpha(var(--color-yellow-100) / var(--sidebar-alpha));
     --sidebar-foreground: --alpha(
       var(--color-yellow-950) / var(--sidebar-foreground-alpha)
@@ -2290,13 +2402,21 @@
       var(--color-yellow-100) / var(--sidebar-primary-foreground-alpha)
     );
     --sidebar-accent: --alpha(
-      var(--color-yellow-200) / var(--sidebar-accent-alpha)
+      color-mix(in oklab, var(--color-yellow-100), var(--color-yellow-200)) / var(--sidebar-accent-alpha)
     );
     --sidebar-accent-foreground: --alpha(
       var(--color-yellow-950) / var(--sidebar-accent-foreground-alpha)
     );
     --sidebar-border: --alpha(
-      var(--color-yellow-200) / var(--sidebar-border-alpha)
+      color-mix(in oklab, color-mix(in oklab, var(--color-yellow-100), var(--color-yellow-200)), color-mix(in oklab, var(--color-yellow-200), var(--color-yellow-300)) 67%) / var(--sidebar-border-alpha)
+    );
+    --destructive: --alpha(var(--color-red-700) / var(--destructive-alpha));
+    --destructive-foreground: --alpha(
+      var(--color-neutral-50) / var(--destructive-foreground-alpha)
+    );
+    --ring: --alpha(var(--color-yellow-700) / var(--ring-alpha));
+    --sidebar-ring: --alpha(
+      var(--color-yellow-700) / var(--sidebar-ring-alpha)
     );
   }
 
@@ -2315,16 +2435,24 @@
     --secondary-foreground: --alpha(
       var(--color-yellow-50) / var(--secondary-foreground-alpha)
     );
-    --muted: --alpha(var(--color-yellow-800) / var(--muted-alpha));
+    --muted: --alpha(
+      color-mix(in oklab, var(--color-yellow-800), var(--color-yellow-900)) / var(--muted-alpha)
+    );
     --muted-foreground: --alpha(
       var(--color-yellow-400) / var(--muted-foreground-alpha)
     );
-    --accent: --alpha(var(--color-yellow-800) / var(--accent-alpha));
+    --accent: --alpha(
+      color-mix(in oklab, var(--color-yellow-800), var(--color-yellow-900)) / var(--accent-alpha)
+    );
     --accent-foreground: --alpha(
       var(--color-yellow-100) / var(--accent-foreground-alpha)
     );
-    --border: --alpha(var(--color-yellow-800) / var(--border-alpha));
-    --input: --alpha(var(--color-yellow-800) / var(--input-alpha));
+    --border: --alpha(
+      color-mix(in oklab, color-mix(in oklab, var(--color-yellow-800), var(--color-yellow-900)), color-mix(in oklab, var(--color-yellow-700), var(--color-yellow-800)) 67%) / var(--border-alpha)
+    );
+    --input: --alpha(
+      color-mix(in oklab, var(--color-yellow-700), var(--color-yellow-800)) / var(--input-alpha)
+    );
     --sidebar: --alpha(var(--color-yellow-900) / var(--sidebar-alpha));
     --sidebar-foreground: --alpha(
       var(--color-yellow-100) / var(--sidebar-foreground-alpha)
@@ -2336,13 +2464,21 @@
       var(--color-yellow-900) / var(--sidebar-primary-foreground-alpha)
     );
     --sidebar-accent: --alpha(
-      var(--color-yellow-800) / var(--sidebar-accent-alpha)
+      color-mix(in oklab, var(--color-yellow-800), var(--color-yellow-900)) / var(--sidebar-accent-alpha)
     );
     --sidebar-accent-foreground: --alpha(
       var(--color-yellow-100) / var(--sidebar-accent-foreground-alpha)
     );
     --sidebar-border: --alpha(
-      var(--color-yellow-800) / var(--sidebar-border-alpha)
+      color-mix(in oklab, color-mix(in oklab, var(--color-yellow-800), var(--color-yellow-900)), color-mix(in oklab, var(--color-yellow-700), var(--color-yellow-800)) 67%) / var(--sidebar-border-alpha)
+    );
+    --destructive: --alpha(var(--color-red-100) / var(--destructive-alpha));
+    --destructive-foreground: --alpha(
+      var(--color-neutral-950) / var(--destructive-foreground-alpha)
+    );
+    --ring: --alpha(var(--color-yellow-500) / var(--ring-alpha));
+    --sidebar-ring: --alpha(
+      var(--color-yellow-500) / var(--sidebar-ring-alpha)
     );
   }
 
@@ -2357,20 +2493,28 @@
     --popover-foreground: --alpha(
       var(--color-lime-950) / var(--popover-foreground-alpha)
     );
-    --secondary: --alpha(var(--color-lime-100) / var(--secondary-alpha));
+    --secondary: --alpha(var(--color-lime-200) / var(--secondary-alpha));
     --secondary-foreground: --alpha(
       var(--color-lime-950) / var(--secondary-foreground-alpha)
     );
-    --muted: --alpha(var(--color-lime-200) / var(--muted-alpha));
-    --muted-foreground: --alpha(
-      var(--color-lime-600) / var(--muted-foreground-alpha)
+    --muted: --alpha(
+      color-mix(in oklab, var(--color-lime-100), var(--color-lime-200)) / var(--muted-alpha)
     );
-    --accent: --alpha(var(--color-lime-200) / var(--accent-alpha));
+    --muted-foreground: --alpha(
+      var(--color-lime-800) / var(--muted-foreground-alpha)
+    );
+    --accent: --alpha(
+      color-mix(in oklab, var(--color-lime-100), var(--color-lime-200)) / var(--accent-alpha)
+    );
     --accent-foreground: --alpha(
       var(--color-lime-950) / var(--accent-foreground-alpha)
     );
-    --border: --alpha(var(--color-lime-200) / var(--border-alpha));
-    --input: --alpha(var(--color-lime-200) / var(--input-alpha));
+    --border: --alpha(
+      color-mix(in oklab, color-mix(in oklab, var(--color-lime-100), var(--color-lime-200)), color-mix(in oklab, var(--color-lime-200), var(--color-lime-300)) 67%) / var(--border-alpha)
+    );
+    --input: --alpha(
+      color-mix(in oklab, var(--color-lime-200), var(--color-lime-300)) / var(--input-alpha)
+    );
     --sidebar: --alpha(var(--color-lime-100) / var(--sidebar-alpha));
     --sidebar-foreground: --alpha(
       var(--color-lime-950) / var(--sidebar-foreground-alpha)
@@ -2382,14 +2526,20 @@
       var(--color-lime-100) / var(--sidebar-primary-foreground-alpha)
     );
     --sidebar-accent: --alpha(
-      var(--color-lime-200) / var(--sidebar-accent-alpha)
+      color-mix(in oklab, var(--color-lime-100), var(--color-lime-200)) / var(--sidebar-accent-alpha)
     );
     --sidebar-accent-foreground: --alpha(
       var(--color-lime-950) / var(--sidebar-accent-foreground-alpha)
     );
     --sidebar-border: --alpha(
-      var(--color-lime-200) / var(--sidebar-border-alpha)
+      color-mix(in oklab, color-mix(in oklab, var(--color-lime-100), var(--color-lime-200)), color-mix(in oklab, var(--color-lime-200), var(--color-lime-300)) 67%) / var(--sidebar-border-alpha)
     );
+    --destructive: --alpha(var(--color-red-700) / var(--destructive-alpha));
+    --destructive-foreground: --alpha(
+      var(--color-neutral-50) / var(--destructive-foreground-alpha)
+    );
+    --ring: --alpha(var(--color-lime-700) / var(--ring-alpha));
+    --sidebar-ring: --alpha(var(--color-lime-700) / var(--sidebar-ring-alpha));
   }
 
   :root[data-theme="dark"][data-base="accent"][data-accent="lime"] {
@@ -2407,16 +2557,24 @@
     --secondary-foreground: --alpha(
       var(--color-lime-50) / var(--secondary-foreground-alpha)
     );
-    --muted: --alpha(var(--color-lime-800) / var(--muted-alpha));
+    --muted: --alpha(
+      color-mix(in oklab, var(--color-lime-800), var(--color-lime-900)) / var(--muted-alpha)
+    );
     --muted-foreground: --alpha(
       var(--color-lime-400) / var(--muted-foreground-alpha)
     );
-    --accent: --alpha(var(--color-lime-800) / var(--accent-alpha));
+    --accent: --alpha(
+      color-mix(in oklab, var(--color-lime-800), var(--color-lime-900)) / var(--accent-alpha)
+    );
     --accent-foreground: --alpha(
       var(--color-lime-100) / var(--accent-foreground-alpha)
     );
-    --border: --alpha(var(--color-lime-800) / var(--border-alpha));
-    --input: --alpha(var(--color-lime-800) / var(--input-alpha));
+    --border: --alpha(
+      color-mix(in oklab, color-mix(in oklab, var(--color-lime-800), var(--color-lime-900)), color-mix(in oklab, var(--color-lime-700), var(--color-lime-800)) 67%) / var(--border-alpha)
+    );
+    --input: --alpha(
+      color-mix(in oklab, var(--color-lime-700), var(--color-lime-800)) / var(--input-alpha)
+    );
     --sidebar: --alpha(var(--color-lime-900) / var(--sidebar-alpha));
     --sidebar-foreground: --alpha(
       var(--color-lime-100) / var(--sidebar-foreground-alpha)
@@ -2428,14 +2586,20 @@
       var(--color-lime-900) / var(--sidebar-primary-foreground-alpha)
     );
     --sidebar-accent: --alpha(
-      var(--color-lime-800) / var(--sidebar-accent-alpha)
+      color-mix(in oklab, var(--color-lime-800), var(--color-lime-900)) / var(--sidebar-accent-alpha)
     );
     --sidebar-accent-foreground: --alpha(
       var(--color-lime-100) / var(--sidebar-accent-foreground-alpha)
     );
     --sidebar-border: --alpha(
-      var(--color-lime-800) / var(--sidebar-border-alpha)
+      color-mix(in oklab, color-mix(in oklab, var(--color-lime-800), var(--color-lime-900)), color-mix(in oklab, var(--color-lime-700), var(--color-lime-800)) 67%) / var(--sidebar-border-alpha)
     );
+    --destructive: --alpha(var(--color-red-100) / var(--destructive-alpha));
+    --destructive-foreground: --alpha(
+      var(--color-neutral-950) / var(--destructive-foreground-alpha)
+    );
+    --ring: --alpha(var(--color-lime-500) / var(--ring-alpha));
+    --sidebar-ring: --alpha(var(--color-lime-500) / var(--sidebar-ring-alpha));
   }
 
   :root[data-theme="light"][data-base="accent"][data-accent="green"] {
@@ -2449,20 +2613,28 @@
     --popover-foreground: --alpha(
       var(--color-green-950) / var(--popover-foreground-alpha)
     );
-    --secondary: --alpha(var(--color-green-100) / var(--secondary-alpha));
+    --secondary: --alpha(var(--color-green-200) / var(--secondary-alpha));
     --secondary-foreground: --alpha(
       var(--color-green-950) / var(--secondary-foreground-alpha)
     );
-    --muted: --alpha(var(--color-green-200) / var(--muted-alpha));
-    --muted-foreground: --alpha(
-      var(--color-green-600) / var(--muted-foreground-alpha)
+    --muted: --alpha(
+      color-mix(in oklab, var(--color-green-100), var(--color-green-200)) / var(--muted-alpha)
     );
-    --accent: --alpha(var(--color-green-200) / var(--accent-alpha));
+    --muted-foreground: --alpha(
+      var(--color-green-800) / var(--muted-foreground-alpha)
+    );
+    --accent: --alpha(
+      color-mix(in oklab, var(--color-green-100), var(--color-green-200)) / var(--accent-alpha)
+    );
     --accent-foreground: --alpha(
       var(--color-green-950) / var(--accent-foreground-alpha)
     );
-    --border: --alpha(var(--color-green-200) / var(--border-alpha));
-    --input: --alpha(var(--color-green-200) / var(--input-alpha));
+    --border: --alpha(
+      color-mix(in oklab, color-mix(in oklab, var(--color-green-100), var(--color-green-200)), color-mix(in oklab, var(--color-green-200), var(--color-green-300)) 67%) / var(--border-alpha)
+    );
+    --input: --alpha(
+      color-mix(in oklab, var(--color-green-200), var(--color-green-300)) / var(--input-alpha)
+    );
     --sidebar: --alpha(var(--color-green-100) / var(--sidebar-alpha));
     --sidebar-foreground: --alpha(
       var(--color-green-950) / var(--sidebar-foreground-alpha)
@@ -2474,14 +2646,20 @@
       var(--color-green-100) / var(--sidebar-primary-foreground-alpha)
     );
     --sidebar-accent: --alpha(
-      var(--color-green-200) / var(--sidebar-accent-alpha)
+      color-mix(in oklab, var(--color-green-100), var(--color-green-200)) / var(--sidebar-accent-alpha)
     );
     --sidebar-accent-foreground: --alpha(
       var(--color-green-950) / var(--sidebar-accent-foreground-alpha)
     );
     --sidebar-border: --alpha(
-      var(--color-green-200) / var(--sidebar-border-alpha)
+      color-mix(in oklab, color-mix(in oklab, var(--color-green-100), var(--color-green-200)), color-mix(in oklab, var(--color-green-200), var(--color-green-300)) 67%) / var(--sidebar-border-alpha)
     );
+    --destructive: --alpha(var(--color-red-700) / var(--destructive-alpha));
+    --destructive-foreground: --alpha(
+      var(--color-neutral-50) / var(--destructive-foreground-alpha)
+    );
+    --ring: --alpha(var(--color-green-700) / var(--ring-alpha));
+    --sidebar-ring: --alpha(var(--color-green-700) / var(--sidebar-ring-alpha));
   }
 
   :root[data-theme="dark"][data-base="accent"][data-accent="green"] {
@@ -2499,16 +2677,24 @@
     --secondary-foreground: --alpha(
       var(--color-green-50) / var(--secondary-foreground-alpha)
     );
-    --muted: --alpha(var(--color-green-800) / var(--muted-alpha));
+    --muted: --alpha(
+      color-mix(in oklab, var(--color-green-800), var(--color-green-900)) / var(--muted-alpha)
+    );
     --muted-foreground: --alpha(
       var(--color-green-400) / var(--muted-foreground-alpha)
     );
-    --accent: --alpha(var(--color-green-800) / var(--accent-alpha));
+    --accent: --alpha(
+      color-mix(in oklab, var(--color-green-800), var(--color-green-900)) / var(--accent-alpha)
+    );
     --accent-foreground: --alpha(
       var(--color-green-100) / var(--accent-foreground-alpha)
     );
-    --border: --alpha(var(--color-green-800) / var(--border-alpha));
-    --input: --alpha(var(--color-green-800) / var(--input-alpha));
+    --border: --alpha(
+      color-mix(in oklab, color-mix(in oklab, var(--color-green-800), var(--color-green-900)), color-mix(in oklab, var(--color-green-700), var(--color-green-800)) 67%) / var(--border-alpha)
+    );
+    --input: --alpha(
+      color-mix(in oklab, var(--color-green-700), var(--color-green-800)) / var(--input-alpha)
+    );
     --sidebar: --alpha(var(--color-green-900) / var(--sidebar-alpha));
     --sidebar-foreground: --alpha(
       var(--color-green-100) / var(--sidebar-foreground-alpha)
@@ -2520,14 +2706,20 @@
       var(--color-green-900) / var(--sidebar-primary-foreground-alpha)
     );
     --sidebar-accent: --alpha(
-      var(--color-green-800) / var(--sidebar-accent-alpha)
+      color-mix(in oklab, var(--color-green-800), var(--color-green-900)) / var(--sidebar-accent-alpha)
     );
     --sidebar-accent-foreground: --alpha(
       var(--color-green-100) / var(--sidebar-accent-foreground-alpha)
     );
     --sidebar-border: --alpha(
-      var(--color-green-800) / var(--sidebar-border-alpha)
+      color-mix(in oklab, color-mix(in oklab, var(--color-green-800), var(--color-green-900)), color-mix(in oklab, var(--color-green-700), var(--color-green-800)) 67%) / var(--sidebar-border-alpha)
     );
+    --destructive: --alpha(var(--color-red-100) / var(--destructive-alpha));
+    --destructive-foreground: --alpha(
+      var(--color-neutral-950) / var(--destructive-foreground-alpha)
+    );
+    --ring: --alpha(var(--color-green-500) / var(--ring-alpha));
+    --sidebar-ring: --alpha(var(--color-green-500) / var(--sidebar-ring-alpha));
   }
 
   :root[data-theme="light"][data-base="accent"][data-accent="emerald"] {
@@ -2541,20 +2733,28 @@
     --popover-foreground: --alpha(
       var(--color-emerald-950) / var(--popover-foreground-alpha)
     );
-    --secondary: --alpha(var(--color-emerald-100) / var(--secondary-alpha));
+    --secondary: --alpha(var(--color-emerald-200) / var(--secondary-alpha));
     --secondary-foreground: --alpha(
       var(--color-emerald-950) / var(--secondary-foreground-alpha)
     );
-    --muted: --alpha(var(--color-emerald-200) / var(--muted-alpha));
-    --muted-foreground: --alpha(
-      var(--color-emerald-600) / var(--muted-foreground-alpha)
+    --muted: --alpha(
+      color-mix(in oklab, var(--color-emerald-100), var(--color-emerald-200)) / var(--muted-alpha)
     );
-    --accent: --alpha(var(--color-emerald-200) / var(--accent-alpha));
+    --muted-foreground: --alpha(
+      var(--color-emerald-800) / var(--muted-foreground-alpha)
+    );
+    --accent: --alpha(
+      color-mix(in oklab, var(--color-emerald-100), var(--color-emerald-200)) / var(--accent-alpha)
+    );
     --accent-foreground: --alpha(
       var(--color-emerald-950) / var(--accent-foreground-alpha)
     );
-    --border: --alpha(var(--color-emerald-200) / var(--border-alpha));
-    --input: --alpha(var(--color-emerald-200) / var(--input-alpha));
+    --border: --alpha(
+      color-mix(in oklab, color-mix(in oklab, var(--color-emerald-100), var(--color-emerald-200)), color-mix(in oklab, var(--color-emerald-200), var(--color-emerald-300)) 67%) / var(--border-alpha)
+    );
+    --input: --alpha(
+      color-mix(in oklab, var(--color-emerald-200), var(--color-emerald-300)) / var(--input-alpha)
+    );
     --sidebar: --alpha(var(--color-emerald-100) / var(--sidebar-alpha));
     --sidebar-foreground: --alpha(
       var(--color-emerald-950) / var(--sidebar-foreground-alpha)
@@ -2566,13 +2766,21 @@
       var(--color-emerald-100) / var(--sidebar-primary-foreground-alpha)
     );
     --sidebar-accent: --alpha(
-      var(--color-emerald-200) / var(--sidebar-accent-alpha)
+      color-mix(in oklab, var(--color-emerald-100), var(--color-emerald-200)) / var(--sidebar-accent-alpha)
     );
     --sidebar-accent-foreground: --alpha(
       var(--color-emerald-950) / var(--sidebar-accent-foreground-alpha)
     );
     --sidebar-border: --alpha(
-      var(--color-emerald-200) / var(--sidebar-border-alpha)
+      color-mix(in oklab, color-mix(in oklab, var(--color-emerald-100), var(--color-emerald-200)), color-mix(in oklab, var(--color-emerald-200), var(--color-emerald-300)) 67%) / var(--sidebar-border-alpha)
+    );
+    --destructive: --alpha(var(--color-red-700) / var(--destructive-alpha));
+    --destructive-foreground: --alpha(
+      var(--color-neutral-50) / var(--destructive-foreground-alpha)
+    );
+    --ring: --alpha(var(--color-emerald-700) / var(--ring-alpha));
+    --sidebar-ring: --alpha(
+      var(--color-emerald-700) / var(--sidebar-ring-alpha)
     );
   }
 
@@ -2591,16 +2799,24 @@
     --secondary-foreground: --alpha(
       var(--color-emerald-50) / var(--secondary-foreground-alpha)
     );
-    --muted: --alpha(var(--color-emerald-800) / var(--muted-alpha));
-    --muted-foreground: --alpha(
-      var(--color-emerald-400) / var(--muted-foreground-alpha)
+    --muted: --alpha(
+      color-mix(in oklab, var(--color-emerald-800), var(--color-emerald-900)) / var(--muted-alpha)
     );
-    --accent: --alpha(var(--color-emerald-800) / var(--accent-alpha));
+    --muted-foreground: --alpha(
+      var(--color-emerald-300) / var(--muted-foreground-alpha)
+    );
+    --accent: --alpha(
+      color-mix(in oklab, var(--color-emerald-800), var(--color-emerald-900)) / var(--accent-alpha)
+    );
     --accent-foreground: --alpha(
       var(--color-emerald-100) / var(--accent-foreground-alpha)
     );
-    --border: --alpha(var(--color-emerald-800) / var(--border-alpha));
-    --input: --alpha(var(--color-emerald-800) / var(--input-alpha));
+    --border: --alpha(
+      color-mix(in oklab, color-mix(in oklab, var(--color-emerald-800), var(--color-emerald-900)), color-mix(in oklab, var(--color-emerald-700), var(--color-emerald-800)) 67%) / var(--border-alpha)
+    );
+    --input: --alpha(
+      color-mix(in oklab, var(--color-emerald-700), var(--color-emerald-800)) / var(--input-alpha)
+    );
     --sidebar: --alpha(var(--color-emerald-900) / var(--sidebar-alpha));
     --sidebar-foreground: --alpha(
       var(--color-emerald-100) / var(--sidebar-foreground-alpha)
@@ -2612,13 +2828,21 @@
       var(--color-emerald-900) / var(--sidebar-primary-foreground-alpha)
     );
     --sidebar-accent: --alpha(
-      var(--color-emerald-800) / var(--sidebar-accent-alpha)
+      color-mix(in oklab, var(--color-emerald-800), var(--color-emerald-900)) / var(--sidebar-accent-alpha)
     );
     --sidebar-accent-foreground: --alpha(
       var(--color-emerald-100) / var(--sidebar-accent-foreground-alpha)
     );
     --sidebar-border: --alpha(
-      var(--color-emerald-800) / var(--sidebar-border-alpha)
+      color-mix(in oklab, color-mix(in oklab, var(--color-emerald-800), var(--color-emerald-900)), color-mix(in oklab, var(--color-emerald-700), var(--color-emerald-800)) 67%) / var(--sidebar-border-alpha)
+    );
+    --destructive: --alpha(var(--color-red-100) / var(--destructive-alpha));
+    --destructive-foreground: --alpha(
+      var(--color-neutral-950) / var(--destructive-foreground-alpha)
+    );
+    --ring: --alpha(var(--color-emerald-500) / var(--ring-alpha));
+    --sidebar-ring: --alpha(
+      var(--color-emerald-500) / var(--sidebar-ring-alpha)
     );
   }
 
@@ -2633,20 +2857,28 @@
     --popover-foreground: --alpha(
       var(--color-teal-950) / var(--popover-foreground-alpha)
     );
-    --secondary: --alpha(var(--color-teal-100) / var(--secondary-alpha));
+    --secondary: --alpha(var(--color-teal-200) / var(--secondary-alpha));
     --secondary-foreground: --alpha(
       var(--color-teal-950) / var(--secondary-foreground-alpha)
     );
-    --muted: --alpha(var(--color-teal-200) / var(--muted-alpha));
-    --muted-foreground: --alpha(
-      var(--color-teal-600) / var(--muted-foreground-alpha)
+    --muted: --alpha(
+      color-mix(in oklab, var(--color-teal-100), var(--color-teal-200)) / var(--muted-alpha)
     );
-    --accent: --alpha(var(--color-teal-200) / var(--accent-alpha));
+    --muted-foreground: --alpha(
+      var(--color-teal-800) / var(--muted-foreground-alpha)
+    );
+    --accent: --alpha(
+      color-mix(in oklab, var(--color-teal-100), var(--color-teal-200)) / var(--accent-alpha)
+    );
     --accent-foreground: --alpha(
       var(--color-teal-950) / var(--accent-foreground-alpha)
     );
-    --border: --alpha(var(--color-teal-200) / var(--border-alpha));
-    --input: --alpha(var(--color-teal-200) / var(--input-alpha));
+    --border: --alpha(
+      color-mix(in oklab, color-mix(in oklab, var(--color-teal-100), var(--color-teal-200)), color-mix(in oklab, var(--color-teal-200), var(--color-teal-300)) 67%) / var(--border-alpha)
+    );
+    --input: --alpha(
+      color-mix(in oklab, var(--color-teal-200), var(--color-teal-300)) / var(--input-alpha)
+    );
     --sidebar: --alpha(var(--color-teal-100) / var(--sidebar-alpha));
     --sidebar-foreground: --alpha(
       var(--color-teal-950) / var(--sidebar-foreground-alpha)
@@ -2658,14 +2890,20 @@
       var(--color-teal-100) / var(--sidebar-primary-foreground-alpha)
     );
     --sidebar-accent: --alpha(
-      var(--color-teal-200) / var(--sidebar-accent-alpha)
+      color-mix(in oklab, var(--color-teal-100), var(--color-teal-200)) / var(--sidebar-accent-alpha)
     );
     --sidebar-accent-foreground: --alpha(
       var(--color-teal-950) / var(--sidebar-accent-foreground-alpha)
     );
     --sidebar-border: --alpha(
-      var(--color-teal-200) / var(--sidebar-border-alpha)
+      color-mix(in oklab, color-mix(in oklab, var(--color-teal-100), var(--color-teal-200)), color-mix(in oklab, var(--color-teal-200), var(--color-teal-300)) 67%) / var(--sidebar-border-alpha)
     );
+    --destructive: --alpha(var(--color-red-700) / var(--destructive-alpha));
+    --destructive-foreground: --alpha(
+      var(--color-neutral-50) / var(--destructive-foreground-alpha)
+    );
+    --ring: --alpha(var(--color-teal-700) / var(--ring-alpha));
+    --sidebar-ring: --alpha(var(--color-teal-700) / var(--sidebar-ring-alpha));
   }
 
   :root[data-theme="dark"][data-base="accent"][data-accent="teal"] {
@@ -2683,16 +2921,24 @@
     --secondary-foreground: --alpha(
       var(--color-teal-50) / var(--secondary-foreground-alpha)
     );
-    --muted: --alpha(var(--color-teal-800) / var(--muted-alpha));
+    --muted: --alpha(
+      color-mix(in oklab, var(--color-teal-800), var(--color-teal-900)) / var(--muted-alpha)
+    );
     --muted-foreground: --alpha(
       var(--color-teal-400) / var(--muted-foreground-alpha)
     );
-    --accent: --alpha(var(--color-teal-800) / var(--accent-alpha));
+    --accent: --alpha(
+      color-mix(in oklab, var(--color-teal-800), var(--color-teal-900)) / var(--accent-alpha)
+    );
     --accent-foreground: --alpha(
       var(--color-teal-100) / var(--accent-foreground-alpha)
     );
-    --border: --alpha(var(--color-teal-800) / var(--border-alpha));
-    --input: --alpha(var(--color-teal-800) / var(--input-alpha));
+    --border: --alpha(
+      color-mix(in oklab, color-mix(in oklab, var(--color-teal-800), var(--color-teal-900)), color-mix(in oklab, var(--color-teal-700), var(--color-teal-800)) 67%) / var(--border-alpha)
+    );
+    --input: --alpha(
+      color-mix(in oklab, var(--color-teal-700), var(--color-teal-800)) / var(--input-alpha)
+    );
     --sidebar: --alpha(var(--color-teal-900) / var(--sidebar-alpha));
     --sidebar-foreground: --alpha(
       var(--color-teal-100) / var(--sidebar-foreground-alpha)
@@ -2704,14 +2950,20 @@
       var(--color-teal-900) / var(--sidebar-primary-foreground-alpha)
     );
     --sidebar-accent: --alpha(
-      var(--color-teal-800) / var(--sidebar-accent-alpha)
+      color-mix(in oklab, var(--color-teal-800), var(--color-teal-900)) / var(--sidebar-accent-alpha)
     );
     --sidebar-accent-foreground: --alpha(
       var(--color-teal-100) / var(--sidebar-accent-foreground-alpha)
     );
     --sidebar-border: --alpha(
-      var(--color-teal-800) / var(--sidebar-border-alpha)
+      color-mix(in oklab, color-mix(in oklab, var(--color-teal-800), var(--color-teal-900)), color-mix(in oklab, var(--color-teal-700), var(--color-teal-800)) 67%) / var(--sidebar-border-alpha)
     );
+    --destructive: --alpha(var(--color-red-100) / var(--destructive-alpha));
+    --destructive-foreground: --alpha(
+      var(--color-neutral-950) / var(--destructive-foreground-alpha)
+    );
+    --ring: --alpha(var(--color-teal-500) / var(--ring-alpha));
+    --sidebar-ring: --alpha(var(--color-teal-500) / var(--sidebar-ring-alpha));
   }
 
   :root[data-theme="light"][data-base="accent"][data-accent="cyan"] {
@@ -2725,20 +2977,28 @@
     --popover-foreground: --alpha(
       var(--color-cyan-950) / var(--popover-foreground-alpha)
     );
-    --secondary: --alpha(var(--color-cyan-100) / var(--secondary-alpha));
+    --secondary: --alpha(var(--color-cyan-200) / var(--secondary-alpha));
     --secondary-foreground: --alpha(
       var(--color-cyan-950) / var(--secondary-foreground-alpha)
     );
-    --muted: --alpha(var(--color-cyan-200) / var(--muted-alpha));
-    --muted-foreground: --alpha(
-      var(--color-cyan-600) / var(--muted-foreground-alpha)
+    --muted: --alpha(
+      color-mix(in oklab, var(--color-cyan-100), var(--color-cyan-200)) / var(--muted-alpha)
     );
-    --accent: --alpha(var(--color-cyan-200) / var(--accent-alpha));
+    --muted-foreground: --alpha(
+      var(--color-cyan-800) / var(--muted-foreground-alpha)
+    );
+    --accent: --alpha(
+      color-mix(in oklab, var(--color-cyan-100), var(--color-cyan-200)) / var(--accent-alpha)
+    );
     --accent-foreground: --alpha(
       var(--color-cyan-950) / var(--accent-foreground-alpha)
     );
-    --border: --alpha(var(--color-cyan-200) / var(--border-alpha));
-    --input: --alpha(var(--color-cyan-200) / var(--input-alpha));
+    --border: --alpha(
+      color-mix(in oklab, color-mix(in oklab, var(--color-cyan-100), var(--color-cyan-200)), color-mix(in oklab, var(--color-cyan-200), var(--color-cyan-300)) 67%) / var(--border-alpha)
+    );
+    --input: --alpha(
+      color-mix(in oklab, var(--color-cyan-200), var(--color-cyan-300)) / var(--input-alpha)
+    );
     --sidebar: --alpha(var(--color-cyan-100) / var(--sidebar-alpha));
     --sidebar-foreground: --alpha(
       var(--color-cyan-950) / var(--sidebar-foreground-alpha)
@@ -2750,14 +3010,20 @@
       var(--color-cyan-100) / var(--sidebar-primary-foreground-alpha)
     );
     --sidebar-accent: --alpha(
-      var(--color-cyan-200) / var(--sidebar-accent-alpha)
+      color-mix(in oklab, var(--color-cyan-100), var(--color-cyan-200)) / var(--sidebar-accent-alpha)
     );
     --sidebar-accent-foreground: --alpha(
       var(--color-cyan-950) / var(--sidebar-accent-foreground-alpha)
     );
     --sidebar-border: --alpha(
-      var(--color-cyan-200) / var(--sidebar-border-alpha)
+      color-mix(in oklab, color-mix(in oklab, var(--color-cyan-100), var(--color-cyan-200)), color-mix(in oklab, var(--color-cyan-200), var(--color-cyan-300)) 67%) / var(--sidebar-border-alpha)
     );
+    --destructive: --alpha(var(--color-red-700) / var(--destructive-alpha));
+    --destructive-foreground: --alpha(
+      var(--color-neutral-50) / var(--destructive-foreground-alpha)
+    );
+    --ring: --alpha(var(--color-cyan-700) / var(--ring-alpha));
+    --sidebar-ring: --alpha(var(--color-cyan-700) / var(--sidebar-ring-alpha));
   }
 
   :root[data-theme="dark"][data-base="accent"][data-accent="cyan"] {
@@ -2775,16 +3041,24 @@
     --secondary-foreground: --alpha(
       var(--color-cyan-50) / var(--secondary-foreground-alpha)
     );
-    --muted: --alpha(var(--color-cyan-800) / var(--muted-alpha));
-    --muted-foreground: --alpha(
-      var(--color-cyan-400) / var(--muted-foreground-alpha)
+    --muted: --alpha(
+      color-mix(in oklab, var(--color-cyan-800), var(--color-cyan-900)) / var(--muted-alpha)
     );
-    --accent: --alpha(var(--color-cyan-800) / var(--accent-alpha));
+    --muted-foreground: --alpha(
+      var(--color-cyan-300) / var(--muted-foreground-alpha)
+    );
+    --accent: --alpha(
+      color-mix(in oklab, var(--color-cyan-800), var(--color-cyan-900)) / var(--accent-alpha)
+    );
     --accent-foreground: --alpha(
       var(--color-cyan-100) / var(--accent-foreground-alpha)
     );
-    --border: --alpha(var(--color-cyan-800) / var(--border-alpha));
-    --input: --alpha(var(--color-cyan-800) / var(--input-alpha));
+    --border: --alpha(
+      color-mix(in oklab, color-mix(in oklab, var(--color-cyan-800), var(--color-cyan-900)), color-mix(in oklab, var(--color-cyan-700), var(--color-cyan-800)) 67%) / var(--border-alpha)
+    );
+    --input: --alpha(
+      color-mix(in oklab, var(--color-cyan-700), var(--color-cyan-800)) / var(--input-alpha)
+    );
     --sidebar: --alpha(var(--color-cyan-900) / var(--sidebar-alpha));
     --sidebar-foreground: --alpha(
       var(--color-cyan-100) / var(--sidebar-foreground-alpha)
@@ -2796,14 +3070,20 @@
       var(--color-cyan-900) / var(--sidebar-primary-foreground-alpha)
     );
     --sidebar-accent: --alpha(
-      var(--color-cyan-800) / var(--sidebar-accent-alpha)
+      color-mix(in oklab, var(--color-cyan-800), var(--color-cyan-900)) / var(--sidebar-accent-alpha)
     );
     --sidebar-accent-foreground: --alpha(
       var(--color-cyan-100) / var(--sidebar-accent-foreground-alpha)
     );
     --sidebar-border: --alpha(
-      var(--color-cyan-800) / var(--sidebar-border-alpha)
+      color-mix(in oklab, color-mix(in oklab, var(--color-cyan-800), var(--color-cyan-900)), color-mix(in oklab, var(--color-cyan-700), var(--color-cyan-800)) 67%) / var(--sidebar-border-alpha)
     );
+    --destructive: --alpha(var(--color-red-100) / var(--destructive-alpha));
+    --destructive-foreground: --alpha(
+      var(--color-neutral-950) / var(--destructive-foreground-alpha)
+    );
+    --ring: --alpha(var(--color-cyan-500) / var(--ring-alpha));
+    --sidebar-ring: --alpha(var(--color-cyan-500) / var(--sidebar-ring-alpha));
   }
 
   :root[data-theme="light"][data-base="accent"][data-accent="sky"] {
@@ -2817,20 +3097,28 @@
     --popover-foreground: --alpha(
       var(--color-sky-950) / var(--popover-foreground-alpha)
     );
-    --secondary: --alpha(var(--color-sky-100) / var(--secondary-alpha));
+    --secondary: --alpha(var(--color-sky-200) / var(--secondary-alpha));
     --secondary-foreground: --alpha(
       var(--color-sky-950) / var(--secondary-foreground-alpha)
     );
-    --muted: --alpha(var(--color-sky-200) / var(--muted-alpha));
-    --muted-foreground: --alpha(
-      var(--color-sky-600) / var(--muted-foreground-alpha)
+    --muted: --alpha(
+      color-mix(in oklab, var(--color-sky-100), var(--color-sky-200)) / var(--muted-alpha)
     );
-    --accent: --alpha(var(--color-sky-200) / var(--accent-alpha));
+    --muted-foreground: --alpha(
+      var(--color-sky-700) / var(--muted-foreground-alpha)
+    );
+    --accent: --alpha(
+      color-mix(in oklab, var(--color-sky-100), var(--color-sky-200)) / var(--accent-alpha)
+    );
     --accent-foreground: --alpha(
       var(--color-sky-950) / var(--accent-foreground-alpha)
     );
-    --border: --alpha(var(--color-sky-200) / var(--border-alpha));
-    --input: --alpha(var(--color-sky-200) / var(--input-alpha));
+    --border: --alpha(
+      color-mix(in oklab, color-mix(in oklab, var(--color-sky-100), var(--color-sky-200)), color-mix(in oklab, var(--color-sky-200), var(--color-sky-300)) 67%) / var(--border-alpha)
+    );
+    --input: --alpha(
+      color-mix(in oklab, var(--color-sky-200), var(--color-sky-300)) / var(--input-alpha)
+    );
     --sidebar: --alpha(var(--color-sky-100) / var(--sidebar-alpha));
     --sidebar-foreground: --alpha(
       var(--color-sky-950) / var(--sidebar-foreground-alpha)
@@ -2842,14 +3130,20 @@
       var(--color-sky-100) / var(--sidebar-primary-foreground-alpha)
     );
     --sidebar-accent: --alpha(
-      var(--color-sky-200) / var(--sidebar-accent-alpha)
+      color-mix(in oklab, var(--color-sky-100), var(--color-sky-200)) / var(--sidebar-accent-alpha)
     );
     --sidebar-accent-foreground: --alpha(
       var(--color-sky-950) / var(--sidebar-accent-foreground-alpha)
     );
     --sidebar-border: --alpha(
-      var(--color-sky-200) / var(--sidebar-border-alpha)
+      color-mix(in oklab, color-mix(in oklab, var(--color-sky-100), var(--color-sky-200)), color-mix(in oklab, var(--color-sky-200), var(--color-sky-300)) 67%) / var(--sidebar-border-alpha)
     );
+    --destructive: --alpha(var(--color-red-700) / var(--destructive-alpha));
+    --destructive-foreground: --alpha(
+      var(--color-neutral-50) / var(--destructive-foreground-alpha)
+    );
+    --ring: --alpha(var(--color-sky-700) / var(--ring-alpha));
+    --sidebar-ring: --alpha(var(--color-sky-700) / var(--sidebar-ring-alpha));
   }
 
   :root[data-theme="dark"][data-base="accent"][data-accent="sky"] {
@@ -2867,16 +3161,24 @@
     --secondary-foreground: --alpha(
       var(--color-sky-50) / var(--secondary-foreground-alpha)
     );
-    --muted: --alpha(var(--color-sky-800) / var(--muted-alpha));
-    --muted-foreground: --alpha(
-      var(--color-sky-400) / var(--muted-foreground-alpha)
+    --muted: --alpha(
+      color-mix(in oklab, var(--color-sky-800), var(--color-sky-900)) / var(--muted-alpha)
     );
-    --accent: --alpha(var(--color-sky-800) / var(--accent-alpha));
+    --muted-foreground: --alpha(
+      var(--color-sky-300) / var(--muted-foreground-alpha)
+    );
+    --accent: --alpha(
+      color-mix(in oklab, var(--color-sky-800), var(--color-sky-900)) / var(--accent-alpha)
+    );
     --accent-foreground: --alpha(
       var(--color-sky-100) / var(--accent-foreground-alpha)
     );
-    --border: --alpha(var(--color-sky-800) / var(--border-alpha));
-    --input: --alpha(var(--color-sky-800) / var(--input-alpha));
+    --border: --alpha(
+      color-mix(in oklab, color-mix(in oklab, var(--color-sky-800), var(--color-sky-900)), color-mix(in oklab, var(--color-sky-700), var(--color-sky-800)) 67%) / var(--border-alpha)
+    );
+    --input: --alpha(
+      color-mix(in oklab, var(--color-sky-700), var(--color-sky-800)) / var(--input-alpha)
+    );
     --sidebar: --alpha(var(--color-sky-900) / var(--sidebar-alpha));
     --sidebar-foreground: --alpha(
       var(--color-sky-100) / var(--sidebar-foreground-alpha)
@@ -2888,14 +3190,20 @@
       var(--color-sky-900) / var(--sidebar-primary-foreground-alpha)
     );
     --sidebar-accent: --alpha(
-      var(--color-sky-800) / var(--sidebar-accent-alpha)
+      color-mix(in oklab, var(--color-sky-800), var(--color-sky-900)) / var(--sidebar-accent-alpha)
     );
     --sidebar-accent-foreground: --alpha(
       var(--color-sky-100) / var(--sidebar-accent-foreground-alpha)
     );
     --sidebar-border: --alpha(
-      var(--color-sky-800) / var(--sidebar-border-alpha)
+      color-mix(in oklab, color-mix(in oklab, var(--color-sky-800), var(--color-sky-900)), color-mix(in oklab, var(--color-sky-700), var(--color-sky-800)) 67%) / var(--sidebar-border-alpha)
     );
+    --destructive: --alpha(var(--color-red-100) / var(--destructive-alpha));
+    --destructive-foreground: --alpha(
+      var(--color-neutral-950) / var(--destructive-foreground-alpha)
+    );
+    --ring: --alpha(var(--color-sky-400) / var(--ring-alpha));
+    --sidebar-ring: --alpha(var(--color-sky-400) / var(--sidebar-ring-alpha));
   }
 
   :root[data-theme="light"][data-base="accent"][data-accent="blue"] {
@@ -2909,20 +3217,28 @@
     --popover-foreground: --alpha(
       var(--color-blue-950) / var(--popover-foreground-alpha)
     );
-    --secondary: --alpha(var(--color-blue-100) / var(--secondary-alpha));
+    --secondary: --alpha(var(--color-blue-200) / var(--secondary-alpha));
     --secondary-foreground: --alpha(
       var(--color-blue-950) / var(--secondary-foreground-alpha)
     );
-    --muted: --alpha(var(--color-blue-200) / var(--muted-alpha));
-    --muted-foreground: --alpha(
-      var(--color-blue-600) / var(--muted-foreground-alpha)
+    --muted: --alpha(
+      color-mix(in oklab, var(--color-blue-100), var(--color-blue-200)) / var(--muted-alpha)
     );
-    --accent: --alpha(var(--color-blue-200) / var(--accent-alpha));
+    --muted-foreground: --alpha(
+      var(--color-blue-700) / var(--muted-foreground-alpha)
+    );
+    --accent: --alpha(
+      color-mix(in oklab, var(--color-blue-100), var(--color-blue-200)) / var(--accent-alpha)
+    );
     --accent-foreground: --alpha(
       var(--color-blue-950) / var(--accent-foreground-alpha)
     );
-    --border: --alpha(var(--color-blue-200) / var(--border-alpha));
-    --input: --alpha(var(--color-blue-200) / var(--input-alpha));
+    --border: --alpha(
+      color-mix(in oklab, color-mix(in oklab, var(--color-blue-100), var(--color-blue-200)), color-mix(in oklab, var(--color-blue-200), var(--color-blue-300)) 67%) / var(--border-alpha)
+    );
+    --input: --alpha(
+      color-mix(in oklab, var(--color-blue-200), var(--color-blue-300)) / var(--input-alpha)
+    );
     --sidebar: --alpha(var(--color-blue-100) / var(--sidebar-alpha));
     --sidebar-foreground: --alpha(
       var(--color-blue-950) / var(--sidebar-foreground-alpha)
@@ -2934,14 +3250,20 @@
       var(--color-blue-100) / var(--sidebar-primary-foreground-alpha)
     );
     --sidebar-accent: --alpha(
-      var(--color-blue-200) / var(--sidebar-accent-alpha)
+      color-mix(in oklab, var(--color-blue-100), var(--color-blue-200)) / var(--sidebar-accent-alpha)
     );
     --sidebar-accent-foreground: --alpha(
       var(--color-blue-950) / var(--sidebar-accent-foreground-alpha)
     );
     --sidebar-border: --alpha(
-      var(--color-blue-200) / var(--sidebar-border-alpha)
+      color-mix(in oklab, color-mix(in oklab, var(--color-blue-100), var(--color-blue-200)), color-mix(in oklab, var(--color-blue-200), var(--color-blue-300)) 67%) / var(--sidebar-border-alpha)
     );
+    --destructive: --alpha(var(--color-red-800) / var(--destructive-alpha));
+    --destructive-foreground: --alpha(
+      var(--color-neutral-50) / var(--destructive-foreground-alpha)
+    );
+    --ring: --alpha(var(--color-blue-600) / var(--ring-alpha));
+    --sidebar-ring: --alpha(var(--color-blue-600) / var(--sidebar-ring-alpha));
   }
 
   :root[data-theme="dark"][data-base="accent"][data-accent="blue"] {
@@ -2959,16 +3281,24 @@
     --secondary-foreground: --alpha(
       var(--color-blue-50) / var(--secondary-foreground-alpha)
     );
-    --muted: --alpha(var(--color-blue-800) / var(--muted-alpha));
-    --muted-foreground: --alpha(
-      var(--color-blue-400) / var(--muted-foreground-alpha)
+    --muted: --alpha(
+      color-mix(in oklab, var(--color-blue-800), var(--color-blue-900)) / var(--muted-alpha)
     );
-    --accent: --alpha(var(--color-blue-800) / var(--accent-alpha));
+    --muted-foreground: --alpha(
+      var(--color-blue-300) / var(--muted-foreground-alpha)
+    );
+    --accent: --alpha(
+      color-mix(in oklab, var(--color-blue-800), var(--color-blue-900)) / var(--accent-alpha)
+    );
     --accent-foreground: --alpha(
       var(--color-blue-100) / var(--accent-foreground-alpha)
     );
-    --border: --alpha(var(--color-blue-800) / var(--border-alpha));
-    --input: --alpha(var(--color-blue-800) / var(--input-alpha));
+    --border: --alpha(
+      color-mix(in oklab, color-mix(in oklab, var(--color-blue-800), var(--color-blue-900)), color-mix(in oklab, var(--color-blue-700), var(--color-blue-800)) 67%) / var(--border-alpha)
+    );
+    --input: --alpha(
+      color-mix(in oklab, var(--color-blue-700), var(--color-blue-800)) / var(--input-alpha)
+    );
     --sidebar: --alpha(var(--color-blue-900) / var(--sidebar-alpha));
     --sidebar-foreground: --alpha(
       var(--color-blue-100) / var(--sidebar-foreground-alpha)
@@ -2980,14 +3310,20 @@
       var(--color-blue-900) / var(--sidebar-primary-foreground-alpha)
     );
     --sidebar-accent: --alpha(
-      var(--color-blue-800) / var(--sidebar-accent-alpha)
+      color-mix(in oklab, var(--color-blue-800), var(--color-blue-900)) / var(--sidebar-accent-alpha)
     );
     --sidebar-accent-foreground: --alpha(
       var(--color-blue-100) / var(--sidebar-accent-foreground-alpha)
     );
     --sidebar-border: --alpha(
-      var(--color-blue-800) / var(--sidebar-border-alpha)
+      color-mix(in oklab, color-mix(in oklab, var(--color-blue-800), var(--color-blue-900)), color-mix(in oklab, var(--color-blue-700), var(--color-blue-800)) 67%) / var(--sidebar-border-alpha)
     );
+    --destructive: --alpha(var(--color-red-200) / var(--destructive-alpha));
+    --destructive-foreground: --alpha(
+      var(--color-neutral-950) / var(--destructive-foreground-alpha)
+    );
+    --ring: --alpha(var(--color-blue-400) / var(--ring-alpha));
+    --sidebar-ring: --alpha(var(--color-blue-400) / var(--sidebar-ring-alpha));
   }
 
   :root[data-theme="light"][data-base="accent"][data-accent="indigo"] {
@@ -3001,20 +3337,28 @@
     --popover-foreground: --alpha(
       var(--color-indigo-950) / var(--popover-foreground-alpha)
     );
-    --secondary: --alpha(var(--color-indigo-100) / var(--secondary-alpha));
+    --secondary: --alpha(var(--color-indigo-200) / var(--secondary-alpha));
     --secondary-foreground: --alpha(
       var(--color-indigo-950) / var(--secondary-foreground-alpha)
     );
-    --muted: --alpha(var(--color-indigo-200) / var(--muted-alpha));
+    --muted: --alpha(
+      color-mix(in oklab, var(--color-indigo-100), var(--color-indigo-200)) / var(--muted-alpha)
+    );
     --muted-foreground: --alpha(
       var(--color-indigo-600) / var(--muted-foreground-alpha)
     );
-    --accent: --alpha(var(--color-indigo-200) / var(--accent-alpha));
+    --accent: --alpha(
+      color-mix(in oklab, var(--color-indigo-100), var(--color-indigo-200)) / var(--accent-alpha)
+    );
     --accent-foreground: --alpha(
       var(--color-indigo-950) / var(--accent-foreground-alpha)
     );
-    --border: --alpha(var(--color-indigo-200) / var(--border-alpha));
-    --input: --alpha(var(--color-indigo-200) / var(--input-alpha));
+    --border: --alpha(
+      color-mix(in oklab, color-mix(in oklab, var(--color-indigo-100), var(--color-indigo-200)), color-mix(in oklab, var(--color-indigo-200), var(--color-indigo-300)) 67%) / var(--border-alpha)
+    );
+    --input: --alpha(
+      color-mix(in oklab, var(--color-indigo-200), var(--color-indigo-300)) / var(--input-alpha)
+    );
     --sidebar: --alpha(var(--color-indigo-100) / var(--sidebar-alpha));
     --sidebar-foreground: --alpha(
       var(--color-indigo-950) / var(--sidebar-foreground-alpha)
@@ -3026,13 +3370,21 @@
       var(--color-indigo-100) / var(--sidebar-primary-foreground-alpha)
     );
     --sidebar-accent: --alpha(
-      var(--color-indigo-200) / var(--sidebar-accent-alpha)
+      color-mix(in oklab, var(--color-indigo-100), var(--color-indigo-200)) / var(--sidebar-accent-alpha)
     );
     --sidebar-accent-foreground: --alpha(
       var(--color-indigo-950) / var(--sidebar-accent-foreground-alpha)
     );
     --sidebar-border: --alpha(
-      var(--color-indigo-200) / var(--sidebar-border-alpha)
+      color-mix(in oklab, color-mix(in oklab, var(--color-indigo-100), var(--color-indigo-200)), color-mix(in oklab, var(--color-indigo-200), var(--color-indigo-300)) 67%) / var(--sidebar-border-alpha)
+    );
+    --destructive: --alpha(var(--color-red-800) / var(--destructive-alpha));
+    --destructive-foreground: --alpha(
+      var(--color-neutral-50) / var(--destructive-foreground-alpha)
+    );
+    --ring: --alpha(var(--color-indigo-500) / var(--ring-alpha));
+    --sidebar-ring: --alpha(
+      var(--color-indigo-500) / var(--sidebar-ring-alpha)
     );
   }
 
@@ -3051,16 +3403,24 @@
     --secondary-foreground: --alpha(
       var(--color-indigo-50) / var(--secondary-foreground-alpha)
     );
-    --muted: --alpha(var(--color-indigo-800) / var(--muted-alpha));
-    --muted-foreground: --alpha(
-      var(--color-indigo-400) / var(--muted-foreground-alpha)
+    --muted: --alpha(
+      color-mix(in oklab, var(--color-indigo-800), var(--color-indigo-900)) / var(--muted-alpha)
     );
-    --accent: --alpha(var(--color-indigo-800) / var(--accent-alpha));
+    --muted-foreground: --alpha(
+      var(--color-indigo-300) / var(--muted-foreground-alpha)
+    );
+    --accent: --alpha(
+      color-mix(in oklab, var(--color-indigo-800), var(--color-indigo-900)) / var(--accent-alpha)
+    );
     --accent-foreground: --alpha(
       var(--color-indigo-100) / var(--accent-foreground-alpha)
     );
-    --border: --alpha(var(--color-indigo-800) / var(--border-alpha));
-    --input: --alpha(var(--color-indigo-800) / var(--input-alpha));
+    --border: --alpha(
+      color-mix(in oklab, color-mix(in oklab, var(--color-indigo-800), var(--color-indigo-900)), color-mix(in oklab, var(--color-indigo-700), var(--color-indigo-800)) 67%) / var(--border-alpha)
+    );
+    --input: --alpha(
+      color-mix(in oklab, var(--color-indigo-700), var(--color-indigo-800)) / var(--input-alpha)
+    );
     --sidebar: --alpha(var(--color-indigo-900) / var(--sidebar-alpha));
     --sidebar-foreground: --alpha(
       var(--color-indigo-100) / var(--sidebar-foreground-alpha)
@@ -3072,13 +3432,21 @@
       var(--color-indigo-900) / var(--sidebar-primary-foreground-alpha)
     );
     --sidebar-accent: --alpha(
-      var(--color-indigo-800) / var(--sidebar-accent-alpha)
+      color-mix(in oklab, var(--color-indigo-800), var(--color-indigo-900)) / var(--sidebar-accent-alpha)
     );
     --sidebar-accent-foreground: --alpha(
       var(--color-indigo-100) / var(--sidebar-accent-foreground-alpha)
     );
     --sidebar-border: --alpha(
-      var(--color-indigo-800) / var(--sidebar-border-alpha)
+      color-mix(in oklab, color-mix(in oklab, var(--color-indigo-800), var(--color-indigo-900)), color-mix(in oklab, var(--color-indigo-700), var(--color-indigo-800)) 67%) / var(--sidebar-border-alpha)
+    );
+    --destructive: --alpha(var(--color-red-200) / var(--destructive-alpha));
+    --destructive-foreground: --alpha(
+      var(--color-neutral-950) / var(--destructive-foreground-alpha)
+    );
+    --ring: --alpha(var(--color-indigo-400) / var(--ring-alpha));
+    --sidebar-ring: --alpha(
+      var(--color-indigo-400) / var(--sidebar-ring-alpha)
     );
   }
 
@@ -3093,20 +3461,28 @@
     --popover-foreground: --alpha(
       var(--color-violet-950) / var(--popover-foreground-alpha)
     );
-    --secondary: --alpha(var(--color-violet-100) / var(--secondary-alpha));
+    --secondary: --alpha(var(--color-violet-200) / var(--secondary-alpha));
     --secondary-foreground: --alpha(
       var(--color-violet-950) / var(--secondary-foreground-alpha)
     );
-    --muted: --alpha(var(--color-violet-200) / var(--muted-alpha));
+    --muted: --alpha(
+      color-mix(in oklab, var(--color-violet-100), var(--color-violet-200)) / var(--muted-alpha)
+    );
     --muted-foreground: --alpha(
       var(--color-violet-600) / var(--muted-foreground-alpha)
     );
-    --accent: --alpha(var(--color-violet-200) / var(--accent-alpha));
+    --accent: --alpha(
+      color-mix(in oklab, var(--color-violet-100), var(--color-violet-200)) / var(--accent-alpha)
+    );
     --accent-foreground: --alpha(
       var(--color-violet-950) / var(--accent-foreground-alpha)
     );
-    --border: --alpha(var(--color-violet-200) / var(--border-alpha));
-    --input: --alpha(var(--color-violet-200) / var(--input-alpha));
+    --border: --alpha(
+      color-mix(in oklab, color-mix(in oklab, var(--color-violet-100), var(--color-violet-200)), color-mix(in oklab, var(--color-violet-200), var(--color-violet-300)) 67%) / var(--border-alpha)
+    );
+    --input: --alpha(
+      color-mix(in oklab, var(--color-violet-200), var(--color-violet-300)) / var(--input-alpha)
+    );
     --sidebar: --alpha(var(--color-violet-100) / var(--sidebar-alpha));
     --sidebar-foreground: --alpha(
       var(--color-violet-950) / var(--sidebar-foreground-alpha)
@@ -3118,13 +3494,21 @@
       var(--color-violet-100) / var(--sidebar-primary-foreground-alpha)
     );
     --sidebar-accent: --alpha(
-      var(--color-violet-200) / var(--sidebar-accent-alpha)
+      color-mix(in oklab, var(--color-violet-100), var(--color-violet-200)) / var(--sidebar-accent-alpha)
     );
     --sidebar-accent-foreground: --alpha(
       var(--color-violet-950) / var(--sidebar-accent-foreground-alpha)
     );
     --sidebar-border: --alpha(
-      var(--color-violet-200) / var(--sidebar-border-alpha)
+      color-mix(in oklab, color-mix(in oklab, var(--color-violet-100), var(--color-violet-200)), color-mix(in oklab, var(--color-violet-200), var(--color-violet-300)) 67%) / var(--sidebar-border-alpha)
+    );
+    --destructive: --alpha(var(--color-red-700) / var(--destructive-alpha));
+    --destructive-foreground: --alpha(
+      var(--color-neutral-50) / var(--destructive-foreground-alpha)
+    );
+    --ring: --alpha(var(--color-violet-500) / var(--ring-alpha));
+    --sidebar-ring: --alpha(
+      var(--color-violet-500) / var(--sidebar-ring-alpha)
     );
   }
 
@@ -3143,16 +3527,24 @@
     --secondary-foreground: --alpha(
       var(--color-violet-50) / var(--secondary-foreground-alpha)
     );
-    --muted: --alpha(var(--color-violet-800) / var(--muted-alpha));
-    --muted-foreground: --alpha(
-      var(--color-violet-400) / var(--muted-foreground-alpha)
+    --muted: --alpha(
+      color-mix(in oklab, var(--color-violet-800), var(--color-violet-900)) / var(--muted-alpha)
     );
-    --accent: --alpha(var(--color-violet-800) / var(--accent-alpha));
+    --muted-foreground: --alpha(
+      var(--color-violet-300) / var(--muted-foreground-alpha)
+    );
+    --accent: --alpha(
+      color-mix(in oklab, var(--color-violet-800), var(--color-violet-900)) / var(--accent-alpha)
+    );
     --accent-foreground: --alpha(
       var(--color-violet-100) / var(--accent-foreground-alpha)
     );
-    --border: --alpha(var(--color-violet-800) / var(--border-alpha));
-    --input: --alpha(var(--color-violet-800) / var(--input-alpha));
+    --border: --alpha(
+      color-mix(in oklab, color-mix(in oklab, var(--color-violet-800), var(--color-violet-900)), color-mix(in oklab, var(--color-violet-700), var(--color-violet-800)) 67%) / var(--border-alpha)
+    );
+    --input: --alpha(
+      color-mix(in oklab, var(--color-violet-700), var(--color-violet-800)) / var(--input-alpha)
+    );
     --sidebar: --alpha(var(--color-violet-900) / var(--sidebar-alpha));
     --sidebar-foreground: --alpha(
       var(--color-violet-100) / var(--sidebar-foreground-alpha)
@@ -3164,13 +3556,21 @@
       var(--color-violet-900) / var(--sidebar-primary-foreground-alpha)
     );
     --sidebar-accent: --alpha(
-      var(--color-violet-800) / var(--sidebar-accent-alpha)
+      color-mix(in oklab, var(--color-violet-800), var(--color-violet-900)) / var(--sidebar-accent-alpha)
     );
     --sidebar-accent-foreground: --alpha(
       var(--color-violet-100) / var(--sidebar-accent-foreground-alpha)
     );
     --sidebar-border: --alpha(
-      var(--color-violet-800) / var(--sidebar-border-alpha)
+      color-mix(in oklab, color-mix(in oklab, var(--color-violet-800), var(--color-violet-900)), color-mix(in oklab, var(--color-violet-700), var(--color-violet-800)) 67%) / var(--sidebar-border-alpha)
+    );
+    --destructive: --alpha(var(--color-red-200) / var(--destructive-alpha));
+    --destructive-foreground: --alpha(
+      var(--color-neutral-950) / var(--destructive-foreground-alpha)
+    );
+    --ring: --alpha(var(--color-violet-400) / var(--ring-alpha));
+    --sidebar-ring: --alpha(
+      var(--color-violet-400) / var(--sidebar-ring-alpha)
     );
   }
 
@@ -3185,20 +3585,28 @@
     --popover-foreground: --alpha(
       var(--color-purple-950) / var(--popover-foreground-alpha)
     );
-    --secondary: --alpha(var(--color-purple-100) / var(--secondary-alpha));
+    --secondary: --alpha(var(--color-purple-200) / var(--secondary-alpha));
     --secondary-foreground: --alpha(
       var(--color-purple-950) / var(--secondary-foreground-alpha)
     );
-    --muted: --alpha(var(--color-purple-200) / var(--muted-alpha));
-    --muted-foreground: --alpha(
-      var(--color-purple-600) / var(--muted-foreground-alpha)
+    --muted: --alpha(
+      color-mix(in oklab, var(--color-purple-100), var(--color-purple-200)) / var(--muted-alpha)
     );
-    --accent: --alpha(var(--color-purple-200) / var(--accent-alpha));
+    --muted-foreground: --alpha(
+      var(--color-purple-700) / var(--muted-foreground-alpha)
+    );
+    --accent: --alpha(
+      color-mix(in oklab, var(--color-purple-100), var(--color-purple-200)) / var(--accent-alpha)
+    );
     --accent-foreground: --alpha(
       var(--color-purple-950) / var(--accent-foreground-alpha)
     );
-    --border: --alpha(var(--color-purple-200) / var(--border-alpha));
-    --input: --alpha(var(--color-purple-200) / var(--input-alpha));
+    --border: --alpha(
+      color-mix(in oklab, color-mix(in oklab, var(--color-purple-100), var(--color-purple-200)), color-mix(in oklab, var(--color-purple-200), var(--color-purple-300)) 67%) / var(--border-alpha)
+    );
+    --input: --alpha(
+      color-mix(in oklab, var(--color-purple-200), var(--color-purple-300)) / var(--input-alpha)
+    );
     --sidebar: --alpha(var(--color-purple-100) / var(--sidebar-alpha));
     --sidebar-foreground: --alpha(
       var(--color-purple-950) / var(--sidebar-foreground-alpha)
@@ -3210,13 +3618,21 @@
       var(--color-purple-100) / var(--sidebar-primary-foreground-alpha)
     );
     --sidebar-accent: --alpha(
-      var(--color-purple-200) / var(--sidebar-accent-alpha)
+      color-mix(in oklab, var(--color-purple-100), var(--color-purple-200)) / var(--sidebar-accent-alpha)
     );
     --sidebar-accent-foreground: --alpha(
       var(--color-purple-950) / var(--sidebar-accent-foreground-alpha)
     );
     --sidebar-border: --alpha(
-      var(--color-purple-200) / var(--sidebar-border-alpha)
+      color-mix(in oklab, color-mix(in oklab, var(--color-purple-100), var(--color-purple-200)), color-mix(in oklab, var(--color-purple-200), var(--color-purple-300)) 67%) / var(--sidebar-border-alpha)
+    );
+    --destructive: --alpha(var(--color-red-700) / var(--destructive-alpha));
+    --destructive-foreground: --alpha(
+      var(--color-neutral-50) / var(--destructive-foreground-alpha)
+    );
+    --ring: --alpha(var(--color-purple-600) / var(--ring-alpha));
+    --sidebar-ring: --alpha(
+      var(--color-purple-600) / var(--sidebar-ring-alpha)
     );
   }
 
@@ -3235,16 +3651,24 @@
     --secondary-foreground: --alpha(
       var(--color-purple-50) / var(--secondary-foreground-alpha)
     );
-    --muted: --alpha(var(--color-purple-800) / var(--muted-alpha));
-    --muted-foreground: --alpha(
-      var(--color-purple-400) / var(--muted-foreground-alpha)
+    --muted: --alpha(
+      color-mix(in oklab, var(--color-purple-800), var(--color-purple-900)) / var(--muted-alpha)
     );
-    --accent: --alpha(var(--color-purple-800) / var(--accent-alpha));
+    --muted-foreground: --alpha(
+      var(--color-purple-300) / var(--muted-foreground-alpha)
+    );
+    --accent: --alpha(
+      color-mix(in oklab, var(--color-purple-800), var(--color-purple-900)) / var(--accent-alpha)
+    );
     --accent-foreground: --alpha(
       var(--color-purple-100) / var(--accent-foreground-alpha)
     );
-    --border: --alpha(var(--color-purple-800) / var(--border-alpha));
-    --input: --alpha(var(--color-purple-800) / var(--input-alpha));
+    --border: --alpha(
+      color-mix(in oklab, color-mix(in oklab, var(--color-purple-800), var(--color-purple-900)), color-mix(in oklab, var(--color-purple-700), var(--color-purple-800)) 67%) / var(--border-alpha)
+    );
+    --input: --alpha(
+      color-mix(in oklab, var(--color-purple-700), var(--color-purple-800)) / var(--input-alpha)
+    );
     --sidebar: --alpha(var(--color-purple-900) / var(--sidebar-alpha));
     --sidebar-foreground: --alpha(
       var(--color-purple-100) / var(--sidebar-foreground-alpha)
@@ -3256,13 +3680,21 @@
       var(--color-purple-900) / var(--sidebar-primary-foreground-alpha)
     );
     --sidebar-accent: --alpha(
-      var(--color-purple-800) / var(--sidebar-accent-alpha)
+      color-mix(in oklab, var(--color-purple-800), var(--color-purple-900)) / var(--sidebar-accent-alpha)
     );
     --sidebar-accent-foreground: --alpha(
       var(--color-purple-100) / var(--sidebar-accent-foreground-alpha)
     );
     --sidebar-border: --alpha(
-      var(--color-purple-800) / var(--sidebar-border-alpha)
+      color-mix(in oklab, color-mix(in oklab, var(--color-purple-800), var(--color-purple-900)), color-mix(in oklab, var(--color-purple-700), var(--color-purple-800)) 67%) / var(--sidebar-border-alpha)
+    );
+    --destructive: --alpha(var(--color-red-200) / var(--destructive-alpha));
+    --destructive-foreground: --alpha(
+      var(--color-neutral-950) / var(--destructive-foreground-alpha)
+    );
+    --ring: --alpha(var(--color-purple-400) / var(--ring-alpha));
+    --sidebar-ring: --alpha(
+      var(--color-purple-400) / var(--sidebar-ring-alpha)
     );
   }
 
@@ -3277,20 +3709,28 @@
     --popover-foreground: --alpha(
       var(--color-fuchsia-950) / var(--popover-foreground-alpha)
     );
-    --secondary: --alpha(var(--color-fuchsia-100) / var(--secondary-alpha));
+    --secondary: --alpha(var(--color-fuchsia-200) / var(--secondary-alpha));
     --secondary-foreground: --alpha(
       var(--color-fuchsia-950) / var(--secondary-foreground-alpha)
     );
-    --muted: --alpha(var(--color-fuchsia-200) / var(--muted-alpha));
-    --muted-foreground: --alpha(
-      var(--color-fuchsia-600) / var(--muted-foreground-alpha)
+    --muted: --alpha(
+      color-mix(in oklab, var(--color-fuchsia-100), var(--color-fuchsia-200)) / var(--muted-alpha)
     );
-    --accent: --alpha(var(--color-fuchsia-200) / var(--accent-alpha));
+    --muted-foreground: --alpha(
+      var(--color-fuchsia-700) / var(--muted-foreground-alpha)
+    );
+    --accent: --alpha(
+      color-mix(in oklab, var(--color-fuchsia-100), var(--color-fuchsia-200)) / var(--accent-alpha)
+    );
     --accent-foreground: --alpha(
       var(--color-fuchsia-950) / var(--accent-foreground-alpha)
     );
-    --border: --alpha(var(--color-fuchsia-200) / var(--border-alpha));
-    --input: --alpha(var(--color-fuchsia-200) / var(--input-alpha));
+    --border: --alpha(
+      color-mix(in oklab, color-mix(in oklab, var(--color-fuchsia-100), var(--color-fuchsia-200)), color-mix(in oklab, var(--color-fuchsia-200), var(--color-fuchsia-300)) 67%) / var(--border-alpha)
+    );
+    --input: --alpha(
+      color-mix(in oklab, var(--color-fuchsia-200), var(--color-fuchsia-300)) / var(--input-alpha)
+    );
     --sidebar: --alpha(var(--color-fuchsia-100) / var(--sidebar-alpha));
     --sidebar-foreground: --alpha(
       var(--color-fuchsia-950) / var(--sidebar-foreground-alpha)
@@ -3302,13 +3742,21 @@
       var(--color-fuchsia-100) / var(--sidebar-primary-foreground-alpha)
     );
     --sidebar-accent: --alpha(
-      var(--color-fuchsia-200) / var(--sidebar-accent-alpha)
+      color-mix(in oklab, var(--color-fuchsia-100), var(--color-fuchsia-200)) / var(--sidebar-accent-alpha)
     );
     --sidebar-accent-foreground: --alpha(
       var(--color-fuchsia-950) / var(--sidebar-accent-foreground-alpha)
     );
     --sidebar-border: --alpha(
-      var(--color-fuchsia-200) / var(--sidebar-border-alpha)
+      color-mix(in oklab, color-mix(in oklab, var(--color-fuchsia-100), var(--color-fuchsia-200)), color-mix(in oklab, var(--color-fuchsia-200), var(--color-fuchsia-300)) 67%) / var(--sidebar-border-alpha)
+    );
+    --destructive: --alpha(var(--color-red-700) / var(--destructive-alpha));
+    --destructive-foreground: --alpha(
+      var(--color-neutral-50) / var(--destructive-foreground-alpha)
+    );
+    --ring: --alpha(var(--color-fuchsia-600) / var(--ring-alpha));
+    --sidebar-ring: --alpha(
+      var(--color-fuchsia-600) / var(--sidebar-ring-alpha)
     );
   }
 
@@ -3327,16 +3775,24 @@
     --secondary-foreground: --alpha(
       var(--color-fuchsia-50) / var(--secondary-foreground-alpha)
     );
-    --muted: --alpha(var(--color-fuchsia-800) / var(--muted-alpha));
-    --muted-foreground: --alpha(
-      var(--color-fuchsia-400) / var(--muted-foreground-alpha)
+    --muted: --alpha(
+      color-mix(in oklab, var(--color-fuchsia-800), var(--color-fuchsia-900)) / var(--muted-alpha)
     );
-    --accent: --alpha(var(--color-fuchsia-800) / var(--accent-alpha));
+    --muted-foreground: --alpha(
+      var(--color-fuchsia-300) / var(--muted-foreground-alpha)
+    );
+    --accent: --alpha(
+      color-mix(in oklab, var(--color-fuchsia-800), var(--color-fuchsia-900)) / var(--accent-alpha)
+    );
     --accent-foreground: --alpha(
       var(--color-fuchsia-100) / var(--accent-foreground-alpha)
     );
-    --border: --alpha(var(--color-fuchsia-800) / var(--border-alpha));
-    --input: --alpha(var(--color-fuchsia-800) / var(--input-alpha));
+    --border: --alpha(
+      color-mix(in oklab, color-mix(in oklab, var(--color-fuchsia-800), var(--color-fuchsia-900)), color-mix(in oklab, var(--color-fuchsia-700), var(--color-fuchsia-800)) 67%) / var(--border-alpha)
+    );
+    --input: --alpha(
+      color-mix(in oklab, var(--color-fuchsia-700), var(--color-fuchsia-800)) / var(--input-alpha)
+    );
     --sidebar: --alpha(var(--color-fuchsia-900) / var(--sidebar-alpha));
     --sidebar-foreground: --alpha(
       var(--color-fuchsia-100) / var(--sidebar-foreground-alpha)
@@ -3348,13 +3804,21 @@
       var(--color-fuchsia-900) / var(--sidebar-primary-foreground-alpha)
     );
     --sidebar-accent: --alpha(
-      var(--color-fuchsia-800) / var(--sidebar-accent-alpha)
+      color-mix(in oklab, var(--color-fuchsia-800), var(--color-fuchsia-900)) / var(--sidebar-accent-alpha)
     );
     --sidebar-accent-foreground: --alpha(
       var(--color-fuchsia-100) / var(--sidebar-accent-foreground-alpha)
     );
     --sidebar-border: --alpha(
-      var(--color-fuchsia-800) / var(--sidebar-border-alpha)
+      color-mix(in oklab, color-mix(in oklab, var(--color-fuchsia-800), var(--color-fuchsia-900)), color-mix(in oklab, var(--color-fuchsia-700), var(--color-fuchsia-800)) 67%) / var(--sidebar-border-alpha)
+    );
+    --destructive: --alpha(var(--color-red-200) / var(--destructive-alpha));
+    --destructive-foreground: --alpha(
+      var(--color-neutral-950) / var(--destructive-foreground-alpha)
+    );
+    --ring: --alpha(var(--color-fuchsia-400) / var(--ring-alpha));
+    --sidebar-ring: --alpha(
+      var(--color-fuchsia-400) / var(--sidebar-ring-alpha)
     );
   }
 
@@ -3369,20 +3833,28 @@
     --popover-foreground: --alpha(
       var(--color-pink-950) / var(--popover-foreground-alpha)
     );
-    --secondary: --alpha(var(--color-pink-100) / var(--secondary-alpha));
+    --secondary: --alpha(var(--color-pink-200) / var(--secondary-alpha));
     --secondary-foreground: --alpha(
       var(--color-pink-950) / var(--secondary-foreground-alpha)
     );
-    --muted: --alpha(var(--color-pink-200) / var(--muted-alpha));
-    --muted-foreground: --alpha(
-      var(--color-pink-600) / var(--muted-foreground-alpha)
+    --muted: --alpha(
+      color-mix(in oklab, var(--color-pink-100), var(--color-pink-200)) / var(--muted-alpha)
     );
-    --accent: --alpha(var(--color-pink-200) / var(--accent-alpha));
+    --muted-foreground: --alpha(
+      var(--color-pink-700) / var(--muted-foreground-alpha)
+    );
+    --accent: --alpha(
+      color-mix(in oklab, var(--color-pink-100), var(--color-pink-200)) / var(--accent-alpha)
+    );
     --accent-foreground: --alpha(
       var(--color-pink-950) / var(--accent-foreground-alpha)
     );
-    --border: --alpha(var(--color-pink-200) / var(--border-alpha));
-    --input: --alpha(var(--color-pink-200) / var(--input-alpha));
+    --border: --alpha(
+      color-mix(in oklab, color-mix(in oklab, var(--color-pink-100), var(--color-pink-200)), color-mix(in oklab, var(--color-pink-200), var(--color-pink-300)) 67%) / var(--border-alpha)
+    );
+    --input: --alpha(
+      color-mix(in oklab, var(--color-pink-200), var(--color-pink-300)) / var(--input-alpha)
+    );
     --sidebar: --alpha(var(--color-pink-100) / var(--sidebar-alpha));
     --sidebar-foreground: --alpha(
       var(--color-pink-950) / var(--sidebar-foreground-alpha)
@@ -3394,14 +3866,20 @@
       var(--color-pink-100) / var(--sidebar-primary-foreground-alpha)
     );
     --sidebar-accent: --alpha(
-      var(--color-pink-200) / var(--sidebar-accent-alpha)
+      color-mix(in oklab, var(--color-pink-100), var(--color-pink-200)) / var(--sidebar-accent-alpha)
     );
     --sidebar-accent-foreground: --alpha(
       var(--color-pink-950) / var(--sidebar-accent-foreground-alpha)
     );
     --sidebar-border: --alpha(
-      var(--color-pink-200) / var(--sidebar-border-alpha)
+      color-mix(in oklab, color-mix(in oklab, var(--color-pink-100), var(--color-pink-200)), color-mix(in oklab, var(--color-pink-200), var(--color-pink-300)) 67%) / var(--sidebar-border-alpha)
     );
+    --destructive: --alpha(var(--color-red-700) / var(--destructive-alpha));
+    --destructive-foreground: --alpha(
+      var(--color-neutral-50) / var(--destructive-foreground-alpha)
+    );
+    --ring: --alpha(var(--color-pink-600) / var(--ring-alpha));
+    --sidebar-ring: --alpha(var(--color-pink-600) / var(--sidebar-ring-alpha));
   }
 
   :root[data-theme="dark"][data-base="accent"][data-accent="pink"] {
@@ -3419,16 +3897,24 @@
     --secondary-foreground: --alpha(
       var(--color-pink-50) / var(--secondary-foreground-alpha)
     );
-    --muted: --alpha(var(--color-pink-800) / var(--muted-alpha));
-    --muted-foreground: --alpha(
-      var(--color-pink-400) / var(--muted-foreground-alpha)
+    --muted: --alpha(
+      color-mix(in oklab, var(--color-pink-800), var(--color-pink-900)) / var(--muted-alpha)
     );
-    --accent: --alpha(var(--color-pink-800) / var(--accent-alpha));
+    --muted-foreground: --alpha(
+      var(--color-pink-300) / var(--muted-foreground-alpha)
+    );
+    --accent: --alpha(
+      color-mix(in oklab, var(--color-pink-800), var(--color-pink-900)) / var(--accent-alpha)
+    );
     --accent-foreground: --alpha(
       var(--color-pink-100) / var(--accent-foreground-alpha)
     );
-    --border: --alpha(var(--color-pink-800) / var(--border-alpha));
-    --input: --alpha(var(--color-pink-800) / var(--input-alpha));
+    --border: --alpha(
+      color-mix(in oklab, color-mix(in oklab, var(--color-pink-800), var(--color-pink-900)), color-mix(in oklab, var(--color-pink-700), var(--color-pink-800)) 67%) / var(--border-alpha)
+    );
+    --input: --alpha(
+      color-mix(in oklab, var(--color-pink-700), var(--color-pink-800)) / var(--input-alpha)
+    );
     --sidebar: --alpha(var(--color-pink-900) / var(--sidebar-alpha));
     --sidebar-foreground: --alpha(
       var(--color-pink-100) / var(--sidebar-foreground-alpha)
@@ -3440,14 +3926,20 @@
       var(--color-pink-900) / var(--sidebar-primary-foreground-alpha)
     );
     --sidebar-accent: --alpha(
-      var(--color-pink-800) / var(--sidebar-accent-alpha)
+      color-mix(in oklab, var(--color-pink-800), var(--color-pink-900)) / var(--sidebar-accent-alpha)
     );
     --sidebar-accent-foreground: --alpha(
       var(--color-pink-100) / var(--sidebar-accent-foreground-alpha)
     );
     --sidebar-border: --alpha(
-      var(--color-pink-800) / var(--sidebar-border-alpha)
+      color-mix(in oklab, color-mix(in oklab, var(--color-pink-800), var(--color-pink-900)), color-mix(in oklab, var(--color-pink-700), var(--color-pink-800)) 67%) / var(--sidebar-border-alpha)
     );
+    --destructive: --alpha(var(--color-red-200) / var(--destructive-alpha));
+    --destructive-foreground: --alpha(
+      var(--color-neutral-950) / var(--destructive-foreground-alpha)
+    );
+    --ring: --alpha(var(--color-pink-300) / var(--ring-alpha));
+    --sidebar-ring: --alpha(var(--color-pink-300) / var(--sidebar-ring-alpha));
   }
 
   :root[data-theme="light"][data-base="accent"][data-accent="rose"] {
@@ -3461,20 +3953,28 @@
     --popover-foreground: --alpha(
       var(--color-rose-950) / var(--popover-foreground-alpha)
     );
-    --secondary: --alpha(var(--color-rose-100) / var(--secondary-alpha));
+    --secondary: --alpha(var(--color-rose-200) / var(--secondary-alpha));
     --secondary-foreground: --alpha(
       var(--color-rose-950) / var(--secondary-foreground-alpha)
     );
-    --muted: --alpha(var(--color-rose-200) / var(--muted-alpha));
-    --muted-foreground: --alpha(
-      var(--color-rose-600) / var(--muted-foreground-alpha)
+    --muted: --alpha(
+      color-mix(in oklab, var(--color-rose-100), var(--color-rose-200)) / var(--muted-alpha)
     );
-    --accent: --alpha(var(--color-rose-200) / var(--accent-alpha));
+    --muted-foreground: --alpha(
+      var(--color-rose-700) / var(--muted-foreground-alpha)
+    );
+    --accent: --alpha(
+      color-mix(in oklab, var(--color-rose-100), var(--color-rose-200)) / var(--accent-alpha)
+    );
     --accent-foreground: --alpha(
       var(--color-rose-950) / var(--accent-foreground-alpha)
     );
-    --border: --alpha(var(--color-rose-200) / var(--border-alpha));
-    --input: --alpha(var(--color-rose-200) / var(--input-alpha));
+    --border: --alpha(
+      color-mix(in oklab, color-mix(in oklab, var(--color-rose-100), var(--color-rose-200)), color-mix(in oklab, var(--color-rose-200), var(--color-rose-300)) 67%) / var(--border-alpha)
+    );
+    --input: --alpha(
+      color-mix(in oklab, var(--color-rose-200), var(--color-rose-300)) / var(--input-alpha)
+    );
     --sidebar: --alpha(var(--color-rose-100) / var(--sidebar-alpha));
     --sidebar-foreground: --alpha(
       var(--color-rose-950) / var(--sidebar-foreground-alpha)
@@ -3486,14 +3986,20 @@
       var(--color-rose-100) / var(--sidebar-primary-foreground-alpha)
     );
     --sidebar-accent: --alpha(
-      var(--color-rose-200) / var(--sidebar-accent-alpha)
+      color-mix(in oklab, var(--color-rose-100), var(--color-rose-200)) / var(--sidebar-accent-alpha)
     );
     --sidebar-accent-foreground: --alpha(
       var(--color-rose-950) / var(--sidebar-accent-foreground-alpha)
     );
     --sidebar-border: --alpha(
-      var(--color-rose-200) / var(--sidebar-border-alpha)
+      color-mix(in oklab, color-mix(in oklab, var(--color-rose-100), var(--color-rose-200)), color-mix(in oklab, var(--color-rose-200), var(--color-rose-300)) 67%) / var(--sidebar-border-alpha)
     );
+    --destructive: --alpha(var(--color-red-800) / var(--destructive-alpha));
+    --destructive-foreground: --alpha(
+      var(--color-neutral-50) / var(--destructive-foreground-alpha)
+    );
+    --ring: --alpha(var(--color-rose-600) / var(--ring-alpha));
+    --sidebar-ring: --alpha(var(--color-rose-600) / var(--sidebar-ring-alpha));
   }
 
   :root[data-theme="dark"][data-base="accent"][data-accent="rose"] {
@@ -3511,16 +4017,24 @@
     --secondary-foreground: --alpha(
       var(--color-rose-50) / var(--secondary-foreground-alpha)
     );
-    --muted: --alpha(var(--color-rose-800) / var(--muted-alpha));
-    --muted-foreground: --alpha(
-      var(--color-rose-400) / var(--muted-foreground-alpha)
+    --muted: --alpha(
+      color-mix(in oklab, var(--color-rose-800), var(--color-rose-900)) / var(--muted-alpha)
     );
-    --accent: --alpha(var(--color-rose-800) / var(--accent-alpha));
+    --muted-foreground: --alpha(
+      var(--color-rose-300) / var(--muted-foreground-alpha)
+    );
+    --accent: --alpha(
+      color-mix(in oklab, var(--color-rose-800), var(--color-rose-900)) / var(--accent-alpha)
+    );
     --accent-foreground: --alpha(
       var(--color-rose-100) / var(--accent-foreground-alpha)
     );
-    --border: --alpha(var(--color-rose-800) / var(--border-alpha));
-    --input: --alpha(var(--color-rose-800) / var(--input-alpha));
+    --border: --alpha(
+      color-mix(in oklab, color-mix(in oklab, var(--color-rose-800), var(--color-rose-900)), color-mix(in oklab, var(--color-rose-700), var(--color-rose-800)) 67%) / var(--border-alpha)
+    );
+    --input: --alpha(
+      color-mix(in oklab, var(--color-rose-700), var(--color-rose-800)) / var(--input-alpha)
+    );
     --sidebar: --alpha(var(--color-rose-900) / var(--sidebar-alpha));
     --sidebar-foreground: --alpha(
       var(--color-rose-100) / var(--sidebar-foreground-alpha)
@@ -3532,13 +4046,19 @@
       var(--color-rose-900) / var(--sidebar-primary-foreground-alpha)
     );
     --sidebar-accent: --alpha(
-      var(--color-rose-800) / var(--sidebar-accent-alpha)
+      color-mix(in oklab, var(--color-rose-800), var(--color-rose-900)) / var(--sidebar-accent-alpha)
     );
     --sidebar-accent-foreground: --alpha(
       var(--color-rose-100) / var(--sidebar-accent-foreground-alpha)
     );
     --sidebar-border: --alpha(
-      var(--color-rose-800) / var(--sidebar-border-alpha)
+      color-mix(in oklab, color-mix(in oklab, var(--color-rose-800), var(--color-rose-900)), color-mix(in oklab, var(--color-rose-700), var(--color-rose-800)) 67%) / var(--sidebar-border-alpha)
     );
+    --destructive: --alpha(var(--color-red-200) / var(--destructive-alpha));
+    --destructive-foreground: --alpha(
+      var(--color-neutral-950) / var(--destructive-foreground-alpha)
+    );
+    --ring: --alpha(var(--color-rose-300) / var(--ring-alpha));
+    --sidebar-ring: --alpha(var(--color-rose-300) / var(--sidebar-ring-alpha));
   }
 }

@@ -15,12 +15,14 @@ import {
 import { useThemeStore } from "@/stores/themeStore"
 import {
   buildCustomAccentTokens,
+  buildCustomBaseRingTokens,
   buildCustomBaseTokens,
   CUSTOM_ACCENT_TOKEN_NAMES,
   CUSTOM_BASE_TOKEN_NAMES,
   normalizeHexColor,
   type ResolvedThemeMode,
 } from "@/utils/theme/customTheme"
+import { ACCENT_FAMILIES, type AccentFamily } from "@/utils/theme/families"
 import { setTheme } from "@tauri-apps/api/app"
 import { storeToRefs } from "pinia"
 
@@ -70,45 +72,16 @@ export const initTheme = () => {
     ],
     ([
       resolvedTheme,
-      selectedBase,
-      selectedAccent,
-      selectedFont,
-      selectedSize,
-      selectedCustomBaseColor,
-      selectedCustomAccentColor,
+      base,
+      accent,
+      font,
+      size,
+      customBaseColor,
+      customAccentColor,
     ]) => {
-      applyThemeAttributes({
-        base: selectedBase,
-        accent: selectedAccent,
-        font: selectedFont,
-        size: selectedSize,
-      })
-
-      const resolvedMode = toResolvedThemeMode(resolvedTheme)
-      const baseSourceColor = getCustomBaseSourceColor(
-        selectedBase,
-        selectedAccent,
-        selectedCustomBaseColor,
-        selectedCustomAccentColor
-      )
-      const accentSourceColor = getCustomAccentSourceColor(
-        selectedBase,
-        selectedAccent,
-        selectedCustomBaseColor,
-        selectedCustomAccentColor
-      )
-
-      applyManagedThemeTokens(
-        CUSTOM_BASE_TOKEN_NAMES,
-        baseSourceColor
-          ? buildCustomBaseTokens(baseSourceColor, resolvedMode)
-          : null
-      )
-      applyManagedThemeTokens(
-        CUSTOM_ACCENT_TOKEN_NAMES,
-        accentSourceColor
-          ? buildCustomAccentTokens(accentSourceColor, resolvedMode)
-          : null
+      applyThemeSettings(
+        { base, accent, font, size, customBaseColor, customAccentColor },
+        toResolvedThemeMode(resolvedTheme)
       )
     },
     { immediate: true, flush: "sync" }
@@ -139,6 +112,66 @@ export const initTheme = () => {
       { immediate: true, flush: "sync" }
     )
   }
+}
+
+interface ThemeSettingsSnapshot {
+  base: BaseId
+  accent: AccentId
+  font: FontId
+  size: SizeId
+  customBaseColor: string
+  customAccentColor: string
+}
+
+// Writes base/accent/font/size attributes + custom-color tokens onto <html>.
+function applyThemeSettings(
+  settings: ThemeSettingsSnapshot,
+  mode: ResolvedThemeMode
+) {
+  const { base, accent, font, size, customBaseColor, customAccentColor } =
+    settings
+
+  applyThemeAttributes({ base, accent, font, size })
+
+  const baseSourceColor = getCustomBaseSourceColor(
+    base,
+    accent,
+    customBaseColor,
+    customAccentColor
+  )
+  const accentSourceColor = getCustomAccentSourceColor(
+    base,
+    accent,
+    customBaseColor,
+    customAccentColor
+  )
+
+  applyManagedThemeTokens(
+    CUSTOM_BASE_TOKEN_NAMES,
+    baseSourceColor ? buildCustomBaseTokens(baseSourceColor, mode) : null
+  )
+  applyManagedThemeTokens(
+    CUSTOM_ACCENT_TOKEN_NAMES,
+    accentSourceColor ? buildCustomAccentTokens(accentSourceColor, mode) : null
+  )
+
+  // After the accent pass (which owns and clears `--ring`): a custom base
+  // re-derives the ring so it reads on its tinted surface.
+  if (baseSourceColor) {
+    const ringTokens = buildCustomBaseRingTokens(
+      baseSourceColor,
+      isAccentFamily(accent) ? accent : null,
+      accentSourceColor,
+      mode
+    )
+    for (const [name, value] of Object.entries(ringTokens)) {
+      document.documentElement.style.setProperty(name, value)
+    }
+  }
+}
+
+function isAccentFamily(value: AccentId): value is AccentFamily {
+  return (ACCENT_FAMILIES as readonly string[]).includes(value)
 }
 
 // Mirrors the `prefers-reduced-motion` opt-out as a user-controlled toggle.
