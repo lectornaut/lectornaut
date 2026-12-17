@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import DataTableCheckbox from "@/components/table/DataTableCheckbox.vue"
 import DataTableColumnHeader from "@/components/table/DataTableColumnHeader.vue"
 import SettingsSessionsRowActions from "@/components/app/settings/SettingsSessionsRowActions.vue"
 import AppAvatar from "@/components/app/global/AppAvatar.vue"
@@ -204,7 +205,7 @@ const columns = computed<ColumnDef<AppTableFeatures, IBotSession>[]>(() => [
   {
     id: "select",
     header: ({ table }) =>
-      h(Checkbox, {
+      h(DataTableCheckbox, {
         modelValue:
           table.getIsAllPageRowsSelected() ||
           (table.getIsSomePageRowsSelected() && "indeterminate"),
@@ -216,7 +217,7 @@ const columns = computed<ColumnDef<AppTableFeatures, IBotSession>[]>(() => [
       h(Checkbox, {
         modelValue: row.getIsSelected(),
         "onUpdate:modelValue": (value: unknown) => row.toggleSelected(!!value),
-        ariaLabel: t("components.dataTable.selectAll"),
+        ariaLabel: t("components.dataTable.selectRow"),
       }),
     enablePinning: true,
     enableSorting: false,

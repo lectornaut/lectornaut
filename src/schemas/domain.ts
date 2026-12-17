@@ -773,6 +773,15 @@ export const customToolActionSchema = z.discriminatedUnion("kind", [
      */
     filterHint: z.string().max(200),
   }),
+  z.object({
+    /** A remote MCP server: one integration exposes every tool it lists. */
+    kind: z.literal("mcp"),
+    url: z.string().url().max(2048),
+    /** Header the stored secret is sent in; "" = no auth. */
+    authHeaderName: z.string().max(80),
+    /** Server-maintained: a secret is stored. The value is never readable. */
+    hasAuth: z.boolean().default(false),
+  }),
 ])
 
 /**
@@ -1318,6 +1327,8 @@ export const toolIntegrationDraftSchema = z.object({
   description: z.string().min(1).max(500),
   avatarSeed: z.string().max(40).default(""),
   spec: toolIntegrationSpecSchema,
+  /** MCP auth secret, sent outside the spec (write-only). */
+  mcpAuthValue: z.string().max(4000).optional(),
 })
 
 export const toolIntegrationPatchSchema = z
@@ -1327,6 +1338,8 @@ export const toolIntegrationPatchSchema = z
     avatarSeed: z.string().max(40),
     enabled: z.boolean(),
     spec: toolIntegrationSpecSchema.partial(),
+    /** Omitted = keep the stored secret, "" = clear, value = replace. */
+    mcpAuthValue: z.string().max(4000),
   })
   .partial()
 

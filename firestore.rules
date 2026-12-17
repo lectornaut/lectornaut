@@ -330,6 +330,10 @@ service cloud.firestore {
       // agents/tools install maps + custom collections. Member read because
       // chat pickers/sidebar need the agent + tool catalog to render. Writes
       // are callable-only and admin-gated server-side (integrations.ts).
+      //
+      // SECURITY: an MCP tool's auth token lives in the sibling
+      // `secrets/mcp` subdoc, which DELIBERATELY has no match block — the
+      // catch-all deny keeps it from every client. Do not add a match for it.
       match /integrations/{integrationId} {
         allow read: if isTeamMember(teamId);
         allow write: if false;

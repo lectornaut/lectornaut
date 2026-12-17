@@ -1227,6 +1227,8 @@ export interface CreateTeamCustomToolDraft {
   inputSchema: ITeamCustomTool["inputSchema"]
   outputSchema: ITeamCustomTool["outputSchema"]
   action: ICustomToolAction
+  /** MCP only. Draft: the secret. Patch: omit = keep, "" = clear. */
+  mcpAuthValue?: string
 }
 
 /**

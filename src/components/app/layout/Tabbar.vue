@@ -120,8 +120,15 @@ useSortable(el, tabs, {
   draggable: ".tab-item",
   handle: ".hover-trigger",
   onMove: (evt) => canDropWithinTabBoundary(evt),
+  // A tab in flight joins nothing: drop the fold and close the surface's cut.
+  onStart: () => {
+    dragging.value = true
+    measureActiveTabJoin()
+  },
   onEnd: () => {
+    dragging.value = false
     normalizeTabOrder()
+    nextTick(measureActiveTabJoin)
   },
 })
 
@@ -215,6 +222,7 @@ const activeTabJoined = ref(false)
 const activeTabFlare = ref({ left: 0, right: 0 })
 let surfaceRadius: number | undefined
 let reshapedCorners: Array<[HTMLElement, Side]> = []
+const dragging = ref(false)
 
 function restoreSurfaceCorners() {
   for (const [node, side] of reshapedCorners) node.style[CORNER_PROP[side]] = ""
@@ -244,7 +252,7 @@ function measureActiveTabJoin() {
   restoreSurfaceCorners()
   const tab = el.value?.querySelector<HTMLElement>(".tab-item[data-active]")
   const surface = tabSurface.value
-  if (!tab || !surface) {
+  if (!tab || !surface || dragging.value) {
     activeTabJoined.value = false
     return
   }
@@ -270,7 +278,13 @@ function measureActiveTabJoin() {
   const flare = { left: 0, right: 0 }
   for (const side of ["left", "right"] as const) {
     const gap = Math.max(gaps[side], 0)
-    flare[side] = gap < 1 ? 0 : Math.min(gap, tabRadius)
+    // Too tight for both full radii: split the gap in their ratio so flare
+    // and corner shrink together into one even S-curve, instead of a full
+    // flare leaving the corner a pinched few-px knuckle.
+    flare[side] =
+      gap < 1
+        ? 0
+        : Math.min(tabRadius, (gap * tabRadius) / (tabRadius + surfaceRadius))
     const corner = gap - flare[side]
     if (corner < surfaceRadius) reshapeSurfaceCorner(surface, side, corner)
   }
@@ -462,7 +476,13 @@ watch(copied, (isCopied) => {
                     </TooltipProvider>
                   </InputGroupAddon>
                 </InputGroup>
-                <HoverCard v-else :open-delay="2000" :close-delay="0">
+                <!-- Dragging forces it shut; undefined hands control back. -->
+                <HoverCard
+                  v-else
+                  :open="dragging ? false : undefined"
+                  :open-delay="2000"
+                  :close-delay="0"
+                >
                   <HoverCardTrigger class="hover-trigger">
                     <ContextMenu>
                       <ContextMenuTrigger as-child class="context-trigger">
@@ -480,8 +500,12 @@ watch(copied, (isCopied) => {
                           size="sm"
                           as-child
                         >
+                          <!-- Not a native link drag: WebKit's link drag carries
+                               a URL file, which reads as a file drag to the
+                               macOS file-capture monitor. Sortable drags the tab. -->
                           <RouterLink
                             :to="tab.fullPath"
+                            draggable="false"
                             @click="onTabClick(tab)"
                             @dblclick="
                               !isDefaultRoute(tab)
@@ -620,6 +644,7 @@ watch(copied, (isCopied) => {
                     </ContextMenu>
                   </HoverCardTrigger>
                   <HoverCardContent
+                    v-if="!dragging"
                     :side-offset="12"
                     class="flex w-60 flex-col gap-2 p-2"
                   >
@@ -1042,5 +1067,26 @@ watch(copied, (isCopied) => {
 }
 .tab-active::after {
   background: radial-gradient(circle at 100% 0, var(--fill));
+}
+
+/* Picked up: Sortable adds .sortable-chosen on pointerdown, before the
+   browser snapshots the native drag image, so the dragged tab is drawn as a
+   standalone rounded tab (no flares, no run-down into the panel). */
+.tab-active.sortable-chosen {
+  margin-bottom: 0;
+  padding-bottom: 0;
+  border-bottom-width: 1px;
+  border-bottom-left-radius: var(--radius-xl);
+  border-bottom-right-radius: var(--radius-xl);
+}
+.tab-active.sortable-chosen::before,
+.tab-active.sortable-chosen::after,
+.sortable-chosen > .tab-arc {
+  display: none;
+}
+.tab-active.sortable-chosen > .tab-outline {
+  bottom: calc(-1 * var(--edge, 1px));
+  border-bottom: 1px solid var(--shell-edge);
+  clip-path: none;
 }
 </style>

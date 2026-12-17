@@ -20,6 +20,24 @@ const facets = computed(() => props.column?.getFacetedUniqueValues())
 const selectedValues = computed(
   () => new Set(props.column?.getFilterValue() as string[])
 )
+const allSelected = computed(
+  () =>
+    props.options.length > 0 &&
+    props.options.every((option) => selectedValues.value.has(option.value))
+)
+const selectAllState = computed(() =>
+  allSelected.value
+    ? true
+    : props.options.some((option) => selectedValues.value.has(option.value))
+      ? "indeterminate"
+      : false
+)
+
+function toggleAll() {
+  props.column?.setFilterValue(
+    allSelected.value ? undefined : props.options.map((option) => option.value)
+  )
+}
 </script>
 
 <template>
@@ -56,7 +74,7 @@ const selectedValues = computed(
         </template>
       </Button>
     </PopoverTrigger>
-    <PopoverContent>
+    <PopoverContent class="p-0">
       <Command highlight-on-hover>
         <CommandInput
           :placeholder="title"
@@ -65,6 +83,17 @@ const selectedValues = computed(
         <CommandList>
           <CommandEmpty>{{ t("components.dataTable.noResults") }}</CommandEmpty>
           <CommandGroup>
+            <CommandItem
+              :value="{ label: t('components.dataTable.selectAll') }"
+              class="data-highlighted:bg-muted data-highlighted:text-foreground data-highlighted:**:[svg]:text-foreground"
+              @select="toggleAll"
+            >
+              <DataTableCheckbox
+                :model-value="selectAllState"
+                class="[&_svg]:text-primary-foreground!"
+              />
+              {{ t("components.dataTable.selectAll") }}
+            </CommandItem>
             <CommandItem
               v-for="option in options"
               :key="option.value"
@@ -85,7 +114,7 @@ const selectedValues = computed(
                 }
               "
             >
-              <Checkbox
+              <DataTableCheckbox
                 :model-value="selectedValues.has(option.value)"
                 class="[&_svg]:text-primary-foreground!"
               />

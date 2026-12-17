@@ -1,3 +1,4 @@
+import DataTableCheckbox from "@/components/table/DataTableCheckbox.vue"
 import DataTableColumnHeader from "@/components/table/DataTableColumnHeader.vue"
 import DataTableRowActions from "@/components/table/DataTableRowActions.vue"
 import type { AppTableFeatures } from "@/components/table/features"
@@ -5,6 +6,7 @@ import { Badge } from "@/components/ui/badge"
 import { Checkbox } from "@/components/ui/checkbox"
 import { labels, priorities, statuses } from "@/data/constants"
 import type { Task } from "@/data/schema"
+import { i18n } from "@/modules/i18n"
 import type { Column, ColumnDef, RowData } from "@tanstack/vue-table"
 
 const toUnknownColumn = (column: Column<AppTableFeatures, Task, unknown>) =>
@@ -14,19 +16,19 @@ export const columns: ColumnDef<AppTableFeatures, Task>[] = [
   {
     id: "select",
     header: ({ table }) =>
-      h(Checkbox, {
+      h(DataTableCheckbox, {
         modelValue:
           table.getIsAllPageRowsSelected() ||
           (table.getIsSomePageRowsSelected() && "indeterminate"),
         "onUpdate:modelValue": (value: unknown) =>
           table.toggleAllPageRowsSelected(!!value),
-        ariaLabel: "Select all",
+        ariaLabel: i18n.global.t("components.dataTable.selectAll"),
       }),
     cell: ({ row }) =>
       h(Checkbox, {
         modelValue: row.getIsSelected(),
         "onUpdate:modelValue": (value: unknown) => row.toggleSelected(!!value),
-        ariaLabel: "Select row",
+        ariaLabel: i18n.global.t("components.dataTable.selectRow"),
       }),
     enablePinning: true,
     enableSorting: false,

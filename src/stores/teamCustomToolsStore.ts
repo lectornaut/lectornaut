@@ -119,6 +119,14 @@ function normalizeAction(raw: unknown): ICustomToolAction {
         prompt: typeof raw.prompt === "string" ? raw.prompt : "",
         model: botAgentModelSchema.safeParse(raw.model).data ?? null,
       }
+    case "mcp":
+      return {
+        kind: "mcp",
+        url: typeof raw.url === "string" ? raw.url : "",
+        authHeaderName:
+          typeof raw.authHeaderName === "string" ? raw.authHeaderName : "",
+        hasAuth: raw.hasAuth === true,
+      }
     case "workspaceSearch":
       return {
         kind: "workspaceSearch",
@@ -214,6 +222,7 @@ function toToolDraft(d: CreateTeamCustomToolDraft): IToolIntegrationDraft {
       outputSchema: d.outputSchema,
       action: d.action,
     },
+    ...(d.mcpAuthValue ? { mcpAuthValue: d.mcpAuthValue } : {}),
   }
 }
 
@@ -228,6 +237,7 @@ function toToolPatch(p: UpdateTeamCustomToolPatch): IToolIntegrationPatch {
   if (p.description !== undefined) patch.description = p.description
   if (p.avatarSeed !== undefined) patch.avatarSeed = p.avatarSeed
   if (Object.keys(spec).length > 0) patch.spec = spec
+  if (p.mcpAuthValue !== undefined) patch.mcpAuthValue = p.mcpAuthValue
   return patch
 }
 

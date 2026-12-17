@@ -211,10 +211,27 @@ function cloneAction(action: ICustomToolAction): ICustomToolAction {
         defaultLimit: action.defaultLimit,
         filterHint: action.filterHint,
       }
+    case "mcp":
+      return {
+        kind: "mcp",
+        url: action.url,
+        authHeaderName: action.authHeaderName,
+        hasAuth: action.hasAuth,
+      }
   }
 }
 
 const draft = ref<ToolDraft>(cloneDraft(null))
+
+// MCP token: write-only, so it lives beside the draft, never in it. The
+// server only reports `hasAuth`; typing replaces, Remove clears on save.
+const mcpAuthValue = ref("")
+const clearMcpAuth = ref(false)
+const mcpAuthChanged = computed(
+  () =>
+    draft.value.action.kind === "mcp" &&
+    (mcpAuthValue.value !== "" || clearMcpAuth.value)
+)
 
 const effectiveAvatarSeed = computed(
   () => draft.value.avatarSeed.trim() || draft.value.name.trim() || "Tool"
@@ -226,8 +243,9 @@ const isDirty = computed(() => {
   }
   if (!editingTool.value) return false
   return (
+    mcpAuthChanged.value ||
     JSON.stringify(draft.value) !==
-    JSON.stringify(cloneDraft(editingTool.value))
+      JSON.stringify(cloneDraft(editingTool.value))
   )
 })
 
@@ -279,6 +297,7 @@ const actionKinds = [
   "constant",
   "promptTemplate",
   "workspaceSearch",
+  "mcp",
 ] as const
 
 /**
@@ -316,6 +335,14 @@ const setActionKind = (kind: ICustomToolAction["kind"]): void => {
         scope: null,
         defaultLimit: bounds.workspaceSearchLimit.default,
         filterHint: "",
+      }
+      break
+    case "mcp":
+      draft.value.action = {
+        kind: "mcp",
+        url: "",
+        authHeaderName: "Authorization",
+        hasAuth: false,
       }
       break
   }
@@ -438,6 +465,8 @@ const openEditor = (event: unknown): void => {
   }
   editingToolId.value = toolId
   draft.value = cloneDraft(editingTool.value)
+  mcpAuthValue.value = ""
+  clearMcpAuth.value = false
   // Reset AI-mode state so a reopened dialog never shows a stale prompt,
   // preview receipt, or error from a previous session.
   activeTab.value = "prompt"
@@ -462,10 +491,13 @@ onBeforeUnmount(() => {
 const handleEditorSave = async (): Promise<void> => {
   if (!canSave.value) return
   const target = editingTool.value
+  const payload = mcpAuthChanged.value
+    ? { ...draft.value, mcpAuthValue: mcpAuthValue.value.trim() }
+    : draft.value
   if (target) {
-    await update(target.id, draft.value)
+    await update(target.id, payload)
   } else {
-    const created = await create(draft.value)
+    const created = await create(payload)
     if (!created) return
   }
   open.value = false
@@ -859,7 +891,8 @@ const handleEditorSave = async (): Promise<void> => {
               <FieldSeparator />
 
               <!-- ── Input schema ──────────────────────────────────────────── -->
-              <FieldSet>
+              <!-- MCP tools bring their own schemas, so no field editors. -->
+              <FieldSet v-if="draft.action.kind !== 'mcp'">
                 <Field orientation="vertical">
                   <FieldContent>
                     <FieldLabel>
@@ -951,10 +984,10 @@ const handleEditorSave = async (): Promise<void> => {
                 </Button>
               </FieldSet>
 
-              <FieldSeparator />
+              <FieldSeparator v-if="draft.action.kind !== 'mcp'" />
 
               <!-- ── Output schema ─────────────────────────────────────────── -->
-              <FieldSet>
+              <FieldSet v-if="draft.action.kind !== 'mcp'">
                 <Field orientation="vertical">
                   <FieldContent>
                     <FieldLabel>
@@ -1046,7 +1079,7 @@ const handleEditorSave = async (): Promise<void> => {
                 </Button>
               </FieldSet>
 
-              <FieldSeparator />
+              <FieldSeparator v-if="draft.action.kind !== 'mcp'" />
 
               <!-- ── Action (kind picker + per-kind sub-form) ──────────────── -->
               <FieldSet>
@@ -1509,6 +1542,114 @@ const handleEditorSave = async (): Promise<void> => {
                       :maxlength="bounds.workspaceSearchFilter.max"
                       :disabled="!canManage"
                     />
+                  </Field>
+                </template>
+
+                <!-- MCP server sub-form -->
+                <template v-else-if="draft.action.kind === 'mcp'">
+                  <Field orientation="vertical">
+                    <FieldContent>
+                      <FieldLabel>
+                        {{ t("settings.agents.customTools.action.mcp.url") }}
+                      </FieldLabel>
+                      <FieldDescription>
+                        {{
+                          t("settings.agents.customTools.action.mcp.urlHelp")
+                        }}
+                      </FieldDescription>
+                    </FieldContent>
+                    <Input
+                      v-model="draft.action.url"
+                      type="url"
+                      :placeholder="
+                        t(
+                          'settings.agents.customTools.action.mcp.urlPlaceholder'
+                        )
+                      "
+                      :maxlength="bounds.httpUrl.max"
+                      :disabled="!canManage"
+                    />
+                  </Field>
+
+                  <Field orientation="vertical">
+                    <FieldContent>
+                      <FieldLabel>
+                        {{
+                          t("settings.agents.customTools.action.mcp.authHeader")
+                        }}
+                      </FieldLabel>
+                      <FieldDescription>
+                        {{
+                          t(
+                            "settings.agents.customTools.action.mcp.authHeaderHelp"
+                          )
+                        }}
+                      </FieldDescription>
+                    </FieldContent>
+                    <Input
+                      v-model="draft.action.authHeaderName"
+                      placeholder="Authorization"
+                      :maxlength="80"
+                      :disabled="!canManage"
+                    />
+                  </Field>
+
+                  <Field
+                    v-if="draft.action.authHeaderName.trim()"
+                    orientation="vertical"
+                  >
+                    <FieldContent>
+                      <FieldLabel>
+                        {{
+                          t("settings.agents.customTools.action.mcp.authValue")
+                        }}
+                      </FieldLabel>
+                      <FieldDescription>
+                        {{
+                          clearMcpAuth
+                            ? t(
+                                "settings.agents.customTools.action.mcp.authRemoved"
+                              )
+                            : draft.action.hasAuth && !mcpAuthValue
+                              ? t(
+                                  "settings.agents.customTools.action.mcp.authValueSaved"
+                                )
+                              : t(
+                                  "settings.agents.customTools.action.mcp.authValueHelp"
+                                )
+                        }}
+                      </FieldDescription>
+                    </FieldContent>
+                    <div class="flex gap-2">
+                      <Input
+                        v-model="mcpAuthValue"
+                        type="password"
+                        autocomplete="off"
+                        :placeholder="
+                          draft.action.hasAuth && !clearMcpAuth
+                            ? '••••••••'
+                            : ''
+                        "
+                        :maxlength="4000"
+                        :disabled="!canManage"
+                        @update:model-value="clearMcpAuth = false"
+                      />
+                      <Button
+                        v-if="draft.action.hasAuth && !clearMcpAuth"
+                        variant="outline"
+                        :disabled="!canManage"
+                        @click="
+                          () => {
+                            clearMcpAuth = true
+                            mcpAuthValue = ''
+                          }
+                        "
+                      >
+                        {{
+                          t("settings.agents.customTools.action.mcp.removeAuth")
+                        }}
+                      </Button>
+                    </div>
                   </Field>
                 </template>
               </FieldSet>

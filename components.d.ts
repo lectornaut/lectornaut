@@ -160,6 +160,7 @@ declare module 'vue' {
     CreateMenu: typeof import('./src/components/app/layout/CreateMenu.vue')['default']
     CTA: typeof import('./src/components/landing/CTA.vue')['default']
     DataTable: typeof import('./src/components/table/DataTable.vue')['default']
+    DataTableCheckbox: typeof import('./src/components/table/DataTableCheckbox.vue')['default']
     DataTableColumnHeader: typeof import('./src/components/table/DataTableColumnHeader.vue')['default']
     DataTableDateRangeFilter: typeof import('./src/components/table/DataTableDateRangeFilter.vue')['default']
     DataTableFacetedFilter: typeof import('./src/components/table/DataTableFacetedFilter.vue')['default']

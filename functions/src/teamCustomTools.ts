@@ -54,6 +54,7 @@ export type CustomToolAction =
       defaultLimit: number
       filterHint: string
     }
+  | { kind: "mcp"; url: string; authHeaderName: string; hasAuth: boolean }
 
 export type CustomToolActionKind = CustomToolAction["kind"]
 
@@ -396,6 +397,9 @@ export function buildCustomToolForChat(doc: TeamCustomToolDoc) {
           return executePromptTemplate(doc.action, inputObj, ctx)
         case "workspaceSearch":
           return executeWorkspaceSearch(doc.action, inputObj, ctx)
+        case "mcp":
+          // One MCP integration expands into many tools: mcpTools.ts.
+          throw new Error("MCP integrations go through buildMcpToolsForChat.")
       }
     }
   )

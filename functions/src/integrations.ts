@@ -130,6 +130,15 @@ type ToolAction =
       defaultLimit: number
       filterHint: string
     }
+  | {
+      /** One integration = every tool a remote MCP server lists. */
+      kind: "mcp"
+      url: string
+      /** Header the stored secret is sent in; "" = no auth. */
+      authHeaderName: string
+      /** Server-maintained: a secret is stored (value never leaves the server). */
+      hasAuth: boolean
+    }
 
 interface ToolField {
   name: string
@@ -266,7 +275,29 @@ const toolActionSchema = z.discriminatedUnion("kind", [
     defaultLimit: z.number().int().min(1).max(20),
     filterHint: z.string().max(200),
   }),
+  z.object({
+    kind: z.literal("mcp"),
+    url: z
+      .string()
+      .url()
+      .max(2048)
+      .refine(
+        (u) => /^https?:\/\//i.test(u),
+        "MCP server URL must be http(s)."
+      ),
+    authHeaderName: z
+      .string()
+      .max(80)
+      .regex(/^[A-Za-z0-9-]*$/, "Header name: letters, digits and dashes."),
+  }),
 ])
+
+/**
+ * MCP auth secret, sent OUTSIDE the spec so it never lands on the
+ * member-readable integration doc. Draft: omitted/"" = none. Patch:
+ * omitted = keep, "" = clear, value = replace.
+ */
+const mcpAuthValueSchema = z.string().max(4000).optional()
 
 const toolSpecDraftSchema = z.object({
   wireName: z.string().min(1).max(40).regex(IDENTIFIER_RE),
@@ -289,6 +320,7 @@ const toolDraftSchema = z.object({
   description: z.string().min(1).max(500),
   avatarSeed: z.string().max(40).optional(),
   spec: toolSpecDraftSchema,
+  mcpAuthValue: mcpAuthValueSchema,
 })
 
 const agentPatchSchema = z
@@ -310,6 +342,7 @@ const toolPatchSchema = z
     description: z.string().min(1).max(500),
     avatarSeed: z.string().max(40),
     spec: toolSpecDraftSchema.partial(),
+    mcpAuthValue: mcpAuthValueSchema,
   })
   .partial()
 
@@ -329,6 +362,24 @@ const integrationsCollectionPath = (teamId: string): string =>
 /** Exported for `connections.ts`, which writes published tool docs on install. */
 export const integrationDocPath = (teamId: string, id: string): string =>
   `${integrationsCollectionPath(teamId)}/${id}`
+
+/**
+ * Admin-SDK-only home of an MCP tool's auth secret. No rules match covers
+ * this subcollection, so the catch-all deny keeps it from every client (same
+ * model as connections' `bindingSecrets`). Do not add a match for it.
+ */
+const mcpSecretRef = (teamId: string, id: string) =>
+  db.doc(`${integrationDocPath(teamId, id)}/secrets/mcp`)
+
+/** The stored MCP auth value, or "" when none. Server-side callers only. */
+export async function loadMcpAuthValue(
+  teamId: string,
+  id: string
+): Promise<string> {
+  const snap = await mcpSecretRef(teamId, id).get()
+  const value = snap.get("authValue")
+  return typeof value === "string" ? value : ""
+}
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value)
@@ -451,6 +502,16 @@ function normalizeToolSpec(raw: unknown): ToolSpec {
           kind: "promptTemplate",
           prompt: typeof action.prompt === "string" ? action.prompt : "",
           model: typeof action.model === "string" ? action.model : null,
+        }
+      case "mcp":
+        return {
+          kind: "mcp",
+          url: typeof action.url === "string" ? action.url : "",
+          authHeaderName:
+            typeof action.authHeaderName === "string"
+              ? action.authHeaderName
+              : "",
+          hasAuth: action.hasAuth === true,
         }
       case "workspaceSearch":
         return {
@@ -862,13 +923,24 @@ export const createIntegration = onCall<CreateIntegrationRequest>(
         `Active tool limit reached (${MAX_ACTIVE_PER_TYPE.tool}). Uninstall or delete one to free a slot.`
       )
     }
+    const authValue = parsed.data.mcpAuthValue ?? ""
+    const draftAction = parsed.data.spec.action
     const id = await writeNewCustomDoc(teamId, auth.uid, {
       type: "tool",
       name: parsed.data.name ?? "",
       description: parsed.data.description,
       avatarSeed: parsed.data.avatarSeed ?? "",
-      spec: parsed.data.spec as ToolSpec,
+      spec: {
+        ...parsed.data.spec,
+        action:
+          draftAction.kind === "mcp"
+            ? { ...draftAction, hasAuth: authValue !== "" }
+            : draftAction,
+      } as ToolSpec,
     })
+    if (draftAction.kind === "mcp" && authValue !== "") {
+      await mcpSecretRef(teamId, id).set({ authValue })
+    }
     await logCreate(id, parsed.data.name ?? "")
     return { integration: await loadResolved(teamId, id) }
   }
@@ -1043,9 +1115,33 @@ export const updateIntegration = onCall<UpdateIntegrationRequest>(
             cur?.outputSchema ?? {
               fields: [],
             },
-          action: parsed.data.spec.action ??
-            cur?.action ?? { kind: "constant", value: '{"ok":true}' },
+          action: (parsed.data.spec.action ??
+            cur?.action ?? {
+              kind: "constant",
+              value: '{"ok":true}',
+            }) as ToolAction,
         }
+      }
+      // MCP secret: kept, replaced or cleared; dropped when the tool stops
+      // being MCP. `hasAuth` on the spec mirrors whether one is stored.
+      const nextAction = ((updates.spec as ToolSpec | undefined) ?? cur)?.action
+      const authValue = parsed.data.mcpAuthValue
+      if (nextAction?.kind === "mcp") {
+        const curHasAuth = cur?.action.kind === "mcp" && cur.action.hasAuth
+        const hasAuth = authValue === undefined ? curHasAuth : authValue !== ""
+        if (authValue !== undefined || hasAuth !== nextAction.hasAuth) {
+          updates.spec = {
+            ...((updates.spec as ToolSpec | undefined) ?? cur!),
+            action: { ...nextAction, hasAuth },
+          }
+        }
+        if (authValue) {
+          await mcpSecretRef(teamId, integrationId).set({ authValue })
+        } else if (authValue === "") {
+          await mcpSecretRef(teamId, integrationId).delete()
+        }
+      } else if (cur?.action.kind === "mcp") {
+        await mcpSecretRef(teamId, integrationId).delete()
       }
     }
 
@@ -1369,6 +1465,8 @@ export const deleteIntegration = onCall<DeleteIntegrationRequest>(
         "Built-in integrations can't be deleted — uninstall them instead."
       )
     }
+    // Subcollections don't cascade: drop an MCP secret with its tool.
+    await mcpSecretRef(teamId, integrationId).delete()
     await ref.delete()
     invalidateIntegrationsCache(teamId)
     // `before` preserves what the hard delete destroyed — the doc is gone,

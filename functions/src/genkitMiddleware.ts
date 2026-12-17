@@ -31,7 +31,7 @@
  * conversation messages.
  */
 
-import { fallback, retry } from "@genkit-ai/middleware"
+import { contextCompression, fallback, retry } from "@genkit-ai/middleware"
 import * as logger from "firebase-functions/logger"
 import { HttpsError } from "firebase-functions/v2/https"
 import { GenkitError } from "genkit"
@@ -325,11 +325,35 @@ const transientRetry = () =>
   })
 
 /**
+ * Shrinks long histories before the budget gate can reject them. Cheap
+ * strategies only (no LLM call, so nothing unmetered): older duplicate tool
+ * results become a notice, older verbose tool results are truncated, and if
+ * that still overshoots, the oldest messages drop behind a notice. Originals
+ * stay in the history (compression state rides in message metadata), so the
+ * snapshot store keeps the full transcript.
+ * ponytail: trigger sits under the 200k gate because the two estimators
+ * differ (3.5 chars/token here vs 3 bytes/token in the gate). Add
+ * `summarize: { model }` if dropped turns start costing answer quality.
+ */
+const COMPRESSION_TRIGGER_TOKENS = 120_000
+
+const historyCompression = () =>
+  contextCompression({
+    maxInputTokens: COMPRESSION_TRIGGER_TOKENS,
+    preserveRecent: 12,
+    deduplicateToolResponses: {},
+    toolResponses: { maxChars: 20_000 },
+  })
+
+/**
  * The stack we apply to every AI call in this package. Order matters:
  * Genkit invokes the array left-to-right as outer-to-inner:
  *
- *   logging → token budget → metering → fallback → retry → guard → provider
+ *   compression → logging → token budget → metering → fallback → retry →
+ *   guard → provider
  *
+ * - Compression is outermost so the budget gate, metering and logging all
+ *   see the compressed request the provider actually receives.
  * - The budget gate sits OUTSIDE retry so a deterministic over-budget
  *   rejection is never retried.
  * - Metering sits OUTSIDE fallback because `fallback` calls the fallback model
@@ -360,6 +384,7 @@ export function aiMiddlewares(
   } = {}
 ): (ModelMiddlewareArgument | GenerateMiddlewareRef)[] {
   return [
+    historyCompression(),
     loggingMiddleware,
     tokenBudgetMiddleware(opts.maxInputTokens ?? DEFAULT_MAX_INPUT_TOKENS),
     ...(opts.onUsage ? [meteringMiddleware(opts.onUsage)] : []),

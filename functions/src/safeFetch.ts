@@ -13,6 +13,7 @@ import { lookup as dnsLookup, type LookupAddress } from "node:dns"
 import http from "node:http"
 import https from "node:https"
 import { BlockList, isIP } from "node:net"
+import { Readable } from "node:stream"
 
 const blocked = new BlockList()
 for (const [net, prefix] of [
@@ -88,6 +89,91 @@ export interface SafeFetchResult {
   truncated: boolean
 }
 
+/** Throws `BlockedDestinationError` for anything we refuse before dialing. */
+function checkDestination(rawUrl: string, headerNames: string[]): URL {
+  let url: URL
+  try {
+    url = new URL(rawUrl)
+  } catch {
+    throw new BlockedDestinationError("Invalid URL.")
+  }
+  if (url.protocol !== "https:" && url.protocol !== "http:") {
+    throw new BlockedDestinationError("Only http(s) URLs are allowed.")
+  }
+  if (url.username || url.password) {
+    throw new BlockedDestinationError("URLs with credentials are not allowed.")
+  }
+  if (
+    isIP(url.hostname.replace(/^\[|\]$/g, "")) &&
+    isBlockedAddress(url.hostname)
+  ) {
+    throw new BlockedDestinationError()
+  }
+  for (const name of headerNames) {
+    if (BLOCKED_HEADERS.test(name)) {
+      throw new BlockedDestinationError(`Header "${name}" is not allowed.`)
+    }
+  }
+  return url
+}
+
+/**
+ * `fetch`-shaped variant for clients that need a streamed `Response` (the MCP
+ * Streamable HTTP transport reads SSE bodies). Same destination rules and
+ * DNS-time address check as `safeFetch`; redirects come back as-is (never
+ * followed), so a 3xx surfaces to the caller as a non-ok response.
+ */
+export function safeStreamingFetch(
+  input: string | URL,
+  init: RequestInit = {}
+): Promise<Response> {
+  const headers = new Headers(init.headers)
+  let url: URL
+  try {
+    url = checkDestination(String(input), [...headers.keys()])
+  } catch (e) {
+    return Promise.reject(e)
+  }
+  if (init.body != null && typeof init.body !== "string") {
+    return Promise.reject(new TypeError("Only string request bodies."))
+  }
+  const transport = url.protocol === "https:" ? https : http
+  return new Promise((resolve, reject) => {
+    const req = transport.request(
+      url,
+      {
+        method: init.method ?? "GET",
+        headers: Object.fromEntries(headers),
+        signal: init.signal ?? undefined,
+        lookup: guardedLookup,
+      },
+      (res) => {
+        const status = res.statusCode ?? 0
+        const resHeaders = new Headers()
+        for (const [k, v] of Object.entries(res.headers)) {
+          if (v === undefined) continue
+          for (const one of Array.isArray(v) ? v : [v])
+            resHeaders.append(k, one)
+        }
+        const nullBody =
+          status === 204 || status === 205 || status === 304 || status < 200
+        if (nullBody) res.resume()
+        resolve(
+          new Response(
+            nullBody
+              ? null
+              : (Readable.toWeb(res) as unknown as ReadableStream<Uint8Array>),
+            { status, headers: resHeaders }
+          )
+        )
+      }
+    )
+    req.on("error", reject)
+    if (typeof init.body === "string") req.write(init.body)
+    req.end()
+  })
+}
+
 export function safeFetch(
   rawUrl: string,
   init: {
@@ -100,32 +186,9 @@ export function safeFetch(
 ): Promise<SafeFetchResult> {
   let url: URL
   try {
-    url = new URL(rawUrl)
-  } catch {
-    return Promise.reject(new BlockedDestinationError("Invalid URL."))
-  }
-  if (url.protocol !== "https:" && url.protocol !== "http:") {
-    return Promise.reject(
-      new BlockedDestinationError("Only http(s) URLs are allowed.")
-    )
-  }
-  if (url.username || url.password) {
-    return Promise.reject(
-      new BlockedDestinationError("URLs with credentials are not allowed.")
-    )
-  }
-  if (
-    isIP(url.hostname.replace(/^\[|\]$/g, "")) &&
-    isBlockedAddress(url.hostname)
-  ) {
-    return Promise.reject(new BlockedDestinationError())
-  }
-  for (const name of Object.keys(init.headers ?? {})) {
-    if (BLOCKED_HEADERS.test(name)) {
-      return Promise.reject(
-        new BlockedDestinationError(`Header "${name}" is not allowed.`)
-      )
-    }
+    url = checkDestination(rawUrl, Object.keys(init.headers ?? {}))
+  } catch (e) {
+    return Promise.reject(e)
   }
 
   const transport = url.protocol === "https:" ? https : http

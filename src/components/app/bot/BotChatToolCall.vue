@@ -151,9 +151,20 @@ const delegation = computed<{ name: string; seed: string | null } | null>(
   }
 )
 
+// Remote MCP tool (`mcp__<server wire-name>__<tool>`, functions/src/mcpTools.ts):
+// the server's display name comes from its custom-tool integration.
+const mcpCall = computed<{ server: string; tool: string } | null>(() => {
+  const match = /^mcp__([a-z][a-zA-Z0-9_]*?)__(.+)$/.exec(props.tool.name)
+  if (!match) return null
+  const [, wire, tool] = match
+  const server = customTools.value.find((entry) => entry.name === wire)
+  return { server: server?.displayName || server?.name || wire, tool }
+})
+
 const displayName = computed<string>(() => {
   const builtIn = botToolLabel(props.tool.name)
   if (builtIn) return builtIn
+  if (mcpCall.value) return `${mcpCall.value.tool} · ${mcpCall.value.server}`
   if (delegation.value) {
     const name = delegation.value.name
     return props.tool.output === undefined
@@ -609,7 +620,7 @@ const gmailSendDraft = computed<GmailSendDraftView | null>(() => {
 // `failed` vs `declined` is load-bearing: a deliberate Cancel is `ok: false`
 // but NOT an error, so it must not wear the destructive treatment.
 type WriteNamespace =
-  "calendarWrite" | "driveWrite" | "gitHubWrite" | "gmailSend"
+  "calendarWrite" | "driveWrite" | "gitHubWrite" | "gmailSend" | "mcpCall"
 
 interface WriteResult {
   kind: "written" | "declined" | "failed" | "deciding"
@@ -818,8 +829,51 @@ const writeConfirm = computed<WriteConfirmView | null>(() => {
     }
   }
 
+  if (mcpCall.value) {
+    const input =
+      props.tool.input && typeof props.tool.input === "object"
+        ? (props.tool.input as Record<string, unknown>)
+        : {}
+    return {
+      ns: "mcpCall",
+      title: t("ai.toolCall.mcpCall.title", { tool: mcpCall.value.tool }),
+      subject: mcpCall.value.server,
+      details: [
+        ...detail(mcpCall.value.server, "lead"),
+        ...Object.entries(input)
+          .slice(0, 8)
+          .flatMap(([key, value]) =>
+            detail(
+              `${key}: ${typeof value === "string" ? value : JSON.stringify(value)}`.slice(
+                0,
+                300
+              ),
+              "plain"
+            )
+          ),
+      ],
+      openLabel: "",
+      result: output === undefined ? null : parseMcpResult(output),
+    }
+  }
+
   return null
 })
+
+/**
+ * MCP results are whatever the remote server returned, so only the decision
+ * states get the confirm card's outcome; a real result (and a non-declined
+ * failure's text) falls through to the generic output renderer.
+ */
+function parseMcpResult(output: unknown): WriteResult | null {
+  if (!output || typeof output !== "object") return null
+  const obj = output as Record<string, unknown>
+  if (typeof obj.approved === "boolean" && Object.keys(obj).length <= 3)
+    return { kind: "deciding", link: null }
+  if (obj.ok === false && obj.status === "declined")
+    return { kind: "declined", link: null }
+  return null
+}
 
 const WRITE_DETAIL_TONES: Record<WriteDetail["tone"], string> = {
   lead: "text-foreground font-medium",
@@ -1806,7 +1860,10 @@ const isErrorResult = computed<boolean>(() => {
   // a genuine FAILURE — and explicitly NOT on a deliberate decline (ok:false
   // but `declined`). Decided before the hasCustomDoneRenderer suppression
   // below precisely because that suppression would otherwise hide it.
-  if (writeConfirm.value) return writeConfirm.value.result?.kind === "failed"
+  // MCP keeps no "failed" outcome (real results vary by server), so its
+  // `{ok:false, error}` falls through to the generic probe below.
+  if (writeConfirm.value && writeConfirm.value.ns !== "mcpCall")
+    return writeConfirm.value.result?.kind === "failed"
   if (delegationOutput.value) return delegationOutput.value.failed
   if (nodeResult.value) return nodeResult.value.failed
   if (genuiRejection.value) return !genuiRejection.value.retried

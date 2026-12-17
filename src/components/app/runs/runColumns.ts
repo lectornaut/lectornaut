@@ -1,3 +1,4 @@
+import { i18n } from "@/modules/i18n"
 /**
  * Columns for the workflow-runs DataTable, shared by the Runs page, the
  * Settings → Runs panel, and the per-workflow runs table on the Workflows
@@ -8,6 +9,7 @@
 
 import RunRowActions from "@/components/app/runs/RunRowActions.vue"
 import SettingsIdentity from "@/components/app/settings/SettingsIdentity.vue"
+import DataTableCheckbox from "@/components/table/DataTableCheckbox.vue"
 import DataTableColumnHeader from "@/components/table/DataTableColumnHeader.vue"
 import type { AppTableFeatures } from "@/components/table/features"
 import { Badge } from "@/components/ui/badge"
@@ -186,7 +188,7 @@ export function runColumns(
     {
       id: "select",
       header: ({ table }) =>
-        h(Checkbox, {
+        h(DataTableCheckbox, {
           modelValue: table.getIsAllPageRowsSelected()
             ? true
             : table.getIsSomePageRowsSelected()
@@ -194,14 +196,14 @@ export function runColumns(
               : false,
           "onUpdate:modelValue": (value: boolean | "indeterminate") =>
             table.toggleAllPageRowsSelected(!!value),
-          ariaLabel: "Select all",
+          ariaLabel: i18n.global.t("components.dataTable.selectAll"),
         }),
       cell: ({ row }) =>
         h(Checkbox, {
           modelValue: row.getIsSelected(),
           "onUpdate:modelValue": (value: boolean | "indeterminate") =>
             row.toggleSelected(!!value),
-          ariaLabel: "Select row",
+          ariaLabel: i18n.global.t("components.dataTable.selectRow"),
         }),
       enableSorting: false,
       enableHiding: false,

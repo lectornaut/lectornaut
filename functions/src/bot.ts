@@ -46,7 +46,7 @@ import {
   type CallableOptions,
   type CallableRequest,
 } from "firebase-functions/v2/https"
-import { GenkitError, type Action, type MessageData } from "genkit"
+import { GenkitError, restartTool, type Action, type MessageData } from "genkit"
 import {
   CommittedTurnError,
   GenerationAbortedError,
@@ -214,6 +214,13 @@ import {
   type ResolvedIntegration,
   type ToolSpec,
 } from "./integrations.js"
+import {
+  buildMcpToolsForChat,
+  isMcpDoc,
+  isMcpToolName,
+  MCP_CONFIRM_KIND,
+  MCP_TURN_BUDGET_MS,
+} from "./mcpTools.js"
 import { extractMemoriesFromTurn } from "./memoryExtract.js"
 import { buildMemoryContextBlock } from "./memoryRag.js"
 import { recallMemoryTool, saveMemoryTool } from "./memoryTools.js"
@@ -234,6 +241,27 @@ import type { IMembershipRole, WorkspaceNodeScope } from "./types.js"
 import { assertWithinBudget, incrementTeamTokenUsage } from "./usageMetering.js"
 import { generateId } from "./utilities.js"
 import { resolveParticipation } from "./workspaceRoles.js"
+
+/**
+ * Named span around a turn-prep step, so slow turns read as
+ * `loadNodeContext / autoContextRag / memoryRecall / ...` in the trace.
+ * The span records `summary(result)`, never the result itself: `ai.run`
+ * stores its return value as the span output, and these steps return private
+ * memories, node text and base64 attachments that must not land in Cloud
+ * Trace a second time.
+ */
+async function traceStep<T>(
+  name: string,
+  fn: () => Promise<T>,
+  summary: (result: T) => Record<string, number>
+): Promise<T> {
+  let result!: T
+  await ai.run(name, async () => {
+    result = await fn()
+    return summary(result)
+  })
+  return result
+}
 
 /**
  * Every connection provider's write-tool wire-names as one membership set —
@@ -2830,7 +2858,8 @@ async function streamChatToClientInner(
           const isInterrupt =
             !!part.metadata?.interrupt ||
             INTERRUPT_TOOL_NAMES.has(part.toolRequest.name) ||
-            CONNECTION_WRITE_TOOL_NAME_SET.has(part.toolRequest.name)
+            CONNECTION_WRITE_TOOL_NAME_SET.has(part.toolRequest.name) ||
+            isMcpToolName(part.toolRequest.name)
           sendChunk({
             toolCall: {
               ref: part.toolRequest.ref,
@@ -2944,7 +2973,8 @@ async function streamChatToClientInner(
         const isInterrupt =
           !!part.metadata?.interrupt ||
           INTERRUPT_TOOL_NAMES.has(part.toolRequest.name) ||
-          CONNECTION_WRITE_TOOL_NAME_SET.has(part.toolRequest.name)
+          CONNECTION_WRITE_TOOL_NAME_SET.has(part.toolRequest.name) ||
+          isMcpToolName(part.toolRequest.name)
         sendChunk({
           toolCall: {
             ref: part.toolRequest.ref,
@@ -3812,44 +3842,73 @@ async function prepareChatTurn(opts: {
     memoryContextBlock,
     sessionAttachmentParts,
   ] = await Promise.all([
-    loadAndBuildContextBlock(teamId, workspaceId, contextNodes, !!message),
+    traceStep(
+      "loadNodeContext",
+      () =>
+        loadAndBuildContextBlock(teamId, workspaceId, contextNodes, !!message),
+      (r) => ({ chars: r.block.length, media: r.media.length })
+    ),
     // Installed + enabled tool integrations (built-in via catalog overlay +
     // custom). Built-in keys gate the static tools in `pickChatTools`;
     // custom integrations are rebuilt per-turn via `buildCustomToolForChat`.
-    listDispatchable(teamId, "tool"),
+    traceStep(
+      "listToolIntegrations",
+      () => listDispatchable(teamId, "tool"),
+      (r) => ({ count: r.length })
+    ),
     // Automatic RAG: when the team enables `autoContext`, embed the user's
     // message and fold a compact snippet block of the nearest workspace nodes
     // into the system prompt. Best-effort ("" when disabled / on any
     // failure). Deduped against the explicitly-attached `contextNodes`.
-    buildAutoContextBlock({
-      enabled: agentConfig.autoContext,
-      teamId,
-      workspaceId,
-      query: message ?? "",
-      excludeKeys: new Set(contextNodes.map((n) => `${n.scope}:${n.nodeId}`)),
-    }),
+    traceStep(
+      "autoContextRag",
+      () =>
+        buildAutoContextBlock({
+          enabled: agentConfig.autoContext,
+          teamId,
+          workspaceId,
+          query: message ?? "",
+          excludeKeys: new Set(
+            contextNodes.map((n) => `${n.scope}:${n.nodeId}`)
+          ),
+        }),
+      (r) => ({ chars: r.length })
+    ),
     // Memory recall: when the team's master `memoryEnabled` toggle is on, recall
     // the memories most relevant to the user's message (visibility-filtered to
     // the acting HUMAN inside `recallMemoriesCore`) and fold a compact block
     // into the system prompt. Best-effort ("" when disabled / no human / on any
     // failure). Skipped for headless agent principals (no human owner).
-    buildMemoryContextBlock({
-      enabled: agentConfig.memoryEnabled,
-      teamId,
-      workspaceId,
-      actingUid: principal.kind === "user" ? principal.uid : "",
-      query: message ?? "",
-    }),
+    traceStep(
+      "memoryRecall",
+      () =>
+        buildMemoryContextBlock({
+          enabled: agentConfig.memoryEnabled,
+          teamId,
+          workspaceId,
+          actingUid: principal.kind === "user" ? principal.uid : "",
+          query: message ?? "",
+        }),
+      (r) => ({ chars: r.length })
+    ),
     // Chat-session uploads the user selected for THIS turn → labeled prompt
     // parts (base64 media for images/PDFs, flagged inline text for text-like
     // bodies). Same `includeMedia` gate as the node-attachment media above.
-    loadSessionAttachmentParts({
-      teamId,
-      workspaceId,
-      sessionId,
-      attachmentIds: [...(attachmentIds ?? []), ...materializedAttachmentIds],
-      includeMedia: !!message,
-    }),
+    traceStep(
+      "loadSessionAttachments",
+      () =>
+        loadSessionAttachmentParts({
+          teamId,
+          workspaceId,
+          sessionId,
+          attachmentIds: [
+            ...(attachmentIds ?? []),
+            ...materializedAttachmentIds,
+          ],
+          includeMedia: !!message,
+        }),
+      (r) => ({ parts: r.length })
+    ),
   ])
   // Built-in tool wire-names installed + enabled this turn.
   const enabledBuiltInTools = new Set(
@@ -4013,6 +4072,7 @@ async function prepareChatTurn(opts: {
     allowInterrupts,
     agentConfig.memoryEnabled
   )
+  const mcpDocs: Parameters<typeof buildMcpToolsForChat>[0][] = []
   for (const ti of dispatchableCustomToolIntegrations) {
     // Per-agent intersection — mirrors the built-in `agentAllows()`
     // pattern. Missing keys normalize to `true` (the `!== false`
@@ -4022,9 +4082,30 @@ async function prepareChatTurn(opts: {
     if (activeAgent && activeAgent.customTools[ti.id] === false) {
       continue
     }
-    chatTools.push(
-      buildCustomToolForChat(customToolIntegrationToDoc(teamId, ti))
+    const doc = customToolIntegrationToDoc(teamId, ti)
+    if (isMcpDoc(doc)) mcpDocs.push(doc)
+    else chatTools.push(buildCustomToolForChat(doc))
+  }
+  // MCP servers list their tools live, all servers in parallel. Each is
+  // best-effort (an unreachable one contributes nothing).
+  // ponytail: this connect + list sits on the turn's critical path; start it
+  // inside the context Promise.all above if time-to-first-token suffers.
+  if (mcpDocs.length > 0) {
+    const mcpDeadlineAt = Date.now() + MCP_TURN_BUDGET_MS
+    const mcpTools = await traceStep(
+      "listMcpTools",
+      () =>
+        Promise.all(
+          mcpDocs.map((d) =>
+            buildMcpToolsForChat(d, {
+              allowInterrupts,
+              deadlineAt: mcpDeadlineAt,
+            })
+          )
+        ).then((lists) => lists.flat()),
+      (r) => ({ servers: mcpDocs.length, tools: r.length })
     )
+    chatTools.push(...mcpTools)
   }
 
   // Node tools — registered in two independently-gated groups. WRITE
@@ -4070,8 +4151,11 @@ async function prepareChatTurn(opts: {
   // thing the model reads, right after the untrusted text itself. Always
   // present (web/search results are untrusted even on read-only turns);
   // contextBlock is dropped from the join when empty.
-  const systemPrompt = [
-    baseSystem,
+  // Split at the cache seam: `baseSystem` is turn-stable within a session,
+  // the context blocks change per turn (RAG / memory recall). Provider prompt
+  // caches match on the request PREFIX, so the stable part goes first as its
+  // own part and the volatile tail after it (same text order as before).
+  const volatileSystem = [
     nodeContext.block,
     autoContextBlock,
     memoryContextBlock,
@@ -4096,15 +4180,23 @@ async function prepareChatTurn(opts: {
     effort: opts.effort,
   })
 
-  // Anthropic prompt caching: mark the (large, turn-stable) system prompt as
-  // an ephemeral cache breakpoint so Claude reuses the tokenized system+tools
-  // prefix across turns in a session — a substantial input-token saving on
-  // multi-turn chats. Gemini/OpenAI cache automatically server-side and would
-  // ignore the hint, so we only annotate the request for Anthropic models.
-  const system =
-    provider === "anthropic"
-      ? [{ text: systemPrompt, metadata: { ...cacheControl() } }]
-      : systemPrompt
+  // Prompt caching, split at the stable/volatile seam above. Anthropic: the
+  // breakpoint sits on the STABLE part only, so tools + base persona are read
+  // from cache each turn instead of re-written (a breakpoint over the
+  // per-turn context blocks paid the cache-write premium every turn and
+  // never hit). Gemini / OpenAI cache implicitly on a matching prefix, which
+  // the same stable-first order gives them. Explicit Gemini cachedContent
+  // isn't offered by @genkit-ai/google-genai.
+  // ponytail: history still sits after the volatile tail, so only the
+  // tools+persona prefix caches. Move the context blocks into the latest
+  // user turn if history caching ever matters.
+  const system = [
+    {
+      text: baseSystem,
+      ...(provider === "anthropic" ? { metadata: { ...cacheControl() } } : {}),
+    },
+    { text: `\n\n${volatileSystem}` },
+  ]
 
   // Per-turn generate config — the moral equivalent of the old
   // `session.chat({ model, system, tools, context, config, use })`. The
@@ -5008,7 +5100,14 @@ const respondToBotInterruptFlow = ai.defineFlow(
         CONFIRM_RESTART_TOOLS[
           interruptName as keyof typeof CONFIRM_RESTART_TOOLS
         ]
-      if (interruptName !== "askQuestion" && !confirmTool) {
+      // MCP calls are named per server, so they're recognized by prefix plus
+      // the confirm kind Genkit stored on the paused part.
+      const mcpConfirm =
+        isMcpToolName(interruptName) &&
+        (interruptPart.metadata?.interrupt as { confirm?: unknown } | undefined)
+          ?.confirm === MCP_CONFIRM_KIND
+      const isConfirm = !!confirmTool || mcpConfirm
+      if (interruptName !== "askQuestion" && !isConfirm) {
         throw new HttpsError(
           "failed-precondition",
           `Unsupported interrupt tool: ${interruptName}`
@@ -5036,7 +5135,8 @@ const respondToBotInterruptFlow = ai.defineFlow(
                 !!p.toolRequest?.name &&
                 (!!p.metadata?.interrupt ||
                   INTERRUPT_TOOL_NAMES.has(p.toolRequest.name) ||
-                  CONNECTION_WRITE_TOOL_NAME_SET.has(p.toolRequest.name))
+                  CONNECTION_WRITE_TOOL_NAME_SET.has(p.toolRequest.name) ||
+                  isMcpToolName(p.toolRequest.name))
             )
           : []
       if (!lastMessageInterruptParts.includes(interruptPart)) {
@@ -5071,7 +5171,7 @@ const respondToBotInterruptFlow = ai.defineFlow(
       const restartParts: ReturnType<typeof createCalendarEventTool.restart>[] =
         []
 
-      if (confirmTool) {
+      if (isConfirm) {
         const decision = confirmDecisionSchema.safeParse(response)
         if (!decision.success) {
           throw new HttpsError(
@@ -5085,15 +5185,22 @@ const respondToBotInterruptFlow = ai.defineFlow(
         // approval exclusively off the restart metadata). The restart also
         // reuses the ORIGINAL stored toolRequest part, so the draft the
         // handler executes is exactly the one the user approved.
+        const stamp = {
+          approved: decision.data.approved,
+          decidedByUid: auth.uid,
+          decidedAt: new Date().toISOString(),
+        }
         restartParts.push(
-          confirmTool.restart(
-            interruptPart as Parameters<typeof confirmTool.restart>[0],
-            {
-              approved: decision.data.approved,
-              decidedByUid: auth.uid,
-              decidedAt: new Date().toISOString(),
-            }
-          )
+          confirmTool
+            ? confirmTool.restart(
+                interruptPart as Parameters<typeof confirmTool.restart>[0],
+                stamp
+              )
+            : // Dynamic MCP tool: Genkit's generic restart builds the same part.
+              restartTool(
+                interruptPart as Parameters<typeof restartTool>[0],
+                stamp
+              )
         )
       } else {
         // askQuestion target. `.respond` validates the answer against
@@ -5123,7 +5230,7 @@ const respondToBotInterruptFlow = ai.defineFlow(
       // and without seeding we'd resurface prior turns' tool cards).
       const priorRefs = collectPriorTurnToolRefs(baseThread)
       let preSentResults = priorRefs.results
-      if (!confirmTool) {
+      if (!isConfirm) {
         // askQuestion only: flip the answered card instantly (the user's
         // answer IS the tool output) and pre-mark its result so the sweep
         // doesn't double-emit it. Confirm-style interrupts must do NEITHER:

@@ -320,6 +320,17 @@
         "failed": "Couldn't send the email.",
         "openItem": "Open in Gmail"
       },
+      "mcpCall": {
+        "title": "Run {tool}",
+        "confirmHint": "Nothing is sent to this MCP server until you approve.",
+        "approve": "Approve",
+        "cancel": "Cancel",
+        "unconfirmed": "Not confirmed - the conversation moved on. Nothing was sent.",
+        "executing": "Applying your decision...",
+        "written": "Done.",
+        "declined": "Permission was declined. Nothing was sent.",
+        "failed": "The MCP call failed."
+      },
       "labels": {
         "request": "Request",
         "response": "Response",
@@ -2383,13 +2394,15 @@
             "httpWebhook": "HTTP webhook",
             "constant": "Constant response",
             "promptTemplate": "Prompt template",
-            "workspaceSearch": "Workspace search filter"
+            "workspaceSearch": "Workspace search filter",
+            "mcp": "MCP server"
           },
           "kindDescriptions": {
             "httpWebhook": "Call an external URL with templated method, headers, and body.",
             "constant": "Return a fixed JSON value. Useful for stubs and testing.",
             "promptTemplate": "Sub-call the model with a templated prompt; return the text.",
-            "workspaceSearch": "A pre-canned workspace search with a fixed scope and filter."
+            "workspaceSearch": "A pre-canned workspace search with a fixed scope and filter.",
+            "mcp": "Use every tool a remote MCP server offers."
           },
           "httpWebhook": {
             "url": "URL",
@@ -2421,6 +2434,18 @@
             "defaultLimit": "Result limit",
             "filterHint": "Filter prefix",
             "filterHintHelp": "Prepended to the model's query to narrow searches (e.g. \"runbook\" or \"design doc\")."
+          },
+          "mcp": {
+            "url": "Server URL",
+            "urlPlaceholder": "https://mcp.example.com/mcp",
+            "urlHelp": "A Streamable HTTP endpoint. Every call follows the chat's Permissions setting.",
+            "authHeader": "Auth header",
+            "authHeaderHelp": "Leave empty if the server needs no auth.",
+            "authValue": "Token",
+            "authValueHelp": "Stored on the server and never shown again. Include any prefix, e.g. \"Bearer …\".",
+            "authValueSaved": "Saved. Type to replace it.",
+            "removeAuth": "Remove token",
+            "authRemoved": "The token will be removed when you save."
           }
         }
       }
@@ -3287,6 +3312,7 @@
       "selectAllOnPage": "Select all on page",
       "clearSelectionOnPage": "Clear selection on page",
       "selectAll": "Select all",
+      "selectRow": "Select row",
       "clearSelection": "Clear selection",
       "expandAll": "Expand all",
       "collapseAll": "Collapse all",

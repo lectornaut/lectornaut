@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import DataTableCheckbox from "@/components/table/DataTableCheckbox.vue"
 import SettingsMemoryRowActions from "@/components/app/settings/SettingsMemoryRowActions.vue"
 import SettingsIdentity from "@/components/app/settings/SettingsIdentity.vue"
 import { Item, ItemMedia } from "@/components/ui/item"
@@ -270,7 +271,7 @@ const columns = computed<ColumnDef<AppTableFeatures, IMemory>[]>(() => [
   {
     id: "select",
     header: ({ table }) =>
-      h(Checkbox, {
+      h(DataTableCheckbox, {
         modelValue:
           table.getIsAllPageRowsSelected() ||
           (table.getIsSomePageRowsSelected() && "indeterminate"),
@@ -282,7 +283,7 @@ const columns = computed<ColumnDef<AppTableFeatures, IMemory>[]>(() => [
       h(Checkbox, {
         modelValue: row.getIsSelected(),
         "onUpdate:modelValue": (value: unknown) => row.toggleSelected(!!value),
-        ariaLabel: t("components.dataTable.selectAll"),
+        ariaLabel: t("components.dataTable.selectRow"),
       }),
     enablePinning: true,
     enableSorting: false,
