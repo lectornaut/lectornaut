@@ -316,14 +316,27 @@ onBeforeUnmount(restoreSurfaceCorners)
 // its justify-between puts back/forward right beside the first tab and the
 // active tab sits flush on the surface. Measured from the cluster's LEFT edge
 // (fixed by the header inset): its right edge moves with this very width.
-const { left: clusterLeft } = useElementBounding(sidebarCluster)
-const { left: surfaceLeft } = useElementBounding(tabSurface)
+const { left: clusterLeft, update: updateClusterBounds } =
+  useElementBounding(sidebarCluster)
+const { left: surfaceLeft, update: updateSurfaceBounds } =
+  useElementBounding(tabSurface)
 const clusterReach = computed(() =>
   isMobile.value || !tabSurface.value
     ? 0
     : Math.max(0, surfaceLeft.value - clusterLeft.value - 8)
 )
 watch(clusterReach, () => nextTick(measureActiveTabJoin))
+
+// Entering/leaving fullscreen shows or hides the traffic lights, which snaps
+// the header inset (--tabbar-pl). That moves the cluster and tabs without
+// resizing anything, so no observer sees it: re-read positions and re-join.
+watch(macOSTrafficLightsVisible, () =>
+  nextTick(() => {
+    updateClusterBounds()
+    updateSurfaceBounds()
+    measureActiveTabJoin()
+  })
+)
 
 onMounted(() => {
   tabSurface.value = document.querySelector("[data-tab-surface]")
@@ -361,7 +374,7 @@ watch(copied, (isCopied) => {
         <div
           ref="windowControlsHeader"
           data-tauri-drag-region="deep"
-          class="flex min-w-0 items-center gap-2 p-2 pl-(--tabbar-pl) transition-[padding]"
+          class="flex min-w-0 items-center gap-2 p-2 pl-(--tabbar-pl)"
           :class="
             // One left inset for every sidebar layout, so the toggle never
             // moves (centred on the icon rail's column); only the macOS
@@ -373,13 +386,16 @@ watch(copied, (isCopied) => {
         >
           <div
             ref="sidebarCluster"
-            class="flex shrink-0 justify-between gap-2"
+            class="flex shrink-0 gap-2"
             :style="{
               // Spans the sidebar (less the inset and its own p-2), or on to
               // the content surface (clusterReach); back/forward sit at its end.
               minWidth: `max(calc(var(--sidebar-panel-width, 0px) - var(--tabbar-pl) - var(--spacing) * 2), ${clusterReach}px)`,
             }"
           >
+            <span class="inline-flex items-center">
+              <BackForth />
+            </span>
             <HoverCard
               :open="canPeek && sidebarPeekOpen"
               :open-delay="500"
@@ -412,9 +428,6 @@ watch(copied, (isCopied) => {
                 <MainSidebar preview />
               </HoverCardContent>
             </HoverCard>
-            <span class="inline-flex items-center">
-              <BackForth />
-            </span>
           </div>
           <!-- Full sidebar / open left panel: the cluster ends at the content
                surface, so the first tab starts flush with it and its left side

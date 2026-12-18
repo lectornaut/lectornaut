@@ -35,9 +35,6 @@
 
   body {
     @apply size-full;
-    @apply bg-linear-to-b;
-    @apply from-muted/95;
-    @apply to-secondary/90;
     @apply text-foreground;
     @apply text-base;
     @apply font-flex;
@@ -52,6 +49,14 @@
     @apply scrollbar-track-transparent;
     @apply accent-current;
     @apply antialiased;
+
+    /* Window chrome. --chrome-alpha sets how much native vibrancy shows
+       through (100% unless `data-vibrancy`); stops per mode below. */
+    background-image: linear-gradient(
+      to bottom,
+      color-mix(in oklab, var(--chrome-from) var(--chrome-alpha), transparent),
+      color-mix(in oklab, var(--chrome-to) var(--chrome-alpha), transparent)
+    );
   }
 
   /*
@@ -254,10 +259,58 @@
 
   /* Shell outline tone, see [data-tab-surface]::after. */
   --shell-edge: oklch(from var(--foreground) l c h / 12%);
+
+  /*
+    Window chrome gradient stops (body). The chrome spans `muted` and the
+    card/muted midpoint, lighter at the top in both modes, so it sits the
+    same mirrored distance off the content floor (light ~0.05 L off white,
+    dark ~0.06 off the 950 floor).
+  */
+  --chrome-from: color-mix(in oklab, var(--muted), var(--card));
+  --chrome-to: var(--muted);
 }
 
 :root[data-theme="dark"] {
   --shadow-ink: var(--color-black);
+  --chrome-from: var(--muted);
+  --chrome-to: color-mix(in oklab, var(--muted), var(--card));
+}
+
+/*
+  macOS desktop app: the native Sidebar material shows faintly through the
+  chrome, and barely through the panels, so the app reads as its opaque self
+  with a hint of wallpaper. Unlayered, so it beats the generated
+  `@layer base` defaults.
+*/
+:root[data-vibrancy] {
+  --chrome-alpha: 94%;
+  --bg-alpha: 96%;
+  --sidebar-alpha: 96%;
+}
+
+/*
+  Translucency off (Appearance toggle, or the OS Reduce Transparency setting):
+  every alpha back to 100%, the browser look exactly, plus an opaque <html>
+  base under it all since the window itself is `transparent: true`.
+  ponytail: native vibrancy still renders behind it; clear_vibrancy in Rust
+  if its GPU cost ever matters.
+*/
+:root[data-opaque] {
+  --chrome-alpha: 100%;
+  --bg-alpha: 100%;
+  --sidebar-alpha: 100%;
+
+  background-color: oklch(from var(--background) l c h / 100%);
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  :root {
+    --chrome-alpha: 100%;
+    --bg-alpha: 100%;
+    --sidebar-alpha: 100%;
+
+    background-color: oklch(from var(--background) l c h / 100%);
+  }
 }
 
 /*
@@ -1108,6 +1161,13 @@
   @apply border-b-popover/75;
 }
 
+/*
+  The body gradient is the window chrome. shadcn's inset variant paints
+  `bg-sidebar` on the wrapper (`has-data-[variant=inset]:`) and the inner
+  panel, which would stack a second tint over it and hide the vibrancy.
+  Translucency off is handled by `:root[data-opaque]`, not by these.
+*/
+[data-slot="sidebar-wrapper"],
 [data-slot="sidebar-inner"] {
   @apply bg-transparent!;
 }

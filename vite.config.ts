@@ -240,10 +240,7 @@ export default defineConfig({
     // loading eslint.config.mjs and floods the run with stack traces.
     !process.env.VITEST &&
       checker({
-        // vue-tsc already type-checks .ts AND .vue; `typescript: true` ran a
-        // second full TS program alongside it, and together they pushed
-        // dev-server startup past Node's ~4 GB heap (OOM under `tauri dev`).
-        // typescript: true,
+        typescript: true,
         vueTsc: true,
         eslint: {
           lintCommand: "eslint './src/**/*.{js,ts,cjs,mjs,vue}'",

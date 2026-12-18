@@ -1,4 +1,9 @@
-import { isTauri, platform, useIsFullscreen } from "@/composables/usePlatform"
+import {
+  isTauri,
+  platform,
+  useFullscreenEvents,
+  useIsFullscreen,
+} from "@/composables/usePlatform"
 import { invoke } from "@tauri-apps/api/core"
 import { useEventListener, useResizeObserver } from "@vueuse/core"
 import { onScopeDispose, watch, type Ref } from "vue"
@@ -8,6 +13,9 @@ export function useMacOSWindowControls(header: Ref<HTMLElement | null>) {
   if (!isTauri.value || platform.value !== "macos") return
 
   const isFullscreen = useIsFullscreen()
+  // The flag flips on AppKit's "will"; align_macos_window_controls no-ops
+  // until the window has left fullscreen, so re-sync on "did" too.
+  const fullscreenEvents = useFullscreenEvents()
   let frame = 0
   let disposed = false
   let syncing = false
@@ -58,7 +66,10 @@ export function useMacOSWindowControls(header: Ref<HTMLElement | null>) {
 
   useResizeObserver(header, schedule, { box: "border-box" })
   useEventListener(window, "resize", schedule)
-  watch([header, isFullscreen], schedule, { flush: "post", immediate: true })
+  watch([header, isFullscreen, fullscreenEvents], schedule, {
+    flush: "post",
+    immediate: true,
+  })
   onScopeDispose(() => {
     disposed = true
     cancelAnimationFrame(frame)

@@ -54,6 +54,17 @@ const node = computed(() =>
 
 const isFolder = computed(() => node.value?.type === "folder")
 
+// Split "report.final.pdf" into "report.final" + ".pdf" so only the stem
+// truncates and the extension stays visible. A leading dot (".env") or a
+// trailing one ("notes.") is not an extension.
+const nameParts = computed(() => {
+  const name = node.value?.name ?? ""
+  const dot = name.lastIndexOf(".")
+  return dot > 0 && dot < name.length - 1
+    ? { stem: name.slice(0, dot), ext: name.slice(dot) }
+    : { stem: name, ext: "" }
+})
+
 const isSelected = computed(() => selection?.isSelected(props.nodeId) ?? false)
 
 const isExpanded = computed(() =>
@@ -447,10 +458,14 @@ const showEmptyState = computed(
 
           <IconFile />
           <span
-            class="truncate"
+            class="flex min-w-0"
             :class="{ 'text-muted-foreground line-through': node.isArchived }"
+            :title="node.name"
           >
-            {{ node.name }}
+            <span class="truncate">{{ nameParts.stem }}</span>
+            <span v-if="nameParts.ext" class="shrink-0">
+              {{ nameParts.ext }}
+            </span>
           </span>
         </SidebarMenuButton>
         <DropdownMenu>

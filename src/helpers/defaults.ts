@@ -379,9 +379,8 @@ export type EditorFontSizeId = (typeof editorFontSizes)[number]["id"]
 
 export const defaultEditorFontSize: EditorFontSizeId = "base"
 
-// Renders the app shell (sidebar wrapper) transparent so the window's
-// native vibrancy/backdrop shows through. On by default to preserve the
-// translucent look the sidebar always had before this became a toggle.
+// Lets the window's native vibrancy/backdrop show through the page; off sets
+// `data-opaque` on <html> for a solid base (see index.css). On by default.
 export const defaultTranslucentSidebar = true
 
 // Suppresses non-essential motion (layout/panel transitions, animation

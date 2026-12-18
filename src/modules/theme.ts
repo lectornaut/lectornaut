@@ -1,4 +1,4 @@
-import { isTauri } from "@/composables/usePlatform"
+import { isTauri, platform } from "@/composables/usePlatform"
 import type {
   AccentId,
   BaseId,
@@ -99,6 +99,24 @@ export const initTheme = () => {
     () => themeSettings.value.pointerCursors,
     (enabled) => {
       document.documentElement.toggleAttribute("data-pointer-cursors", enabled)
+    },
+    { immediate: true, flush: "sync" }
+  )
+
+  // The macOS desktop app has the native Sidebar material behind the page
+  // (lib.rs apply_vibrancy); index.css thins the web layers over it there.
+  // Never changes at runtime, so no watcher.
+  document.documentElement.toggleAttribute(
+    "data-vibrancy",
+    isTauri.value && platform.value === "macos"
+  )
+
+  // Appearance → Disable translucency. index.css paints an opaque base under
+  // the whole page for `data-opaque`, covering the native vibrancy/Mica.
+  watch(
+    () => themeSettings.value.translucentSidebar,
+    (translucent) => {
+      document.documentElement.toggleAttribute("data-opaque", !translucent)
     },
     { immediate: true, flush: "sync" }
   )

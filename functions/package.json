@@ -35,8 +35,8 @@
     "@genkit-ai/middleware": "0.13.0",
     "@google-cloud/functions-framework": "5.0.5",
     "@modelcontextprotocol/sdk": "1.32.2",
-    "firebase-admin": "^14.6.0",
-    "firebase-functions": "7.4.0",
+    "firebase-admin": "^14.7.0",
+    "firebase-functions": "7.4.1",
     "genkit": "1.45.0",
     "handlebars": "^4.7.10",
     "mjml": "^5.4.1",
@@ -52,12 +52,12 @@
     "eslint": "^10.17.0",
     "eslint-config-prettier": "^10.2.0",
     "eslint-plugin-prettier": "^5.5.7",
-    "firebase-tools": "^15.39.0",
+    "firebase-tools": "^16.0.0",
     "globals": "^17.15.0",
-    "prettier": "^3.10.2",
+    "prettier": "^3.10.3",
     "prettier-plugin-organize-imports": "^4.3.0",
     "rimraf": "^6.1.5",
     "typescript": "^6.0.3",
-    "typescript-eslint": "^8.75.0"
+    "typescript-eslint": "^8.76.0"
   }
 }

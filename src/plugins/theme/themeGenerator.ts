@@ -43,21 +43,30 @@ const LIGHT_ACCENT_SHADES = {
   primary: 300,
   charts: [500, 600, 700, 800, 900],
 } as const
+// Charts 1–2 (the common two-series pair, and the first avatar tones) match
+// light, so a chart reads the same in both modes: 600 is the one shade near
+// 3:1 on both cards across every accent. Charts 3–5 step away from the floor.
 const DARK_ACCENT_SHADES = {
   primary: 700,
-  charts: [500, 400, 300, 200, 100],
+  charts: [500, 600, 400, 300, 200],
 } as const
 
 type ThemeTokens = Record<string, string>
 
+// Every alpha is 100% by default: with no native material behind the page
+// (the browser, Windows/Linux, translucency off) a translucent layer only
+// shows whatever the host paints, so the look stops being ours.
+// `:root[data-vibrancy]` in index.css lowers chrome/bg/sidebar where macOS
+// vibrancy is really there.
 export const BACKGROUND_ALPHA_DEFAULTS = {
-  "--bg-alpha": "50%",
+  "--bg-alpha": "100%",
+  "--chrome-alpha": "100%",
   "--card-alpha": "100%",
   "--popover-alpha": "100%",
   "--secondary-alpha": "100%",
   "--muted-alpha": "100%",
   "--accent-alpha": "100%",
-  "--sidebar-alpha": "50%",
+  "--sidebar-alpha": "100%",
   "--sidebar-primary-alpha": "100%",
   "--sidebar-accent-alpha": "100%",
   "--primary-alpha": "100%",
@@ -88,16 +97,19 @@ export const BACKGROUND_ALPHA_DEFAULTS = {
 // Per-source-token palette shades for the two base renderers. Both expand
 // through the shared `buildBaseTokens` graph, so only the source values (and,
 // for presets, the white/near-black background) differ between them.
-// - `muted` and `input` are half steps (150/250, 850/750): full shades read
-//   heavy on fields and switch tracks.
-// - Light `secondary` is 200, mirroring dark 900 vs muted 850: 100 vanished on
-//   the translucent chrome (white/50 over grey vibrancy lands on ~100).
-// - Destructive is measured on `card` (where it sits), so the heavier
-//   `secondary` doesn't push light red past 700.
+// - The surfaces mirror: each dark step sits ~1.25x the light step's distance
+//   from its floor (OKLab L off white / off the 950 floor), the usual allowance
+//   for dark UIs, so both modes read equally layered:
+//     card  0.027 / 0.034   muted  0.059 / 0.073
+//     secondary  0.078 / 0.095   input  0.105 / 0.122
+//   Tailwind's own stops are uneven at the dark end, hence 75/925/890.
+// - Same order in both modes: card < muted < secondary < input, away from the
+//   floor. (Dark used to put secondary == card, below muted.)
+// - Destructive is measured on `card` (where it sits).
 const PRESET_SOURCE_SHADES = {
   light: {
     foreground: 800,
-    card: 50,
+    card: 75,
     "card-foreground": 900,
     secondary: 200,
     muted: NEUTRAL_MUTED_SHADE.light,
@@ -106,12 +118,12 @@ const PRESET_SOURCE_SHADES = {
   },
   dark: {
     foreground: 200,
-    card: 900,
+    card: 925,
     "card-foreground": 100,
-    secondary: 900,
+    secondary: 850,
     muted: NEUTRAL_MUTED_SHADE.dark,
     "muted-foreground": 400,
-    input: 750,
+    input: 800,
   },
 } satisfies Record<
   ThemeMode,
@@ -129,15 +141,16 @@ const ACCENT_BASE_SOURCE_SHADES = {
     "muted-foreground": 600,
     input: 250,
   },
+  // Dark mirrors the light offsets above, as in the presets.
   dark: {
     background: 950,
     foreground: 50,
-    card: 900,
+    card: 925,
     "card-foreground": 100,
-    secondary: 900,
+    secondary: 850,
     muted: NEUTRAL_MUTED_SHADE.dark,
     "muted-foreground": 400,
-    input: 750,
+    input: 800,
   },
 } satisfies Record<
   ThemeMode,

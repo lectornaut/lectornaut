@@ -75,7 +75,9 @@ export function buildCustomAccentTokens(
     "--ring": ring,
     "--sidebar-ring": ring,
     "--chart-1": primary,
-    "--chart-2": mix(primary, contrastTarget, CHART_SPREAD[0]),
+    // A step deeper in both modes, as the presets' 500 → 600 pair, so a
+    // two-series chart reads the same in light and dark.
+    "--chart-2": mix(primary, DARK_SURFACE_COLOR, CHART_SPREAD[0]),
     "--chart-3": mix(primary, contrastTarget, CHART_SPREAD[1]),
     "--chart-4": mix(primary, contrastTarget, CHART_SPREAD[2]),
     "--chart-5": mix(primary, contrastTarget, CHART_SPREAD[3]),

@@ -24,14 +24,6 @@ const { sidebarOpen, sidebarPinned, sidebarExpanded } =
 
 const themeStore = useThemeStore()
 const { themeSettings } = storeToRefs(themeStore)
-// The OS Reduce Transparency setting wins over the in-app toggle. On macOS
-// Tauri the native vibrancy view already goes opaque; this covers browsers.
-const reduceTransparency = useMediaQuery(
-  "(prefers-reduced-transparency: reduce)"
-)
-const isSidebarTranslucent = computed(
-  () => themeSettings.value.translucentSidebar && !reduceTransparency.value
-)
 
 // shadcn's `open` means "showing the full-width sidebar"; useSidebarAppearance
 // maps the pin, expand/collapse and layout switches to full / rail / hidden.
@@ -150,7 +142,6 @@ onBeforeUnmount(() =>
 <template>
   <SidebarProvider
     :open="providerOpen"
-    :class="{ 'bg-transparent!': isSidebarTranslucent }"
     :style="{
       '--sidebar-width': `${SIDEBAR_FULL_REM.default}rem`,
       '--sidebar-width-icon': `${railRem}rem`,

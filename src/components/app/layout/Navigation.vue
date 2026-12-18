@@ -70,10 +70,12 @@ defineExpose({ openEdit: () => (editOpen.value = true) })
             <!-- Active fill is the shell-edge ink (foreground at low alpha),
                  not opaque sidebar-accent: the window is translucent, and
                  muted sat at the backdrop's own value, so the item vanished.
-                 The hover: copy outranks shadcn's later hover:bg-sidebar-accent. -->
+                 The hover: copy outranks shadcn's later hover:bg-sidebar-accent.
+                 Hover and press use the same ink at half strength, a step
+                 toward active (opaque muted read as a pasted-on patch). -->
             <SidebarMenuButton
               :class="[
-                'group-has-[.router-link-active]/nav:text-sidebar-accent-foreground group-has-[.router-link-active]/nav:bg-(--shell-edge) group-has-[.router-link-active]/nav:hover:bg-(--shell-edge)',
+                'group-has-[.router-link-active]/nav:text-sidebar-accent-foreground group-has-[.router-link-active]/nav:bg-(--shell-edge) hover:bg-(--shell-edge)/50 group-has-[.router-link-active]/nav:hover:bg-(--shell-edge) active:bg-(--shell-edge)/50',
                 RAIL_LABEL_BUTTON_CLASS,
               ]"
               :tooltip="

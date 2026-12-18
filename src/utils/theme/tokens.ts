@@ -15,6 +15,7 @@ import {
   DESTRUCTIVE_FAMILY,
   DESTRUCTIVE_SHADE,
   LIGHT_SURFACE_SHADE,
+  paletteBetween,
   paletteVar,
 } from "./families.ts"
 
@@ -23,12 +24,13 @@ import {
 // Raw palette value (an oklch string in Tailwind v4) straight from the JS
 // colors object. Throws loudly at generation time if a family/shade is absent.
 export function paletteColor(family: string, shade: number): string {
-  // Half step, as in `paletteVar` (sRGB midpoint: close enough for contrast).
-  if (shade % 100 === 50 && shade > 50 && shade < 950) {
+  // In-between shade, as in `paletteVar` (sRGB mix: close enough for contrast).
+  const between = paletteBetween(shade)
+  if (between) {
     return mix(
-      paletteColor(family, shade - 50),
-      paletteColor(family, shade + 50),
-      0.5
+      paletteColor(family, between.lo),
+      paletteColor(family, between.hi),
+      between.weight
     )
   }
   const palette = (colors as Record<string, Record<number, string>>)[family]

@@ -1,3 +1,4 @@
+import { invoke } from "@tauri-apps/api/core"
 import type { UnlistenFn } from "@tauri-apps/api/event"
 import { Image } from "@tauri-apps/api/image"
 import {
@@ -67,6 +68,10 @@ export const platform = computed(() => {
 
 // Global fullscreen state
 const isFullscreenState = shallowRef(false)
+// Bumped on every native will/did fullscreen event (macOS), so work that needs
+// the transition finished (traffic-light alignment) can re-run on "did" even
+// though the flag already flipped on "will".
+const fullscreenEvents = shallowRef(0)
 let unlisten: UnlistenFn | undefined
 let initPromise: Promise<void> | null = null
 
@@ -88,6 +93,18 @@ const initFullscreenListener = (): void => {
     if (!win) return
 
     isFullscreenState.value = await win.isFullscreen()
+    if (platform.value === "macos") {
+      // AppKit's will/did notifications: "will" lands as the traffic lights
+      // hide or show, so the header inset moves with them. Polling
+      // isFullscreen() on resize lags the whole animation (and would
+      // overwrite these with stale values mid-transition).
+      unlisten = await win.listen<boolean>("macos-fullscreen", (event) => {
+        isFullscreenState.value = event.payload
+        fullscreenEvents.value++
+      })
+      await invoke("observe_macos_fullscreen")
+      return
+    }
     unlisten = await win.onResized(async () => {
       isFullscreenState.value = await win.isFullscreen()
     })
@@ -111,6 +128,15 @@ export function useIsFullscreen(): Readonly<Ref<boolean>> {
   })
 
   return readonly(isFullscreenState)
+}
+
+/** Counts native fullscreen will/did events (macOS); see `fullscreenEvents`. */
+export function useFullscreenEvents(): Readonly<Ref<number>> {
+  onMounted(() => {
+    initFullscreenListener()
+  })
+
+  return readonly(fullscreenEvents)
 }
 
 /** Whether macOS overlay traffic lights currently occupy the window content. */

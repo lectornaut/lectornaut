@@ -81,21 +81,43 @@ export const DESTRUCTIVE_FAMILY = "red" satisfies AccentFamily
 export const RING_SHADE = { light: 400, dark: 600 } as const
 
 // Neutral `muted` (hover row) shade: the surface a preset accent's ring is
-// checked against, since every preset base floor is near-neutral. Both are half
-// steps (150 = 100/200 midpoint, 850 = 800/900): a full step lighter collides
-// with `secondary` and vanishes on `card`, the full shade reads heavy.
-export const NEUTRAL_MUTED_SHADE = { light: 150, dark: 850 } as const
+// checked against, since every preset base floor is near-neutral. Both sit
+// between palette stops: light 150 is ~0.06 L off white, dark 890 is ~0.07 off
+// the 950 floor (dark steps run ~1.25x light so they read the same).
+export const NEUTRAL_MUTED_SHADE = { light: 150, dark: 890 } as const
 
 // Light 700, not 600: destructive text sits on its own 10% tint
 // (`text-destructive` on `bg-destructive/10`), which 600 can't clear at AA.
 export const DESTRUCTIVE_SHADE = { light: 700, dark: 400 } as const
 
-// `var(--color-<family>-<shade>)` — a Tailwind palette CSS variable. Pure
-// string builder, safe to call from build-time and runtime alike. A half step
-// (150, 250, ...) is the oklab midpoint of its two neighbours.
-export function paletteVar(family: string, shade: number): string {
-  if (shade % 100 === 50 && shade > 50 && shade < 950) {
-    return `color-mix(in oklab, var(--color-${family}-${shade - 50}), var(--color-${family}-${shade + 50}))`
+// Tailwind's palette stops. A shade between two of them (75, 150, 925, ...)
+// is interpolated: Tailwind's steps are uneven (50→100 moves ~0.025 L, 950→900
+// ~0.07), so mirrored light/dark surfaces need in-between shades.
+const PALETTE_STOPS = [
+  50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 950,
+] as const
+
+// Neighbouring stops and how far `shade` sits toward `hi` (0..1), or null for
+// an exact stop.
+export function paletteBetween(
+  shade: number
+): { lo: number; hi: number; weight: number } | null {
+  if ((PALETTE_STOPS as readonly number[]).includes(shade)) return null
+  const hi = PALETTE_STOPS.find((stop) => stop > shade)
+  const lo = [...PALETTE_STOPS].reverse().find((stop) => stop < shade)
+  if (hi === undefined || lo === undefined) {
+    throw new Error(`Shade ${shade} is outside the palette`)
   }
-  return `var(--color-${family}-${shade})`
+  return { lo, hi, weight: (shade - lo) / (hi - lo) }
+}
+
+// `var(--color-<family>-<shade>)` — a Tailwind palette CSS variable. Pure
+// string builder, safe to call from build-time and runtime alike. An
+// in-between shade is an oklab mix of its two neighbouring stops.
+export function paletteVar(family: string, shade: number): string {
+  const between = paletteBetween(shade)
+  if (!between) return `var(--color-${family}-${shade})`
+  const { lo, hi, weight } = between
+  const hiPart = weight === 0.5 ? "" : ` ${Math.round(weight * 100)}%`
+  return `color-mix(in oklab, var(--color-${family}-${lo}), var(--color-${family}-${hi})${hiPart})`
 }

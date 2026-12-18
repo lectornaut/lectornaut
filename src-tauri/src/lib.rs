@@ -424,6 +424,7 @@ pub fn run() {
             file_capture::set_file_capture_drag_enabled,
             file_capture::preview_file_path,
             window_controls::align_macos_window_controls,
+            window_controls::observe_macos_fullscreen,
             set_tray_visible,
             autostart_status,
             set_dock_icon

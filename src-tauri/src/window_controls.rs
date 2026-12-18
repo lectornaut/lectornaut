@@ -89,6 +89,73 @@ pub fn align_macos_window_controls(
     }
 }
 
+/// Emits `macos-fullscreen` (bool) to the calling window when AppKit starts
+/// entering/leaving fullscreen ("will", the moment the traffic lights hide or
+/// show) and again when it finishes ("did"). The webview's own fullscreen flag
+/// only settles after the animation, so layout keyed off it lagged the lights.
+/// Once per window: later calls (e.g. a webview reload) are no-ops.
+#[tauri::command]
+pub fn observe_macos_fullscreen(window: tauri::WebviewWindow) -> Result<(), String> {
+    #[cfg(target_os = "macos")]
+    {
+        use block2::RcBlock;
+        use core::ptr::NonNull;
+        use objc2::{runtime::AnyObject, MainThreadMarker};
+        use objc2_app_kit::{
+            NSWindow, NSWindowDidEnterFullScreenNotification,
+            NSWindowDidExitFullScreenNotification, NSWindowWillEnterFullScreenNotification,
+            NSWindowWillExitFullScreenNotification,
+        };
+        use objc2_foundation::{NSNotification, NSNotificationCenter};
+        use std::{collections::HashSet, sync::Mutex};
+        use tauri::Emitter;
+
+        static OBSERVED: Mutex<Option<HashSet<String>>> = Mutex::new(None);
+        let _mtm = MainThreadMarker::new().ok_or("Fullscreen observer requires the main thread")?;
+        {
+            let mut observed = OBSERVED.lock().map_err(|error| error.to_string())?;
+            if !observed.get_or_insert_with(HashSet::new).insert(window.label().to_string()) {
+                return Ok(());
+            }
+        }
+        let ns_window = window.ns_window().map_err(|error| error.to_string())?;
+        let ns_window = unsafe { &*(ns_window as *const NSWindow) };
+        let object: &AnyObject = ns_window.as_ref();
+        let center = NSNotificationCenter::defaultCenter();
+        let names = unsafe {
+            [
+                (NSWindowWillEnterFullScreenNotification, true),
+                (NSWindowDidEnterFullScreenNotification, true),
+                (NSWindowWillExitFullScreenNotification, false),
+                (NSWindowDidExitFullScreenNotification, false),
+            ]
+        };
+        for (name, fullscreen) in names {
+            let target = window.clone();
+            let block = RcBlock::new(move |_: NonNull<NSNotification>| {
+                let _ = target.emit_to(target.label(), "macos-fullscreen", fullscreen);
+            });
+            let token = unsafe {
+                center.addObserverForName_object_queue_usingBlock(
+                    Some(name),
+                    Some(object),
+                    None,
+                    &block,
+                )
+            };
+            // ponytail: observers live as long as the window (one set per
+            // label); AppKit stops posting once the NSWindow is gone.
+            std::mem::forget(token);
+        }
+        Ok(())
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        let _ = window;
+        Err("Fullscreen observation is only supported on macOS".into())
+    }
+}
+
 #[cfg(all(test, target_os = "macos"))]
 mod tests {
     use super::control_geometry;

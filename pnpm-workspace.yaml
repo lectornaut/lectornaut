@@ -140,6 +140,7 @@ minimumReleaseAgeExclude:
   - "@tiptap/starter-kit@3.33.0"
   - "@tiptap/suggestion@3.33.0"
   - "@tiptap/vue-3@3.33.0"
+  - vue-router@5.7.5
 
 permissions:
   "@tanstack/vue-hotkeys":
