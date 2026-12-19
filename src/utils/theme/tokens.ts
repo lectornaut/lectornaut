@@ -12,11 +12,10 @@ import { getContrastRatio, mix, parseCssColor, rgbToHex } from "./color.ts"
 import {
   ANCHOR_FAMILY,
   DARK_SURFACE_SHADE,
-  DESTRUCTIVE_FAMILY,
-  DESTRUCTIVE_SHADE,
   LIGHT_SURFACE_SHADE,
   paletteBetween,
   paletteVar,
+  STATUS_SHADE,
 } from "./families.ts"
 
 // ── Palette readers ─────────────────────────────────────────────────────────
@@ -80,6 +79,11 @@ export function pickContrastVar(color: string): string {
 //
 // `muted-foreground` on `muted` (hover row / muted surface): WCAG AA body.
 export const MUTED_TEXT_MIN_CONTRAST = 4.5
+// `--link` (accent-coloured text) is AA body text too, but preset accents are
+// checked against the NEUTRAL hover surface while tinted bases (zinc, mauve,
+// olive...) sit a hair darker; the headroom keeps every base x accent pair
+// above 4.5 on its own hover row (4.5 alone left 9 of 360 at 4.40-4.49).
+export const LINK_MIN_CONTRAST = 4.8
 // `text-destructive` sits on its own tint (`bg-destructive/10` in light,
 // `/20` in dark on the button) over the base floor; it must reach AA there.
 export const DESTRUCTIVE_TINT = { light: 0.1, dark: 0.2 } as const
@@ -134,7 +138,12 @@ export const DESTRUCTIVE_TOKEN_NAMES = [
   "--destructive-foreground",
 ] as const
 
-export function readableDestructiveShade(
+// success / warning / info: same rule, text-only (no filled buttons, so no
+// `-foreground` pair).
+export const STATUS_TOKEN_NAMES = ["--success", "--warning", "--info"] as const
+
+export function readableStatusShade(
+  family: string,
   floor: string,
   mode: "light" | "dark"
 ): number {
@@ -142,13 +151,13 @@ export function readableDestructiveShade(
   // mixed in, so a darker (or tinted) floor can't slip under AA.
   const step = mode === "light" ? 100 : -100
   const reads = (shade: number) => {
-    const red = paletteColor(DESTRUCTIVE_FAMILY, shade)
+    const hue = paletteColor(family, shade)
     return (
-      getContrastRatio(red, mix(floor, red, DESTRUCTIVE_TINT[mode])) >=
+      getContrastRatio(hue, mix(floor, hue, DESTRUCTIVE_TINT[mode])) >=
       MUTED_TEXT_MIN_CONTRAST
     )
   }
-  let shade: number = DESTRUCTIVE_SHADE[mode]
+  let shade: number = STATUS_SHADE[mode]
   while (shade + step >= 100 && shade + step <= 900 && !reads(shade)) {
     shade += step
   }
@@ -213,6 +222,7 @@ export const BASE_TOKEN_GRAPH: readonly BaseTokenEntry[] = [
 export const BASE_TOKEN_NAMES = [
   ...BASE_TOKEN_GRAPH.map((entry) => `--${entry.token}`),
   ...DESTRUCTIVE_TOKEN_NAMES,
+  ...STATUS_TOKEN_NAMES,
 ]
 
 export const BACKGROUND_TOKENS = new Map([
@@ -229,7 +239,7 @@ export const BACKGROUND_TOKENS = new Map([
   ["--destructive", "--destructive-alpha"],
 ])
 
-// The 9 accent tokens, in emission order. Accents don't form a clean
+// The 10 accent tokens, in emission order. Accents don't form a clean
 // source/alias graph (presets pick discrete shades, custom blends derived
 // steps), so this is just the shared name list for the runtime clear-list.
 export const ACCENT_TOKEN_NAMES = [
@@ -237,6 +247,7 @@ export const ACCENT_TOKEN_NAMES = [
   "--primary-foreground",
   "--ring",
   "--sidebar-ring",
+  "--link",
   "--chart-1",
   "--chart-2",
   "--chart-3",

@@ -76,14 +76,14 @@ const syncIcon = computed(() => {
 const syncIconClass = computed(() => {
   if (syncState.value === "error") return "text-destructive"
   if (syncState.value === "offline") return "text-muted-foreground"
-  if (syncState.value === "synced") return "text-emerald-600"
+  if (syncState.value === "synced") return "text-success"
   return "text-muted-foreground"
 })
 
 const syncBadgeClass = computed(() => {
   if (syncState.value === "error") return "bg-destructive/10 text-destructive"
   if (syncState.value === "offline") return "bg-muted text-muted-foreground"
-  if (syncState.value === "synced") return "bg-emerald-500/10 text-emerald-600"
+  if (syncState.value === "synced") return "bg-success/10 text-success"
   return "bg-secondary text-secondary-foreground"
 })
 

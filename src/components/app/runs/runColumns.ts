@@ -294,6 +294,7 @@ export function runColumns(
     },
     {
       accessorKey: "changesCount",
+      meta: { align: "end" },
       header: ({ column }) =>
         h(DataTableColumnHeader, {
           column: toUnknownColumn(column),
@@ -309,6 +310,7 @@ export function runColumns(
     },
     {
       accessorKey: "totalTokens",
+      meta: { align: "end" },
       header: ({ column }) =>
         h(DataTableColumnHeader, {
           column: toUnknownColumn(column),
@@ -324,6 +326,7 @@ export function runColumns(
     },
     {
       accessorKey: "costUsd",
+      meta: { align: "end" },
       header: ({ column }) =>
         h(DataTableColumnHeader, {
           column: toUnknownColumn(column),
@@ -391,6 +394,7 @@ export function runColumns(
     },
     {
       accessorKey: "durationMs",
+      meta: { align: "end" },
       header: ({ column }) =>
         h(DataTableColumnHeader, {
           column: toUnknownColumn(column),

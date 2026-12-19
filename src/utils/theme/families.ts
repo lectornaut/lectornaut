@@ -76,6 +76,14 @@ export const DARK_SURFACE_SHADE = 950
 // delete buttons teal. Starting shades: red-700 light (shadcn's 600 can't
 // clear AA on its own tint), the softer red-400 dark.
 export const DESTRUCTIVE_FAMILY = "red" satisfies AccentFamily
+// The other status roles follow the same rule: fixed hues, never the accent,
+// so "saved" is green and "careful" is amber on every theme. Named by job
+// (`text-success`), not by swatch (`text-green-600`).
+export const STATUS_FAMILIES = {
+  success: "green",
+  warning: "amber",
+  info: "blue",
+} as const satisfies Record<string, AccentFamily>
 // Focus-ring starting shade per mode; `readableShade` steps it outward until
 // it clears RING_MIN_CONTRAST on the surface it lands on.
 export const RING_SHADE = { light: 400, dark: 600 } as const
@@ -86,9 +94,10 @@ export const RING_SHADE = { light: 400, dark: 600 } as const
 // the 950 floor (dark steps run ~1.25x light so they read the same).
 export const NEUTRAL_MUTED_SHADE = { light: 150, dark: 890 } as const
 
-// Light 700, not 600: destructive text sits on its own 10% tint
+// Light 700, not 600: status text sits on its own 10% tint
 // (`text-destructive` on `bg-destructive/10`), which 600 can't clear at AA.
-export const DESTRUCTIVE_SHADE = { light: 700, dark: 400 } as const
+// Shared by every status hue as its starting shade.
+export const STATUS_SHADE = { light: 700, dark: 400 } as const
 
 // Tailwind's palette stops. A shade between two of them (75, 150, 925, ...)
 // is interpolated: Tailwind's steps are uneven (50→100 moves ~0.025 L, 950→900

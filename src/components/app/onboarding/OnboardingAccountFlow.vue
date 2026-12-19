@@ -300,7 +300,7 @@ const { displayPhotoURL, isBusy, uploadProfilePhoto, removeProfilePhoto } =
                   </Tooltip>
                   <Tooltip v-else-if="usernameAvailable === true">
                     <TooltipTrigger as-child>
-                      <IconCheck class="text-green-500" />
+                      <IconCheck class="text-success" />
                     </TooltipTrigger>
                     <TooltipContent>
                       {{ t("settings.account.username.available") }}

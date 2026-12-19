@@ -64,27 +64,27 @@ export const runUpdateModeOptions: RunOption[] = [
 ]
 
 const STATUS_TEXT: Record<string, string> = {
-  success: "text-green-600 dark:text-green-400",
-  applied: "text-green-600 dark:text-green-400",
-  partially_applied: "text-amber-600 dark:text-amber-400",
-  queued: "text-blue-600 dark:text-blue-400",
-  running: "text-blue-600 dark:text-blue-400",
+  success: "text-success",
+  applied: "text-success",
+  partially_applied: "text-warning",
+  queued: "text-info",
+  running: "text-info",
   awaiting_review: "text-violet-600 dark:text-violet-400",
-  error: "text-red-600 dark:text-red-400",
-  blocked: "text-amber-600 dark:text-amber-400",
+  error: "text-destructive",
+  blocked: "text-warning",
   cancelled: "text-muted-foreground",
   skipped: "text-muted-foreground",
 }
 
 const STATUS_DOT: Record<string, string> = {
-  success: "bg-green-500",
-  applied: "bg-green-500",
-  partially_applied: "bg-amber-500",
-  queued: "bg-blue-500",
-  running: "bg-blue-500",
+  success: "bg-success",
+  applied: "bg-success",
+  partially_applied: "bg-warning",
+  queued: "bg-info",
+  running: "bg-info",
   awaiting_review: "bg-violet-500",
-  error: "bg-red-500",
-  blocked: "bg-amber-500",
+  error: "bg-destructive",
+  blocked: "bg-warning",
   cancelled: "bg-muted-foreground",
   skipped: "bg-muted-foreground",
 }

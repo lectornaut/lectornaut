@@ -253,7 +253,10 @@ useInfiniteScroll(
           label="Loading activity history..."
         />
 
-        <div v-else-if="error" class="rounded-surface space-y-2 border p-2">
+        <div
+          v-else-if="error"
+          class="rounded-in-overlay/2 space-y-2 border p-2"
+        >
           <div class="text-destructive flex items-start gap-2 text-xs">
             <IconAlertTriangle />
             <span>{{ error }}</span>
@@ -266,7 +269,7 @@ useInfiniteScroll(
 
         <Empty
           v-else-if="logs.length === 0"
-          class="rounded-surface border border-dashed p-6"
+          class="rounded-in-overlay/2 border border-dashed p-6"
         >
           <EmptyHeader>
             <EmptyMedia variant="icon">

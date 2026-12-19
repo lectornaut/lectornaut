@@ -190,7 +190,7 @@ const handleSubmit = async () => {
     :open="isOpen"
     @update:open="(next: boolean) => !isSaving && guard.onOpenChange(next)"
   >
-    <DialogContent class="sm:max-w-2xl">
+    <DialogContent class="sm:max-w-xl">
       <DialogHeader>
         <DialogTitle>
           {{

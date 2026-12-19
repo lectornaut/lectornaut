@@ -235,7 +235,7 @@ const formatCreatedAt = (
                         <ItemMedia v-else>
                           <AppAvatar
                             :src="member.user?.photoURL"
-                            :name="member.user?.displayName"
+                            :name="memberDisplayName(member)"
                           />
                         </ItemMedia>
                         <SettingsIdentity
@@ -244,7 +244,9 @@ const formatCreatedAt = (
                             isAgentMembership(member)
                               ? member.agent.description ||
                                 t('settings.members.agentSubtitle')
-                              : member.user?.email
+                              : member.user?.displayName
+                                ? member.user.email
+                                : undefined
                           "
                         >
                           <template #badges>

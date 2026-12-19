@@ -1,5 +1,8 @@
 <script lang="ts" setup generic="TData extends RowData">
-import type { AppTableFeatures } from "@/components/table/features"
+import {
+  isEndAligned,
+  type AppTableFeatures,
+} from "@/components/table/features"
 import { IconArrowDown, IconArrowUp, IconEyeOff } from "@/data/icons"
 import type { Column, RowData } from "@tanstack/vue-table"
 
@@ -20,6 +23,9 @@ defineOptions({
         <DataTableSortButton
           :direction="column.getIsSorted() || null"
           class="data-[state=open]:bg-accent"
+          :class="
+            isEndAligned(column.columnDef.meta) && '-mr-3 ml-0 flex-row-reverse'
+          "
         >
           {{ title }}
         </DataTableSortButton>

@@ -79,7 +79,7 @@ const editor = useEditor({
       "aria-multiline": "true",
       role: "textbox",
       class:
-        "composer-input prose prose-sm dark:prose-invert max-w-none max-h-64 w-full flex-1 overflow-y-auto p-3 text-base outline-none md:text-sm",
+        "composer-input prose prose-sm dark:prose-invert max-w-none max-h-64 w-full flex-1 overflow-y-auto px-[9px] pt-[9px] pb-[6px] group-has-[>[data-align=block-start]]/input-group:pt-[6px] text-base outline-none md:text-sm",
     },
     // Enter sends, Shift+Enter breaks the line (same as the old textarea).
     // These props run BEFORE extension keymaps and input rules, so Enter is

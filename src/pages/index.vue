@@ -45,7 +45,7 @@ const { t } = useI18n()
                     <span>{{ t("pages.home.personal") }}</span>
                   </div>
                   <Badge variant="secondary">
-                    <span class="text-primary">
+                    <span>
                       {{ t("pages.home.free") }}
                     </span>
                   </Badge>
@@ -101,7 +101,7 @@ const { t } = useI18n()
                     <span class="text-muted-foreground line-through">
                       $10/mo
                     </span>
-                    <span class="text-primary">$8/mo</span>
+                    <span>$8/mo</span>
                   </Badge>
                 </AlertTitle>
                 <AlertDescription
@@ -165,7 +165,7 @@ const { t } = useI18n()
                     <span class="text-muted-foreground line-through">
                       $16/user/mo
                     </span>
-                    <span class="text-primary"> $14/user/mo </span>
+                    <span> $14/user/mo </span>
                   </Badge>
                 </AlertTitle>
                 <AlertDescription
@@ -221,7 +221,7 @@ const { t } = useI18n()
                     </Badge>
                   </div>
                   <Badge variant="secondary">
-                    <span class="text-primary">
+                    <span>
                       {{ t("pages.home.contactUs") }}
                     </span>
                   </Badge>

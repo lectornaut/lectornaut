@@ -57,3 +57,11 @@ export const features = tableFeatures({
 })
 
 export type AppTableFeatures = typeof features
+
+/**
+ * Column-level alignment: `meta: { align: "end" }` right-aligns a column's
+ * header and cells together, so quantities (counts, tokens, cost, duration)
+ * line up by their ones/tens/hundreds. Dates and text stay start-aligned.
+ */
+export const isEndAligned = (meta: unknown) =>
+  (meta as { align?: "start" | "end" } | undefined)?.align === "end"

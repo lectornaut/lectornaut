@@ -71,6 +71,12 @@ type GenerateMiddlewareRef = ReturnType<typeof retry>
  */
 const TOKEN_BYTES_PER_TOKEN = 3
 const DEFAULT_MAX_INPUT_TOKENS = 200_000
+// Inline files (base64 data URIs) are billed by the model per image or
+// page, not per byte, so their bytes would wildly overcount (a 400 KB PDF
+// alone reads as ~170k "tokens"). Count each as a flat allowance instead.
+// ponytail: flat guess, a long scanned PDF costs more; the provider still
+// rejects a real overflow, this guard is only the cheap pre-check.
+const MEDIA_TOKEN_ESTIMATE = 3_000
 
 const EMAIL_RE = /[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}/gi
 const PHONE_RE = /\+?\d[\d\s\-().]{7,}\d/g
@@ -180,8 +186,20 @@ export function tokenBudgetMiddleware(
   maxInputTokens: number = DEFAULT_MAX_INPUT_TOKENS
 ): ModelMiddleware {
   return async (req, next) => {
-    const serialized = JSON.stringify(req.messages ?? [])
-    const estimatedTokens = Math.ceil(serialized.length / TOKEN_BYTES_PER_TOKEN)
+    let mediaTokens = 0
+    const serialized = JSON.stringify(req.messages ?? [], (key, value) => {
+      if (
+        key === "url" &&
+        typeof value === "string" &&
+        value.startsWith("data:")
+      ) {
+        mediaTokens += MEDIA_TOKEN_ESTIMATE
+        return ""
+      }
+      return value
+    })
+    const estimatedTokens =
+      Math.ceil(serialized.length / TOKEN_BYTES_PER_TOKEN) + mediaTokens
     if (estimatedTokens > maxInputTokens) {
       throw new HttpsError(
         "resource-exhausted",

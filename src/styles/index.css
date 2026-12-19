@@ -175,9 +175,13 @@
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
   --color-destructive-foreground: var(--destructive-foreground);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-info: var(--info);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
+  --color-link: var(--link);
   --color-chart-1: var(--chart-1);
   --color-chart-2: var(--chart-2);
   --color-chart-3: var(--chart-3);
@@ -251,8 +255,9 @@
 /*
   Shadow ink
   - Shadows pick up the surface's own hue instead of pure black: light mode
-    borrows the (family-tinted) card text color; dark mode stays black, where
-    a tinted shadow would read as a glow.
+    borrows the (family-tinted) card text color. Dark mode can't borrow a
+    LIGHT ink (it would read as a glow), so it deepens the dark floor itself
+    toward black: still a shadow, but carrying the base family's hue.
 */
 :root {
   --shadow-ink: var(--card-foreground);
@@ -271,7 +276,7 @@
 }
 
 :root[data-theme="dark"] {
-  --shadow-ink: var(--color-black);
+  --shadow-ink: color-mix(in oklab, var(--background), var(--color-black) 70%);
   --chrome-from: var(--muted);
   --chrome-to: color-mix(in oklab, var(--muted), var(--card));
 }
@@ -374,6 +379,19 @@
   @apply rounded-in-2xl/1.25;
 }
 
+/* Chips inside the chat composer nest in its 22px corner from 10px in
+   (AiChatComposer pads every edge to 10px): the chip is 12px, and its media
+   tile, a further 5px in (p-1 + 1px border), is 7px. */
+[data-slot="input-group"] [data-slot="attachment"][data-size="xs"].rounded-2xl {
+  @apply rounded-in-overlay/2.5;
+}
+
+[data-slot="input-group"]
+  [data-slot="attachment"][data-size="xs"].rounded-2xl
+  > [data-slot="attachment-media"].rounded-2xl {
+  @apply rounded-in-overlay/3.75;
+}
+
 /* A kbd tucked into a tooltip's `pr-1.5 py-1.5` corner. */
 [data-slot="tooltip-content"].rounded-xl [data-slot="kbd"] {
   @apply rounded-in-xl/1.5;
@@ -438,6 +456,28 @@
     etc.). Keep component styling in this layer so Tailwind can scope it.
 */
 @layer components {
+  /* Field errors: red text alone fails anyone who can't tell the red apart,
+     so every FieldError carries the same warning glyph Alert uses
+     (`IconCircleAlert` = Phosphor WarningCircle, regular weight), drawn from
+     currentColor and centred on the first line box. Styled here, keyed on the
+     shadcn data-slot, so `ui/field` stays stock. */
+  [data-slot="field-error"] {
+    position: relative;
+    padding-inline-start: 1.375em;
+
+    &::before {
+      content: "";
+      position: absolute;
+      inset-inline-start: 0;
+      top: calc((1lh - 1em) / 2);
+      width: 1em;
+      height: 1em;
+      background-color: currentcolor;
+      mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 256 256'%3E%3Cpath d='M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Zm-8-80V80a8,8,0,0,1,16,0v56a8,8,0,0,1-16,0Zm20,36a12,12,0,1,1-12-12A12,12,0,0,1,140,172Z'/%3E%3C/svg%3E")
+        center / contain no-repeat;
+    }
+  }
+
   #nprogress {
     @apply pointer-events-none;
 
@@ -1018,6 +1058,14 @@
   --ms-flow-codeblock-y: 0.5em;
   --ms-flow-table-y: 0.5em;
 
+  /* Reading measure: the chat column is 4xl wide so code, tables and
+     generated UI get room, but prose that wide runs past ~100 characters a
+     line. Cap the text-carrying blocks at ~70 characters (the 45-75 band);
+     code blocks, tables, images and custom nodes keep the full column. */
+  & :is(.paragraph-node, .heading-node, .list-node, .blockquote) {
+    max-inline-size: 70ch;
+  }
+
   &
     > .node-slot:has(+ .node-slot :is(.code-block-container, .table-node))
     > .node-content
@@ -1065,6 +1113,40 @@
 */
 .tiptap[contenteditable="false"] .code-block-language {
   @apply hidden;
+}
+
+/* Popper content: animate in, never transition
+  - shadcn's popover contents carry `duration-100` to time their zoom-in, but
+    that class also sets `transition-duration`, and with no
+    `transition-property` the default is `all`. reka sizes them from
+    `--reka-*-available-height`, which it updates right after opening (the
+    sidebar peek went 256px -> 622px), so the card visibly STRETCHED to its
+    height over 100ms. Popper content has no intended transitions; switch
+    them off here. Base layer, so an explicit `transition-*` utility on a
+    content element still wins.
+*/
+@layer base {
+  [data-reka-popper-content-wrapper] > * {
+    transition-property: none;
+  }
+}
+
+/* Accent-coloured text uses `--link`, never `--primary`
+  - `--primary` is a pale FILL shade (subtle by choice), ~1.3-2:1 as text.
+    `--link` is the same hue stepped to AA (4.5) on the hover surface, so
+    every clickable piece of text shares one readable colour.
+  - shadcn's `link` variants and the description-link hover hardcode
+    `text-primary`; redirect them here, keyed on their data-slots, so
+    `ui/*` stays stock. Unlayered so it beats the `utilities` layer.
+*/
+:is([data-slot="button"], [data-slot="badge"])[data-variant="link"],
+:is(
+    [data-slot="field-description"],
+    [data-slot="item-description"],
+    [data-slot="empty-description"]
+  )
+  > a:hover {
+  color: var(--color-link);
 }
 
 /* Driver.js popover theme

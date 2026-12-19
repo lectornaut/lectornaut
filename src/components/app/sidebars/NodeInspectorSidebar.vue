@@ -14,40 +14,47 @@ const { t } = useI18n()
 <template>
   <Sidebar collapsible="none" class="w-full">
     <Tabs default-value="bot" class="min-h-0 min-w-0 grow">
-      <TabsList
-        class="no-scrollbar bg-input/50 scroll-fade-x h-control! m-2 w-[-webkit-fill-available] shrink-0 justify-start overflow-clip overflow-x-auto p-0"
+      <!-- The scroller wraps the list: 3px padding (the focus ring's width)
+           keeps the outset ring inside the scroll box, so it isn't clipped;
+           the margin gives those 3px back. -->
+      <div
+        class="no-scrollbar scroll-fade-x m-[calc(var(--spacing)*2-3px)] shrink-0 overflow-x-auto p-[3px]"
       >
-        <TabsTrigger
-          value="bot"
-          class="data-[state=active]:border-border! data-[state=active]:bg-background h-control"
+        <TabsList
+          class="bg-input/50 h-control! w-max min-w-full justify-start p-0"
         >
-          {{ t("ai.bot") }}
-        </TabsTrigger>
-        <TabsTrigger
-          value="attachments"
-          class="data-[state=active]:border-border! data-[state=active]:bg-background h-control"
-        >
-          {{ t("inspector.tabs.attachments") }}
-        </TabsTrigger>
-        <TabsTrigger
-          value="related"
-          class="data-[state=active]:border-border! data-[state=active]:bg-background h-control"
-        >
-          {{ t("inspector.tabs.related") }}
-        </TabsTrigger>
-        <TabsTrigger
-          value="details"
-          class="data-[state=active]:border-border! data-[state=active]:bg-background h-control"
-        >
-          {{ t("inspector.tabs.details") }}
-        </TabsTrigger>
-        <TabsTrigger
-          value="activity"
-          class="data-[state=active]:border-border! data-[state=active]:bg-background h-control"
-        >
-          {{ t("inspector.tabs.activity") }}
-        </TabsTrigger>
-      </TabsList>
+          <TabsTrigger
+            value="bot"
+            class="data-[state=active]:border-border! data-[state=active]:bg-background h-control"
+          >
+            {{ t("ai.bot") }}
+          </TabsTrigger>
+          <TabsTrigger
+            value="attachments"
+            class="data-[state=active]:border-border! data-[state=active]:bg-background h-control"
+          >
+            {{ t("inspector.tabs.attachments") }}
+          </TabsTrigger>
+          <TabsTrigger
+            value="related"
+            class="data-[state=active]:border-border! data-[state=active]:bg-background h-control"
+          >
+            {{ t("inspector.tabs.related") }}
+          </TabsTrigger>
+          <TabsTrigger
+            value="details"
+            class="data-[state=active]:border-border! data-[state=active]:bg-background h-control"
+          >
+            {{ t("inspector.tabs.details") }}
+          </TabsTrigger>
+          <TabsTrigger
+            value="activity"
+            class="data-[state=active]:border-border! data-[state=active]:bg-background h-control"
+          >
+            {{ t("inspector.tabs.activity") }}
+          </TabsTrigger>
+        </TabsList>
+      </div>
 
       <TabsContent value="details" class="size-full h-0 min-h-0 min-w-0 grow">
         <NodeDetails

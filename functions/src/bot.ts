@@ -32,6 +32,7 @@ import { cacheControl } from "@genkit-ai/anthropic"
 import { FirestoreSessionStore } from "@genkit-ai/firebase/beta"
 import { agents } from "@genkit-ai/middleware"
 import { getConnectionResourceProvider } from "@lectornaut/shared/connectionResources"
+import { splitUploadedFileLabels } from "@lectornaut/shared/domain"
 import {
   GENUI_ACTION_METADATA_KEY,
   genUIActionSchema,
@@ -697,12 +698,20 @@ export function extractChatMessages(
   return messages
 }
 
+// A user turn stores its files as `[Uploaded file …]` labels after the text.
+// Titles and previews read the typed text, or the file names for a
+// files-only turn, never the raw labels.
+function userTurnSummary(content: string): string {
+  const { text, attachments } = splitUploadedFileLabels(content)
+  return text || attachments.join(", ")
+}
+
 function deriveTitle(
   messages: ChatMessage[],
   maxLength: number = TITLE_MAX_LENGTH
 ): string {
   const firstUser = messages.find((m) => m.role === "user")
-  const source = firstUser?.content?.trim() ?? ""
+  const source = userTurnSummary(firstUser?.content ?? "")
   if (!source) return "New chat"
   const collapsed = source.replace(/\s+/g, " ")
   return collapsed.length > maxLength
@@ -715,7 +724,10 @@ function derivePreview(
   maxLength: number = PREVIEW_MAX_LENGTH
 ): string {
   const last = messages[messages.length - 1]
-  const source = stripThinkingBlocks(last?.content ?? "")
+  const source =
+    last?.role === "user"
+      ? userTurnSummary(last.content)
+      : stripThinkingBlocks(last?.content ?? "")
   if (!source) return ""
   const collapsed = source.replace(/\s+/g, " ")
   return collapsed.length > maxLength
@@ -2326,7 +2338,7 @@ const SendBotMessageInput = z.object({
   workspaceId: z.string().min(1),
   /** Pass null/undefined to start a new session; the response carries the new id. */
   sessionId: z.string().nullable().optional(),
-  /** Required (non-blank) unless `continueFailedTurn`. */
+  /** Required (non-blank) unless `continueFailedTurn` or the turn carries files. */
   message: z.string(),
   /**
    * Action-context mode for this turn. Drives the system prompt, tool
@@ -3846,7 +3858,12 @@ async function prepareChatTurn(opts: {
     traceStep(
       "loadNodeContext",
       () =>
-        loadAndBuildContextBlock(teamId, workspaceId, contextNodes, !!message),
+        loadAndBuildContextBlock(
+          teamId,
+          workspaceId,
+          contextNodes,
+          message !== undefined
+        ),
       (r) => ({ chars: r.block.length, media: r.media.length })
     ),
     // Installed + enabled tool integrations (built-in via catalog overlay +
@@ -3906,7 +3923,7 @@ async function prepareChatTurn(opts: {
             ...(attachmentIds ?? []),
             ...materializedAttachmentIds,
           ],
-          includeMedia: !!message,
+          includeMedia: message !== undefined,
         }),
       (r) => ({ parts: r.length })
     ),
@@ -4500,9 +4517,21 @@ async function runAgentTurn(
     // (cheaper, unchanged behavior). `runChatTurn` owns the per-turn
     // AbortController + `maxTurns` + the deadline race; here we only pick
     // the delivery shape and the ref dedup.
+    // A files-only turn has no text: send the parts alone, since an empty
+    // text part is rejected by the model. If none of its files loaded there
+    // is nothing to ask, so fail clearly instead of sending an empty prompt.
+    if (!continuing && !opts.message && userAttachmentParts.length === 0) {
+      throw new HttpsError(
+        "failed-precondition",
+        "The attached files couldn't be loaded."
+      )
+    }
     const turnPrompt: string | Part[] =
       userAttachmentParts.length > 0
-        ? [{ text: opts.message }, ...userAttachmentParts]
+        ? [
+            ...(opts.message ? [{ text: opts.message }] : []),
+            ...userAttachmentParts,
+          ]
         : opts.message
     const firstFinal = await runChatTurn(
       chat,
@@ -4757,7 +4786,12 @@ const sendBotMessageFlow = ai.defineFlow(
       uiAction = parsed.data
     }
     const message = uiAction ? genUIActionText(uiAction) : input.message.trim()
-    if (!message && !input.continueFailedTurn) {
+    // A turn may be files alone: the attachment parts are the prompt.
+    const carriesFiles =
+      input.attachmentIds.length > 0 ||
+      input.pendingAttachments.length > 0 ||
+      input.pendingDriveImports.length > 0
+    if (!message && !carriesFiles && !input.continueFailedTurn) {
       throw new HttpsError("invalid-argument", "message cannot be empty.")
     }
 

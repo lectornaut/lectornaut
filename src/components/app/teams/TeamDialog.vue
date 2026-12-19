@@ -1047,7 +1047,7 @@ const handleSubmit = async () => {
     <DialogTrigger as-child>
       <slot name="trigger" />
     </DialogTrigger>
-    <DialogContent class="sm:max-w-2xl">
+    <DialogContent class="sm:max-w-xl">
       <DialogHeader>
         <DialogTitle>
           {{
@@ -1151,7 +1151,7 @@ const handleSubmit = async () => {
                         </Tooltip>
                         <Tooltip v-else-if="teamUsernameAvailable === true">
                           <TooltipTrigger as-child>
-                            <IconCheck class="text-green-500" />
+                            <IconCheck class="text-success" />
                           </TooltipTrigger>
                           <TooltipContent>
                             {{ t("settings.account.username.available") }}
@@ -1159,7 +1159,7 @@ const handleSubmit = async () => {
                         </Tooltip>
                         <Tooltip v-else-if="teamUsernameAvailable === false">
                           <TooltipTrigger as-child>
-                            <IconX class="text-red-500" />
+                            <IconX class="text-destructive" />
                           </TooltipTrigger>
                           <TooltipContent>
                             {{ teamUsernameError }}
@@ -1183,7 +1183,7 @@ const handleSubmit = async () => {
               </TooltipContent>
             </Tooltip>
           </TooltipProvider>
-          <p v-if="teamUsernameError" class="text-xs text-red-500">
+          <p v-if="teamUsernameError" class="text-destructive text-xs">
             {{ teamUsernameError }}
           </p>
         </Field>
@@ -1304,7 +1304,7 @@ const handleSubmit = async () => {
                       v-if="
                         member.email && member.email !== memberLabel(member)
                       "
-                      class="text-xs"
+                      class="truncate text-xs"
                     >
                       {{ member.email }}
                     </ItemDescription>
@@ -1686,10 +1686,10 @@ const handleSubmit = async () => {
                               />
                               <span class="flex min-w-0 flex-col">
                                 <span
-                                  class="flex items-center gap-1.5 truncate text-sm"
+                                  class="flex min-w-0 items-center gap-1.5 text-sm"
                                 >
-                                  {{ agent.name }}
-                                  <Badge variant="secondary">
+                                  <span class="truncate">{{ agent.name }}</span>
+                                  <Badge variant="secondary" class="shrink-0">
                                     {{
                                       t(
                                         "components.teamDialog.labels.agentBadge"

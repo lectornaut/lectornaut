@@ -159,27 +159,27 @@ const events = computed(() => {
 const OP_STYLE: Record<string, { bar: string; badge: string; sign: string }> = {
   create: {
     bar: "border-l-green-500",
-    badge: "bg-green-500/15 text-green-700 dark:text-green-400",
+    badge: "text-green-700 dark:text-green-400",
     sign: "+",
   },
   update: {
     bar: "border-l-blue-500",
-    badge: "bg-blue-500/15 text-blue-700 dark:text-blue-400",
+    badge: "text-blue-700 dark:text-blue-400",
     sign: "~",
   },
   rename: {
     bar: "border-l-amber-500",
-    badge: "bg-amber-500/15 text-amber-700 dark:text-amber-400",
+    badge: "text-amber-700 dark:text-amber-400",
     sign: "✎",
   },
   move: {
     bar: "border-l-violet-500",
-    badge: "bg-violet-500/15 text-violet-700 dark:text-violet-400",
+    badge: "text-violet-700 dark:text-violet-400",
     sign: "→",
   },
   archive: {
     bar: "border-l-red-500",
-    badge: "bg-red-500/15 text-red-700 dark:text-red-400",
+    badge: "text-red-700 dark:text-red-400",
     sign: "−",
   },
 }
@@ -291,7 +291,7 @@ const opStyle = (op: string) => OP_STYLE[op] ?? OP_STYLE.update
                     {{ opStyle(c.op).sign }}
                   </span>
                   <span
-                    class="shrink-0 rounded-full px-1 py-0.5 text-[10px] font-semibold uppercase"
+                    class="shrink-0 font-medium"
                     :class="opStyle(c.op).badge"
                   >
                     {{ c.op }}
@@ -305,7 +305,7 @@ const opStyle = (op: string) => OP_STYLE[op] ?? OP_STYLE.update
                     </span>
                     <span
                       v-if="c.sourceNodeId"
-                      class="text-muted-foreground block text-[11px]"
+                      class="text-muted-foreground block"
                     >
                       {{
                         t("settings.workflows.citedFrom", {
@@ -315,7 +315,7 @@ const opStyle = (op: string) => OP_STYLE[op] ?? OP_STYLE.update
                     </span>
                     <span
                       v-if="c.applied === false"
-                      class="block text-[11px] text-red-600 dark:text-red-400"
+                      class="text-destructive block"
                     >
                       {{ c.applyError || t("settings.workflows.changeFailed") }}
                     </span>
@@ -332,7 +332,7 @@ const opStyle = (op: string) => OP_STYLE[op] ?? OP_STYLE.update
             </p>
             <p
               v-if="run.error"
-              class="text-xs wrap-break-word text-red-600 dark:text-red-400"
+              class="text-destructive text-xs wrap-break-word"
             >
               {{ run.error }}
             </p>

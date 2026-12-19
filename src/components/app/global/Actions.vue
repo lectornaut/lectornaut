@@ -117,7 +117,7 @@ watch(online, (value) => {
 // Content grows so action buttons pack right as one group: Sonner gives
 // every button `margin-left: auto`, which otherwise splits slack between them.
 const toastButton =
-  "h-7! rounded-4xl! px-3! text-xs! transition-colors focus-visible:shadow-none! focus-visible:ring-3 focus-visible:ring-ring/30"
+  "h-8! rounded-4xl! px-3! text-xs! transition-colors focus-visible:shadow-none! focus-visible:ring-3 focus-visible:ring-ring/30"
 const toastOptions = {
   classes: {
     // With a description, pin the icon to the title line (16px icon in a

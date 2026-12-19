@@ -161,108 +161,108 @@ const nodeStatusLabel = computed(() =>
 </script>
 
 <template>
-  <div class="flex size-full min-h-0 grow flex-col gap-2">
-    <Card class="mx-2 shadow-none">
-      <CardHeader>
-        <CardTitle class="flex items-center gap-2">
-          <IconSparkles class="text-muted-foreground" />
+  <div class="flex size-full min-h-0 grow flex-col">
+    <!-- One scroller for the summary and the details: a long summary used to
+         sit outside it and get clipped at the card's edge. -->
+    <ScrollContainer>
+      <SidebarGroup>
+        <SidebarGroupLabel class="flex items-center gap-2">
+          <IconSparkles />
           {{ t("inspector.summary.title") }}
-        </CardTitle>
-        <CardAction>
-          <Button
-            v-if="!summary && !isSummarizing"
-            variant="secondary"
-            :disabled="node.isArchived"
-            @click="handleGenerateSummary"
-          >
-            {{ t("inspector.summary.generate") }}
-          </Button>
-          <Button
-            v-else-if="summary && !isSummarizing"
-            variant="ghost"
-            @click="handleGenerateSummary"
-          >
-            <IconRefreshCw />
-            {{ t("inspector.summary.regenerate") }}
-          </Button>
-          <div
-            v-else-if="isSummarizing"
+        </SidebarGroupLabel>
+        <Tooltip v-if="summary || isSummarizing">
+          <TooltipTrigger as-child>
+            <SidebarGroupAction
+              as="button"
+              type="button"
+              :aria-label="t('inspector.summary.regenerate')"
+              :disabled="isSummarizing || node.isArchived"
+              @click="handleGenerateSummary"
+            >
+              <Spinner v-if="isSummarizing" />
+              <IconRefreshCw v-else />
+            </SidebarGroupAction>
+          </TooltipTrigger>
+          <TooltipContent>{{
+            t("inspector.summary.regenerate")
+          }}</TooltipContent>
+        </Tooltip>
+        <SidebarGroupContent class="space-y-3">
+          <template v-if="!summary && !isSummarizing">
+            <p class="text-muted-foreground text-xs">
+              {{
+                node.isArchived
+                  ? t("inspector.summary.archivedHint")
+                  : t("inspector.summary.empty")
+              }}
+            </p>
+            <Button
+              v-if="!node.isArchived"
+              variant="secondary"
+              size="sm"
+              @click="handleGenerateSummary"
+            >
+              <IconSparkles />
+              {{ t("inspector.summary.generate") }}
+            </Button>
+          </template>
+
+          <p
+            v-if="isSummarizing && !summary"
             class="text-muted-foreground flex items-center gap-2 text-xs"
           >
             <Spinner />
             {{ t("inspector.summary.loading") }}
-          </div>
-        </CardAction>
-      </CardHeader>
-
-      <CardContent>
-        <div
-          v-if="!summary && !isSummarizing && !summaryError"
-          class="text-muted-foreground text-xs"
-        >
-          {{
-            node.isArchived
-              ? t("inspector.summary.archivedHint")
-              : t("inspector.summary.empty")
-          }}
-        </div>
-
-        <div
-          v-if="summaryError && !isSummarizing"
-          class="text-destructive text-xs"
-        >
-          {{ summaryError }}
-        </div>
-
-        <div v-if="summary" class="flex flex-col gap-2">
-          <p class="text-foreground leading-relaxed">
-            {{ summary.summary }}
           </p>
 
-          <div v-if="summary.keyPoints.length > 0" class="flex flex-col gap-1">
-            <span class="text-muted-foreground text-xs font-medium uppercase">
-              {{ t("inspector.summary.keyPoints") }}
-            </span>
-            <ul class="text-foreground list-inside list-disc space-y-1">
-              <li
-                v-for="(point, idx) in summary.keyPoints"
-                :key="idx"
-                class="leading-relaxed"
-              >
-                {{ point }}
-              </li>
-            </ul>
-          </div>
-
-          <div
-            v-if="summary.suggestedTags.length > 0"
-            class="flex flex-col gap-1"
+          <p
+            v-if="summaryError && !isSummarizing"
+            class="text-destructive text-xs"
           >
-            <span class="text-muted-foreground text-xs font-medium uppercase">
-              {{ t("inspector.summary.tags") }}
-            </span>
-            <div class="flex flex-wrap gap-1">
-              <Badge
-                v-for="tag in summary.suggestedTags"
-                :key="tag"
-                variant="secondary"
-                class="text-xs"
-              >
-                {{ tag }}
-              </Badge>
-            </div>
-          </div>
-        </div>
-      </CardContent>
+            {{ summaryError }}
+          </p>
 
-      <CardFooter v-if="summary">
-        <p class="text-muted-foreground text-xs">
-          {{ t("inspector.summary.modelFooter", { model: summary.model }) }}
-        </p>
-      </CardFooter>
-    </Card>
-    <ScrollContainer>
-      <dl class="space-y-3 px-2 pb-2 [&_dd]:font-medium">
+          <template v-if="summary">
+            <p class="text-sm leading-relaxed">
+              {{ summary.summary }}
+            </p>
+
+            <div v-if="summary.keyPoints.length > 0" class="space-y-1">
+              <p class="text-muted-foreground text-xs font-medium">
+                {{ t("inspector.summary.keyPoints") }}
+              </p>
+              <ul
+                class="marker:text-muted-foreground list-outside list-disc space-y-1 pl-4 text-sm leading-relaxed"
+              >
+                <li v-for="(point, idx) in summary.keyPoints" :key="idx">
+                  {{ point }}
+                </li>
+              </ul>
+            </div>
+
+            <div v-if="summary.suggestedTags.length > 0" class="space-y-1">
+              <p class="text-muted-foreground text-xs font-medium">
+                {{ t("inspector.summary.tags") }}
+              </p>
+              <div class="flex flex-wrap gap-1">
+                <Badge
+                  v-for="tag in summary.suggestedTags"
+                  :key="tag"
+                  variant="secondary"
+                >
+                  {{ tag }}
+                </Badge>
+              </div>
+            </div>
+
+            <p class="text-muted-foreground text-xs">
+              {{ t("inspector.summary.modelFooter", { model: summary.model }) }}
+            </p>
+          </template>
+        </SidebarGroupContent>
+      </SidebarGroup>
+
+      <dl class="space-y-3 px-2 pt-3 pb-2 [&_dd]:font-medium">
         <div class="flex items-start justify-between gap-2">
           <dt class="text-muted-foreground flex items-center gap-2">
             <IconUserRound />

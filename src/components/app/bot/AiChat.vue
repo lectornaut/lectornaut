@@ -871,11 +871,21 @@ const renderedMessages = computed(() =>
                           v-if="attachments.length"
                           class="max-w-full"
                         >
+                          <!-- The composer's chip, sent: xs size, and radii
+                               clear of the bubble's 22px corner (15px in, wider
+                               than half, so 12px stands alone; 7px media 5px
+                               inside it). A faint ink tint lifts it
+                               off the bubble instead of the card fill, which
+                               read as a dark hole in the dark theme. -->
                           <Attachment
                             v-for="(name, index) in attachments"
                             :key="`${index}:${name}`"
+                            size="xs"
+                            class="rounded-in-overlay/2.5 bg-foreground/5 border-transparent"
                           >
-                            <AttachmentMedia>
+                            <AttachmentMedia
+                              class="rounded-in-overlay/3.75! bg-foreground/5"
+                            >
                               <Component
                                 :is="
                                   resolveAttachmentIcon({

@@ -4,6 +4,7 @@ import {
   DESTRUCTIVE_FAMILY,
   NEUTRAL_MUTED_SHADE,
   RING_SHADE,
+  STATUS_FAMILIES,
   type AccentFamily,
 } from "@/utils/theme/families"
 import {
@@ -12,12 +13,13 @@ import {
   buildBaseTokens,
   DARK_SURFACE_COLOR,
   LIGHT_SURFACE_COLOR,
+  LINK_MIN_CONTRAST,
   MUTED_TEXT_MIN_CONTRAST,
   paletteColor,
   pickContrastVar,
-  readableDestructiveShade,
   readableMix,
   readableShade,
+  readableStatusShade,
   RING_MIN_CONTRAST,
   THEME_COLOR_ALPHA_TOKENS,
   type BaseSourceToken,
@@ -68,12 +70,20 @@ export function buildCustomAccentTokens(
     paletteColor(ANCHOR_FAMILY, NEUTRAL_MUTED_SHADE[mode]),
     RING_MIN_CONTRAST
   )
+  const link = readableMix(
+    primary,
+    contrastTarget,
+    ACCENT_STEP,
+    paletteColor(ANCHOR_FAMILY, NEUTRAL_MUTED_SHADE[mode]),
+    LINK_MIN_CONTRAST
+  )
 
   return applyThemeAlpha({
     "--primary": primary,
     "--primary-foreground": pickContrastVar(primary),
     "--ring": ring,
     "--sidebar-ring": ring,
+    "--link": link,
     "--chart-1": primary,
     // A step deeper in both modes, as the presets' 500 → 600 pair, so a
     // two-series chart reads the same in light and dark.
@@ -198,7 +208,13 @@ export function buildCustomBaseTokens(
   // destructive text reads on this custom floor (same rule as presets).
   const destructive = paletteColor(
     DESTRUCTIVE_FAMILY,
-    readableDestructiveShade(sources.card, mode)
+    readableStatusShade(DESTRUCTIVE_FAMILY, sources.card, mode)
+  )
+  const status = Object.fromEntries(
+    Object.entries(STATUS_FAMILIES).map(([role, family]) => [
+      `--${role}`,
+      paletteColor(family, readableStatusShade(family, sources.card, mode)),
+    ])
   )
 
   return applyThemeAlpha({
@@ -208,6 +224,7 @@ export function buildCustomBaseTokens(
     ),
     "--destructive": destructive,
     "--destructive-foreground": pickContrastVar(destructive),
+    ...status,
   })
 }
 
@@ -227,7 +244,7 @@ function applyThemeAlpha(tokens: Record<string, string>) {
 
 // A custom base tints every surface, so the ring (hue from the accent) is
 // re-checked against this base's own `muted`. Applied after the accent tokens
-// by `applyThemeSettings`; the accent pass clears it again when the base stops
+// by `applyThemeSettings`; the accent pass clears them again when the base stops
 // being custom (both share the `--ring` names).
 export function buildCustomBaseRingTokens(
   baseColor: string,
@@ -246,25 +263,25 @@ export function buildCustomBaseRingTokens(
     CUSTOM_SOURCE_BLENDS[mode].muted.ratio
   )
 
-  const ring =
+  // Same rule for both: the ring at focus contrast, the link at text contrast.
+  const readable = (min: number) =>
     accent && !accentColor
       ? paletteColor(
           accent,
-          readableShade(
-            accent,
-            RING_SHADE[mode],
-            against,
-            mode,
-            RING_MIN_CONTRAST
-          )
+          readableShade(accent, RING_SHADE[mode], against, mode, min)
         )
       : readableMix(
           mix(accentColor ?? anchor, surfaceTarget, ACCENT_BLEND[mode]),
           contrastTarget,
           ACCENT_STEP,
           against,
-          RING_MIN_CONTRAST
+          min
         )
+  const ring = readable(RING_MIN_CONTRAST)
 
-  return applyThemeAlpha({ "--ring": ring, "--sidebar-ring": ring })
+  return applyThemeAlpha({
+    "--ring": ring,
+    "--sidebar-ring": ring,
+    "--link": readable(LINK_MIN_CONTRAST),
+  })
 }

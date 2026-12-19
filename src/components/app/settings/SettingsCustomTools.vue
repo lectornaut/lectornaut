@@ -613,7 +613,7 @@ const handleEditorSave = async (): Promise<void> => {
 
             <!-- Right: read-only "anticipated configuration" rendered from draft. -->
             <div
-              class="bg-muted/30 flex h-full min-h-0 flex-col overflow-hidden rounded-lg border"
+              class="bg-muted/60 flex h-full min-h-0 flex-col overflow-hidden rounded-lg"
             >
               <div class="w-full shrink-0 border-b p-2">
                 <span class="text-sm font-medium">
@@ -656,12 +656,10 @@ const handleEditorSave = async (): Promise<void> => {
 
                   <!-- Description -->
                   <div class="flex flex-col gap-1.5">
-                    <span
-                      class="text-muted-foreground text-xs font-medium tracking-wide uppercase"
-                    >
+                    <span class="text-muted-foreground text-xs font-medium">
                       {{ t("settings.agents.customTools.description.label") }}
                     </span>
-                    <p class="text-foreground/90 text-xs whitespace-pre-wrap">
+                    <p class="text-foreground/90 text-sm whitespace-pre-wrap">
                       {{
                         draft.description ||
                         t("settings.agents.customTools.ai.previewNoDescription")
@@ -671,9 +669,7 @@ const handleEditorSave = async (): Promise<void> => {
 
                   <!-- Inputs -->
                   <div class="flex flex-col gap-1.5">
-                    <span
-                      class="text-muted-foreground text-xs font-medium tracking-wide uppercase"
-                    >
+                    <span class="text-muted-foreground text-xs font-medium">
                       {{ t("settings.agents.customTools.ai.previewInputs") }}
                     </span>
                     <div
@@ -683,7 +679,7 @@ const handleEditorSave = async (): Promise<void> => {
                       <div
                         v-for="(field, index) in draft.inputSchema.fields"
                         :key="`prev-in-${index}`"
-                        class="bg-background rounded-surface border p-2 text-xs"
+                        class="bg-background rounded-surface p-2 text-xs"
                       >
                         <div class="flex flex-wrap items-center gap-1.5">
                           <span class="font-mono font-medium">
@@ -717,9 +713,7 @@ const handleEditorSave = async (): Promise<void> => {
 
                   <!-- Outputs -->
                   <div class="flex flex-col gap-1.5">
-                    <span
-                      class="text-muted-foreground text-xs font-medium tracking-wide uppercase"
-                    >
+                    <span class="text-muted-foreground text-xs font-medium">
                       {{ t("settings.agents.customTools.ai.previewOutputs") }}
                     </span>
                     <div
@@ -729,7 +723,7 @@ const handleEditorSave = async (): Promise<void> => {
                       <div
                         v-for="(field, index) in draft.outputSchema.fields"
                         :key="`prev-out-${index}`"
-                        class="bg-background rounded-surface border p-2 text-xs"
+                        class="bg-background rounded-surface p-2 text-xs"
                       >
                         <div class="flex flex-wrap items-center gap-1.5">
                           <span class="font-mono font-medium">
@@ -763,9 +757,7 @@ const handleEditorSave = async (): Promise<void> => {
 
                   <!-- Action -->
                   <div class="flex flex-col gap-1.5">
-                    <span
-                      class="text-muted-foreground text-xs font-medium tracking-wide uppercase"
-                    >
+                    <span class="text-muted-foreground text-xs font-medium">
                       {{ t("settings.agents.customTools.ai.previewAction") }}
                     </span>
                     <div>
@@ -915,7 +907,7 @@ const handleEditorSave = async (): Promise<void> => {
                 <div
                   v-for="(field, index) in draft.inputSchema.fields"
                   :key="`in-${index}`"
-                  class="bg-muted/40 rounded-surface grid gap-2 border p-3"
+                  class="bg-muted/60 rounded-surface grid gap-2 p-3"
                 >
                   <div class="grid grid-cols-12 gap-2">
                     <Input
@@ -1010,7 +1002,7 @@ const handleEditorSave = async (): Promise<void> => {
                 <div
                   v-for="(field, index) in draft.outputSchema.fields"
                   :key="`out-${index}`"
-                  class="bg-muted/40 rounded-surface grid gap-2 border p-3"
+                  class="bg-muted/60 rounded-surface grid gap-2 p-3"
                 >
                   <div class="grid grid-cols-12 gap-2">
                     <Input

@@ -33,8 +33,8 @@ const manual = `
 <strong>${t("components.terminal.helpHeader")}</strong> ${t("components.terminal.helpIntro")}
 ${t("components.terminal.helpDescription")}
 
-${t("components.terminal.website")}: <a href="https://lectornaut.com" target="_blank" rel="noopener" class="text-primary underline">lectornaut.com</a>
-${t("components.terminal.documentation")}: <a href="https://lectornaut.com/docs" target="_blank" rel="noopener" class="text-primary underline">lectornaut.com/docs</a>
+${t("components.terminal.website")}: <a href="https://lectornaut.com" target="_blank" rel="noopener" class="text-link underline">lectornaut.com</a>
+${t("components.terminal.documentation")}: <a href="https://lectornaut.com/docs" target="_blank" rel="noopener" class="text-link underline">lectornaut.com/docs</a>
 
 <ul class="list-[square] list-inside marker:text-muted-foreground"><li><span class="text-destructive">help</span> - <span class="text-muted-foreground">${t("components.terminal.helpCmd")}</span></li><li><span class="text-destructive">js</span> - <span class="text-muted-foreground">${t("components.terminal.jsCmd")}</span></li><li><span class="text-destructive">clear</span> - <span class="text-muted-foreground">${t("components.terminal.clearCmd")}</span></li></ul>`
 

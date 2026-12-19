@@ -14,9 +14,9 @@ const props = withDefaults(
 
 const indicatorToneClasses = {
   neutral: "bg-muted-foreground",
-  info: "bg-sky-500",
-  success: "bg-emerald-500",
-  warning: "bg-amber-500",
+  info: "bg-info",
+  success: "bg-success",
+  warning: "bg-warning",
   danger: "bg-destructive",
 } as const
 

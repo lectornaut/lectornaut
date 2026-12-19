@@ -81,6 +81,7 @@ import {
 } from "@/utils/firebase/firebase-query"
 import {
   BOT_TOOL_PERMISSION_MODES,
+  buildUploadedFileLabel,
   CONNECTION_WRITE_TOOL_NAMES,
   isModelAllowedOnPlan,
   type BotToolPermissionMode,
@@ -282,6 +283,7 @@ export interface BotChatContext {
       pendingDriveImports?: string[]
       fromSnapshotId?: string
       uiAction?: GenUIAction
+      attachmentNames?: string[]
     }
   ) => Promise<boolean>
   /**
@@ -1410,10 +1412,18 @@ export function useBotChat(options?: BotChatOptions): BotChatContext {
       pendingDriveImports?: string[]
       fromSnapshotId?: string
       uiAction?: GenUIAction
+      /** Names of the files sent this turn, for the optimistic bubble. */
+      attachmentNames?: string[]
     }
   ): Promise<boolean> => {
     const trimmed = text.trim()
-    if (!trimmed) return false
+    // The server stores each file as an `[Uploaded file …]` label after the
+    // text, which the bubble renders as a chip; mirror that so a files-only
+    // send shows its files right away instead of an empty bubble.
+    const fileLabels = (opts?.attachmentNames ?? [])
+      .map(buildUploadedFileLabel)
+      .join("")
+    if (!trimmed && !fileLabels) return false
 
     const teamId = currentTeamId.value
     const workspaceId = currentWorkspaceId.value
@@ -1436,7 +1446,7 @@ export function useBotChat(options?: BotChatOptions): BotChatContext {
     messages.value.push(
       createMessage({
         role: "user",
-        content: trimmed,
+        content: `${trimmed}${fileLabels}`,
         authorUid: currentUser.value?.uid,
         ...(opts?.uiAction ? { uiAction: opts.uiAction } : {}),
         sentAt: new Date().toISOString(),

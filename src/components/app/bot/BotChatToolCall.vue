@@ -2017,14 +2017,16 @@ const traceStatus = computed<"pending" | "running" | "error" | undefined>(
           size="sm"
         >
           <ItemContent>
-            <ItemTitle>{{ writeConfirm.title }}</ItemTitle>
+            <ItemTitle class="wrap-anywhere">{{
+              writeConfirm.title
+            }}</ItemTitle>
             <ItemDescription>
               {{ t(`ai.toolCall.${writeConfirm.ns}.confirmHint`) }}
             </ItemDescription>
           </ItemContent>
           <div
             v-if="writeConfirm.details.length > 0"
-            class="grid basis-full gap-1 text-sm"
+            class="grid basis-full gap-1 text-sm wrap-anywhere"
           >
             <div
               v-for="(line, index) in writeConfirm.details"
@@ -2074,7 +2076,7 @@ const traceStatus = computed<"pending" | "running" | "error" | undefined>(
         <!-- ============================================================== -->
         <Card v-else-if="isAbandonedInterrupt && questionText">
           <CardHeader>
-            <CardTitle>{{ questionText }}</CardTitle>
+            <CardTitle class="wrap-anywhere">{{ questionText }}</CardTitle>
           </CardHeader>
           <CardContent class="text-muted-foreground flex items-center gap-2">
             <IconCircleHelp />
@@ -2086,8 +2088,10 @@ const traceStatus = computed<"pending" | "running" | "error" | undefined>(
         <!-- so nothing was written. Read-only historical card. -->
         <Card v-else-if="isAbandonedInterrupt && writeConfirm">
           <CardHeader>
-            <CardTitle>{{ writeConfirm.title }}</CardTitle>
-            <CardDescription v-if="writeConfirm.subject">
+            <CardTitle class="wrap-anywhere">{{
+              writeConfirm.title
+            }}</CardTitle>
+            <CardDescription v-if="writeConfirm.subject" class="wrap-anywhere">
               {{ writeConfirm.subject }}
             </CardDescription>
           </CardHeader>
@@ -2114,7 +2118,9 @@ const traceStatus = computed<"pending" | "running" | "error" | undefined>(
         <!-- ============================================================== -->
         <Card v-else-if="writeConfirm?.result">
           <CardHeader v-if="writeConfirm.subject">
-            <CardTitle>{{ writeConfirm.subject }}</CardTitle>
+            <CardTitle class="wrap-anywhere">{{
+              writeConfirm.subject
+            }}</CardTitle>
           </CardHeader>
           <CardContent class="flex items-center gap-2">
             <template v-if="writeConfirm.result.kind === 'deciding'">
@@ -2132,7 +2138,7 @@ const traceStatus = computed<"pending" | "running" | "error" | undefined>(
                   :href="writeConfirm.result.link"
                   target="_blank"
                   rel="noopener noreferrer"
-                  class="text-primary underline-offset-2 hover:underline"
+                  class="text-link underline-offset-2 hover:underline"
                 >
                   {{ writeConfirm.openLabel }}
                 </a>
@@ -2228,7 +2234,9 @@ const traceStatus = computed<"pending" | "running" | "error" | undefined>(
         <!-- ============================================================== -->
         <Card v-else-if="tool.name === 'searchWorkspaceNodes' && searchOutput">
           <CardHeader v-if="searchInput">
-            <CardTitle>"{{ searchInput.query }}"</CardTitle>
+            <CardTitle class="wrap-anywhere"
+              >"{{ searchInput.query }}"</CardTitle
+            >
             <CardDescription>
               {{
                 t("ai.toolCall.search.resultCount", {
@@ -2289,7 +2297,9 @@ const traceStatus = computed<"pending" | "running" | "error" | undefined>(
           "
         >
           <CardHeader>
-            <CardTitle>{{ t("ai.toolCall.summarize.errorTitle") }}</CardTitle>
+            <CardTitle class="wrap-anywhere">{{
+              t("ai.toolCall.summarize.errorTitle")
+            }}</CardTitle>
           </CardHeader>
           <CardContent class="text-destructive flex items-center gap-2">
             <IconTriangleAlert />
@@ -2306,7 +2316,7 @@ const traceStatus = computed<"pending" | "running" | "error" | undefined>(
               v-if="summarizeOutput.keyPoints.length > 0"
               class="flex flex-col gap-2"
             >
-              <span class="text-muted-foreground text-xs font-medium uppercase">
+              <span class="text-muted-foreground text-xs font-medium">
                 {{ t("ai.toolCall.summarize.keyPoints") }}
               </span>
               <ul
@@ -2324,7 +2334,7 @@ const traceStatus = computed<"pending" | "running" | "error" | undefined>(
               v-if="summarizeOutput.suggestedTags.length > 0"
               class="flex flex-col gap-2"
             >
-              <span class="text-muted-foreground text-xs font-medium uppercase">
+              <span class="text-muted-foreground text-xs font-medium">
                 {{ t("ai.toolCall.summarize.tags") }}
               </span>
               <div class="flex flex-wrap gap-1">
@@ -2359,7 +2369,9 @@ const traceStatus = computed<"pending" | "running" | "error" | undefined>(
           "
         >
           <CardHeader>
-            <CardTitle>{{ t("ai.toolCall.compare.errorTitle") }}</CardTitle>
+            <CardTitle class="wrap-anywhere">{{
+              t("ai.toolCall.compare.errorTitle")
+            }}</CardTitle>
           </CardHeader>
           <CardContent class="text-destructive flex items-center gap-2">
             <IconTriangleAlert />
@@ -2369,14 +2381,16 @@ const traceStatus = computed<"pending" | "running" | "error" | undefined>(
 
         <Card v-else-if="tool.name === 'compareNodes' && compareOutput">
           <CardHeader v-if="compareInput?.focus">
-            <CardTitle>{{ compareInput.focus }}</CardTitle>
+            <CardTitle class="wrap-anywhere">{{
+              compareInput.focus
+            }}</CardTitle>
           </CardHeader>
           <CardContent class="flex flex-col gap-2">
             <p v-if="compareOutput.overview" class="text-foreground">
               {{ compareOutput.overview }}
             </p>
             <div class="flex flex-col gap-2">
-              <span class="text-muted-foreground text-xs font-medium uppercase">
+              <span class="text-muted-foreground text-xs font-medium">
                 {{ t("ai.toolCall.compare.agreements") }}
               </span>
               <ul
@@ -2395,7 +2409,7 @@ const traceStatus = computed<"pending" | "running" | "error" | undefined>(
               </span>
             </div>
             <div class="flex flex-col gap-2">
-              <span class="text-muted-foreground text-xs font-medium uppercase">
+              <span class="text-muted-foreground text-xs font-medium">
                 {{ t("ai.toolCall.compare.disagreements") }}
               </span>
               <ul
@@ -2417,7 +2431,7 @@ const traceStatus = computed<"pending" | "running" | "error" | undefined>(
               v-if="compareOutput.perNode.length > 0"
               class="flex flex-col gap-2"
             >
-              <span class="text-muted-foreground text-xs font-medium uppercase">
+              <span class="text-muted-foreground text-xs font-medium">
                 {{ t("ai.toolCall.compare.perNode") }}
               </span>
               <ItemGroup>
@@ -2520,7 +2534,9 @@ const traceStatus = computed<"pending" | "running" | "error" | undefined>(
           v-else-if="tool.name === 'browseInternet' && browseInternetOutput"
         >
           <CardHeader v-if="browseInternetInput">
-            <CardTitle>{{ browseInternetInput }}</CardTitle>
+            <CardTitle class="wrap-anywhere">{{
+              browseInternetInput
+            }}</CardTitle>
           </CardHeader>
           <CardContent class="flex flex-col gap-2">
             <AppMarkdown
@@ -2571,7 +2587,7 @@ const traceStatus = computed<"pending" | "running" | "error" | undefined>(
         <!-- ============================================================== -->
         <Card v-else-if="genuiRejection">
           <CardHeader>
-            <CardTitle>
+            <CardTitle class="wrap-anywhere">
               {{ genuiRejection.title ?? t("ai.genui.rejected.untitled") }}
             </CardTitle>
             <CardDescription class="flex items-center gap-2">

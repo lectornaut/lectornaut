@@ -125,7 +125,7 @@ const isEmpty = computed(
 <template>
   <div class="flex size-full min-h-0 grow flex-col gap-2">
     <div class="flex items-center justify-between gap-2 px-2">
-      <span class="text-muted-foreground text-xs font-medium uppercase">
+      <span class="text-muted-foreground text-xs font-medium">
         {{ t("inspector.related.title") }}
       </span>
       <TooltipProvider>
@@ -151,7 +151,7 @@ const isEmpty = computed(
       <div class="flex flex-col gap-2 px-2 pb-2">
         <!-- Error state — covers the rare callable failure (permission,
              network). The Refresh button above stays usable. -->
-        <div v-if="error" class="rounded-surface space-y-2 border p-2">
+        <div v-if="error" class="rounded-in-overlay/2 space-y-2 border p-2">
           <div class="text-destructive flex items-start gap-2 text-xs">
             <IconAlertTriangle />
             <span>{{ error }}</span>
@@ -168,7 +168,7 @@ const isEmpty = computed(
              the doc write); the user can hit Refresh to retry. -->
         <Empty
           v-else-if="isEmpty"
-          class="rounded-surface border border-dashed p-6"
+          class="rounded-in-overlay/2 border border-dashed p-6"
         >
           <EmptyHeader>
             <EmptyMedia variant="icon">

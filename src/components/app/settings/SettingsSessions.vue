@@ -269,10 +269,9 @@ const columns = computed<ColumnDef<AppTableFeatures, IBotSession>[]>(() => [
       h(
         "span",
         {
-          class:
-            "text-muted-foreground line-clamp-1 block max-w-md truncate text-sm",
+          class: "text-muted-foreground block max-w-md truncate text-sm",
         },
-        row.original.preview ?? "—"
+        row.original.preview || "—"
       ),
     enableSorting: false,
     enableGrouping: false,
@@ -436,6 +435,7 @@ const columns = computed<ColumnDef<AppTableFeatures, IBotSession>[]>(() => [
   },
   {
     id: "messages",
+    meta: { align: "end" },
     accessorFn: (row) => row.messageCount ?? 0,
     header: ({ column }) =>
       h(DataTableColumnHeader, {

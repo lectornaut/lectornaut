@@ -470,7 +470,7 @@ const formatWhen = (ts: unknown): string =>
                 />
               </div>
               <p
-                class="text-muted-foreground max-h-40 overflow-y-auto text-xs whitespace-pre-wrap"
+                class="text-muted-foreground max-h-40 overflow-y-auto text-sm whitespace-pre-wrap"
               >
                 {{ selectedWorkflow.instructions }}
               </p>

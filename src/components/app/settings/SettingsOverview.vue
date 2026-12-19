@@ -390,7 +390,7 @@ const discardChanges = () => {
                           </Tooltip>
                           <Tooltip v-else-if="usernameAvailable === true">
                             <TooltipTrigger as-child>
-                              <IconCheck class="text-green-500" />
+                              <IconCheck class="text-success" />
                             </TooltipTrigger>
                             <TooltipContent>
                               {{ t("settings.overview.username.available") }}
@@ -398,7 +398,7 @@ const discardChanges = () => {
                           </Tooltip>
                           <Tooltip v-else-if="usernameAvailable === false">
                             <TooltipTrigger as-child>
-                              <IconX class="text-red-500" />
+                              <IconX class="text-destructive" />
                             </TooltipTrigger>
                             <TooltipContent>{{ usernameError }}</TooltipContent>
                           </Tooltip>

@@ -198,13 +198,13 @@ const stats = computed(() => {
           <SidebarGroup class="gap-3">
             <h3 class="text-sm font-medium">{{ t("pages.runs.summary") }}</h3>
             <div class="grid grid-cols-2 gap-2">
-              <div class="rounded border p-2">
+              <div class="rounded-in-overlay/2 border p-2">
                 <div class="text-lg font-semibold">{{ stats.total }}</div>
                 <div class="text-muted-foreground text-xs">
                   {{ t("pages.runs.runsShown") }}
                 </div>
               </div>
-              <div class="rounded border p-2">
+              <div class="rounded-in-overlay/2 border p-2">
                 <div
                   class="text-lg font-semibold"
                   :class="{
@@ -217,7 +217,7 @@ const stats = computed(() => {
                   {{ t("settings.workflows.needsReview") }}
                 </div>
               </div>
-              <div class="rounded border p-2">
+              <div class="rounded-in-overlay/2 border p-2">
                 <div class="text-lg font-semibold tabular-nums">
                   ${{ stats.cost.toFixed(2) }}
                 </div>
@@ -225,7 +225,7 @@ const stats = computed(() => {
                   {{ t("pages.runs.estCost") }}
                 </div>
               </div>
-              <div class="rounded border p-2">
+              <div class="rounded-in-overlay/2 border p-2">
                 <div class="text-lg font-semibold tabular-nums">
                   {{ stats.tokens.toLocaleString() }}
                 </div>

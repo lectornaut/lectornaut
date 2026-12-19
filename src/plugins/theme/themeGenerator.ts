@@ -6,15 +6,17 @@ import {
   NEUTRAL_MUTED_SHADE,
   paletteVar,
   RING_SHADE,
+  STATUS_FAMILIES,
   type AccentFamily,
   type BaseFamily,
 } from "../../utils/theme/families.ts"
 import {
   buildBaseTokens,
+  LINK_MIN_CONTRAST,
   paletteColor,
   pickContrastVar,
-  readableDestructiveShade,
   readableShade,
+  readableStatusShade,
   RING_MIN_CONTRAST,
   THEME_COLOR_ALPHA_TOKENS,
   type BaseSourceToken,
@@ -85,8 +87,12 @@ export const BACKGROUND_ALPHA_DEFAULTS = {
   "--sidebar-border-alpha": "100%",
   "--primary-foreground-alpha": "100%",
   "--destructive-foreground-alpha": "100%",
+  "--success-alpha": "100%",
+  "--warning-alpha": "100%",
+  "--info-alpha": "100%",
   "--ring-alpha": "100%",
   "--sidebar-ring-alpha": "100%",
+  "--link-alpha": "100%",
   "--chart-1-alpha": "100%",
   "--chart-2-alpha": "100%",
   "--chart-3-alpha": "100%",
@@ -194,7 +200,7 @@ export function buildPresetBaseTokens(
             : paletteVar(family, shades[token]),
       (target) => `var(--${target})`
     ),
-    ...buildDestructiveTokens(paletteColor(family, shades.card), mode),
+    ...buildStatusTokens(paletteColor(family, shades.card), mode),
   }
 }
 
@@ -218,7 +224,7 @@ export function buildAccentBaseTokens(
           : paletteVar(family, shades[token]),
       (target) => `var(--${target})`
     ),
-    ...buildDestructiveTokens(paletteColor(family, shades.card), mode),
+    ...buildStatusTokens(paletteColor(family, shades.card), mode),
     // Higher specificity than the accent block: re-check the ring on this
     // accent-tinted surface instead of the neutral one.
     ...buildRingTokens(family, paletteColor(family, shades.muted), mode),
@@ -235,27 +241,43 @@ function borderBetween(
   return `color-mix(in oklab, ${paletteVar(family, shades.muted)}, ${paletteVar(family, shades.input)} 67%)`
 }
 
-// Ring hue from the accent family, shade stepped until it reads on `against`.
+// Ring and link hue from the accent family, each shade stepped until it reads
+// on `against` (the hover surface, the worst common floor): the ring as a
+// focus indicator (3.3), the link as body text (AA 4.5). `--primary` is a pale
+// FILL shade and must never be used as text; accent-coloured text is `--link`.
 function buildRingTokens(
   family: AccentFamily | BaseFamily,
   against: string,
   mode: ThemeMode
 ): ThemeTokens {
-  const ring = paletteVar(
-    family,
-    readableShade(family, RING_SHADE[mode], against, mode, RING_MIN_CONTRAST)
-  )
-  return { "--ring": ring, "--sidebar-ring": ring }
+  const readable = (min: number) =>
+    paletteVar(
+      family,
+      readableShade(family, RING_SHADE[mode], against, mode, min)
+    )
+  const ring = readable(RING_MIN_CONTRAST)
+  return {
+    "--ring": ring,
+    "--sidebar-ring": ring,
+    "--link": readable(LINK_MIN_CONTRAST),
+  }
 }
 
-function buildDestructiveTokens(floor: string, mode: ThemeMode): ThemeTokens {
-  const shade = readableDestructiveShade(floor, mode)
-  return {
+function buildStatusTokens(floor: string, mode: ThemeMode): ThemeTokens {
+  const shade = readableStatusShade(DESTRUCTIVE_FAMILY, floor, mode)
+  const tokens: ThemeTokens = {
     "--destructive": paletteVar(DESTRUCTIVE_FAMILY, shade),
     "--destructive-foreground": pickContrastVar(
       paletteColor(DESTRUCTIVE_FAMILY, shade)
     ),
   }
+  for (const [role, family] of Object.entries(STATUS_FAMILIES)) {
+    tokens[`--${role}`] = paletteVar(
+      family,
+      readableStatusShade(family, floor, mode)
+    )
+  }
+  return tokens
 }
 
 export function buildAccentTokens(

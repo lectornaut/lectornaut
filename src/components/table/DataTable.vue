@@ -1,5 +1,9 @@
 <script lang="ts" setup generic="TData extends RowData">
-import { features, type AppTableFeatures } from "@/components/table/features"
+import {
+  features,
+  isEndAligned,
+  type AppTableFeatures,
+} from "@/components/table/features"
 import { valueUpdater } from "@/components/ui/table/utils"
 import { IconChevronRight, IconDatabase, IconListFilter } from "@/data/icons"
 import type {
@@ -176,6 +180,7 @@ defineExpose({ getTable: () => table })
                   props.stickyHeader && 'top-0',
                   header.column.id === 'actions' && 'w-px text-right',
                   header.column.id === 'select' && 'w-px',
+                  isEndAligned(header.column.columnDef.meta) && 'text-right',
                 ]"
               >
                 <FlexRender
@@ -204,7 +209,11 @@ defineExpose({ getTable: () => table })
                     v-for="cell in row.getVisibleCells()"
                     :key="cell.id"
                     :data-pinned="cell.column.getIsPinned()"
-                    :class="cell.column.id === 'actions' && 'text-right'"
+                    :class="
+                      (cell.column.id === 'actions' ||
+                        isEndAligned(cell.column.columnDef.meta)) &&
+                      'text-right'
+                    "
                     @click="onCellClick(cell.column.id, $event)"
                   >
                     <template v-if="cell.getIsGrouped()">

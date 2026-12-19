@@ -696,7 +696,7 @@ const handleEditorSave = async (): Promise<void> => {
 
             <!-- Right: read-only "anticipated configuration" rendered from draft. -->
             <div
-              class="bg-muted/30 flex h-full min-h-0 flex-col overflow-hidden rounded-lg border"
+              class="bg-muted/60 flex h-full min-h-0 flex-col overflow-hidden rounded-lg"
             >
               <div class="w-full shrink-0 border-b p-2">
                 <span class="text-sm font-medium">
@@ -742,13 +742,11 @@ const handleEditorSave = async (): Promise<void> => {
 
                   <!-- System prompt -->
                   <div class="flex flex-col gap-1.5">
-                    <span
-                      class="text-muted-foreground text-xs font-medium tracking-wide uppercase"
-                    >
+                    <span class="text-muted-foreground text-xs font-medium">
                       {{ t("settings.agents.custom.ai.previewSystemPrompt") }}
                     </span>
                     <p
-                      class="bg-background text-foreground/90 rounded-surface max-h-48 overflow-auto border p-2.5 text-xs whitespace-pre-wrap"
+                      class="bg-background text-foreground/90 rounded-surface max-h-48 overflow-auto p-2.5 text-sm whitespace-pre-wrap"
                     >
                       {{ draft.systemPromptBase }}
                     </p>
@@ -756,9 +754,7 @@ const handleEditorSave = async (): Promise<void> => {
 
                   <!-- Enabled tools -->
                   <div class="flex flex-col gap-1.5">
-                    <span
-                      class="text-muted-foreground text-xs font-medium tracking-wide uppercase"
-                    >
+                    <span class="text-muted-foreground text-xs font-medium">
                       {{ t("settings.agents.custom.ai.previewTools") }}
                     </span>
                     <div

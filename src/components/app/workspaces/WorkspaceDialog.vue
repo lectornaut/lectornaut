@@ -609,7 +609,7 @@ const handleSubmit = async () => {
     <DialogTrigger as-child>
       <slot name="trigger" />
     </DialogTrigger>
-    <DialogContent class="sm:max-w-2xl">
+    <DialogContent class="sm:max-w-xl">
       <DialogHeader>
         <DialogTitle>
           {{

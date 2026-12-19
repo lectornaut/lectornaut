@@ -37,7 +37,10 @@ import {
   IconX,
 } from "@/data/icons"
 import { findBotModel } from "@/helpers/defaults"
-import { NODE_ATTACHMENT_MAX_FILE_SIZE_BYTES } from "@/helpers/node-attachments"
+import {
+  formatAttachmentSize,
+  NODE_ATTACHMENT_MAX_FILE_SIZE_BYTES,
+} from "@/helpers/node-attachments"
 import { generateId } from "@/helpers/utilities"
 import { useIntegrationsStore } from "@/stores/integrationsStore"
 import { useAuthStore } from "@/stores/authStore"
@@ -688,12 +691,24 @@ const inputPlaceholder = computed(() => {
   return props.placeholder ?? t("ai.placeholder")
 })
 
-const isDisabled = computed(
+// Files can be sent on their own. The attached-document chip doesn't count:
+// in the node inspector the current document is always attached, so it would
+// enable Send on an empty box. An edit replaces text, so it still needs some.
+const hasFilesToSend = computed(
   () =>
-    userInput.value.trim().length === 0 ||
+    hasSelectedAttachments.value ||
+    hasPendingUploads.value ||
+    (botChat?.pendingDriveImports.value.length ?? 0) > 0
+)
+
+const isDisabled = computed(() => {
+  const hasText = userInput.value.trim().length > 0
+  return (
+    (!hasText && (!hasFilesToSend.value || !!editContext.value)) ||
     !canSend.value ||
     hasUnavailableAttachment.value
-)
+  )
+})
 
 // Stop: cancel the reply in flight. The server drops the turn, so the prompt
 // comes back to the input to resend or change (a reply quote isn't restored).
@@ -774,29 +789,34 @@ const handleSend = async () => {
   // The reply is captured in `text` above; drop the banner now so it clears
   // in lockstep with the textarea.
   clearReply()
-  // Keep the preview chips visible THROUGH the send (they read from the
-  // buffer) so the file doesn't flicker to nothing mid-stream; clear + promote
-  // to selected only once the turn commits.
-  await botChat.sendMessage(text, sendOpts)
+  // Names for the optimistic bubble's file chips: what actually rides this
+  // turn (staged uploads, Drive picks, and the session files selected).
+  const attachmentNames = [
+    ...selectedAttachments.value.map((a) => a.name),
+    ...(sendOpts?.pendingAttachments ?? []).map((a) => a.displayName),
+    ...(sendOpts ? botChat.pendingDriveImports.value : []).map(
+      (d) => d.displayName
+    ),
+  ]
+  // Files ride only the message they were picked for: once sent they live in
+  // that message in the chat history, where the model still sees them on later
+  // turns. So the composer empties the moment Send is clicked, like the text.
+  // `sendMessage` reads the selection before its first await, so clearing
+  // right after the call can't drop a file from this turn.
+  const restore = {
+    selected: [...selectedAttachmentIds.value],
+    uploads: pendingUploadFiles.value,
+    drive: botChat.pendingDriveImports.value,
+  }
+  const sending = botChat.sendMessage(text, { ...sendOpts, attachmentNames })
   pendingUploadFiles.value = []
-  // Drive picks were forwarded as ids and attached server-side this turn; the
-  // server minted their attachment ids (we don't have them client-side), so
-  // unlike local uploads they aren't promoted to selected chips — they show up
-  // in the inspector's live attachment list for any follow-up turn.
   botChat.pendingDriveImports.value = []
-  // The uploads are now committed under the freshly-created session. Add them
-  // to the per-turn selection so they persist as selected chips for subsequent
-  // turns — matching the existing-session upload path, which selects on upload.
-  // The user can unselect from the chip row or the inspector sidebar. Guarded
-  // on the session having actually been created (a failed send leaves
-  // `sessionId` null), and clearing the buffer first so the two ref writes
-  // batch into a single render (chip swaps pending → selected, no duplicate).
-  if (sendOpts && botChat.sessionId.value === sendOpts.newSessionId) {
-    for (const pending of sendOpts.pendingAttachments) {
-      if (!selectedAttachmentIds.value.includes(pending.attachmentId)) {
-        botChat.toggleAttachmentSelection(pending.attachmentId)
-      }
-    }
+  botChat.clearAttachmentSelection()
+  // A failed send rolls its message back, so the files come back for a retry.
+  if (!(await sending)) {
+    pendingUploadFiles.value = restore.uploads
+    botChat.pendingDriveImports.value = restore.drive
+    for (const id of restore.selected) botChat.toggleAttachmentSelection(id)
   }
 }
 
@@ -1096,8 +1116,20 @@ const onToolMenuCloseAutoFocus = (event: Event) => {
 </script>
 
 <template>
-  <div class="container mx-auto max-w-4xl p-2">
-    <InputGroup class="has-data-[align=block-end]:rounded-2xl">
+  <!-- One nesting chain, measured from the outside in:
+       - p-3: 12px off the 22px panel corner, past half its radius, so the
+         panel doesn't set the composer's radius (8px in, it would need 14px
+         and couldn't hold the round buttons).
+       - rounded-overlay (22px) with every child 10px in (9px padding + the
+         1px border): 24px buttons nest exactly (12 + 10), the attachment
+         chip is 22 - 10 = 12px, and its icon tile 5px further in is 7px.
+       - The attachment row adds py-1 and the toolbar row centres 24px
+         buttons in 32px, so those addons pad 5px to land on the same 10px.
+       - Between rows the same 10px: the addons drop their padding on the
+         side facing the text, and the editor pads 6px (4px from the chip
+         row + 6, and 6 + the toolbar's 4px). -->
+  <div class="container mx-auto max-w-4xl p-3">
+    <InputGroup class="rounded-overlay!">
       <ComposerMarkdownInput
         ref="inputRef"
         v-model="userInput"
@@ -1105,8 +1137,12 @@ const onToolMenuCloseAutoFocus = (event: Event) => {
         :disabled="isSending || isReadOnly"
         @submit="handleSend"
       />
-      <InputGroupAddon v-if="showConnectionConsent" align="block-start">
-        <Item variant="muted" size="xs" class="w-full">
+      <InputGroupAddon
+        v-if="showConnectionConsent"
+        align="block-start"
+        class="px-[9px] pt-[9px] pb-1"
+      >
+        <Item variant="muted" size="xs" class="rounded-in-overlay/2.5! w-full">
           <ItemContent>
             <ItemTitle>
               {{
@@ -1143,8 +1179,12 @@ const onToolMenuCloseAutoFocus = (event: Event) => {
           </ItemActions>
         </Item>
       </InputGroupAddon>
-      <InputGroupAddon v-if="editContext" align="block-start">
-        <Item variant="muted" size="xs" class="w-full">
+      <InputGroupAddon
+        v-if="editContext"
+        align="block-start"
+        class="px-[9px] pt-[9px] pb-1"
+      >
+        <Item variant="muted" size="xs" class="rounded-in-overlay/2.5! w-full">
           <ItemMedia variant="icon">
             <IconPencil />
           </ItemMedia>
@@ -1171,8 +1211,12 @@ const onToolMenuCloseAutoFocus = (event: Event) => {
           </ItemActions>
         </Item>
       </InputGroupAddon>
-      <InputGroupAddon v-if="replyContext" align="block-start">
-        <Item variant="muted" size="xs" class="w-full">
+      <InputGroupAddon
+        v-if="replyContext"
+        align="block-start"
+        class="px-[9px] pt-[9px] pb-1"
+      >
+        <Item variant="muted" size="xs" class="rounded-in-overlay/2.5! w-full">
           <ItemMedia variant="icon">
             <IconReply />
           </ItemMedia>
@@ -1207,6 +1251,7 @@ const onToolMenuCloseAutoFocus = (event: Event) => {
           hasPendingDriveImports
         "
         align="block-start"
+        class="px-[9px] pt-[5px] pb-0"
       >
         <AttachmentGroup class="w-full">
           <template v-if="hasAttachedNodes">
@@ -1324,7 +1369,13 @@ const onToolMenuCloseAutoFocus = (event: Event) => {
               </AttachmentMedia>
               <AttachmentContent>
                 <AttachmentTitle>{{ file.name }}</AttachmentTitle>
-                <AttachmentDescription>Pending</AttachmentDescription>
+                <AttachmentDescription>
+                  {{
+                    t("components.sessionAttachments.pendingUploadMeta", {
+                      size: formatAttachmentSize(file.size),
+                    })
+                  }}
+                </AttachmentDescription>
               </AttachmentContent>
               <AttachmentActions>
                 <TooltipProvider>
@@ -1366,7 +1417,9 @@ const onToolMenuCloseAutoFocus = (event: Event) => {
               </AttachmentMedia>
               <AttachmentContent>
                 <AttachmentTitle>{{ file.displayName }}</AttachmentTitle>
-                <AttachmentDescription>Pending</AttachmentDescription>
+                <AttachmentDescription>
+                  {{ t("components.sessionAttachments.pendingDriveMeta") }}
+                </AttachmentDescription>
               </AttachmentContent>
               <AttachmentActions>
                 <TooltipProvider>
@@ -1402,7 +1455,7 @@ const onToolMenuCloseAutoFocus = (event: Event) => {
           </template>
         </AttachmentGroup>
       </InputGroupAddon>
-      <InputGroupAddon align="block-end">
+      <InputGroupAddon align="block-end" class="px-[9px] pt-0 pb-[5px]">
         <TooltipProvider>
           <Tooltip>
             <DropdownMenu>

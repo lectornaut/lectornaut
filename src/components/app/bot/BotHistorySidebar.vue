@@ -504,7 +504,7 @@ const submitBulkDelete = async () => {
                                   <TooltipTrigger as-child>
                                     <Component
                                       :is="visibilityIcon(item.visibility)"
-                                      class="text-muted-foreground"
+                                      class="text-muted-foreground shrink-0"
                                     />
                                   </TooltipTrigger>
                                   <TooltipContent>
@@ -514,7 +514,7 @@ const submitBulkDelete = async () => {
                               </span>
                               <span
                                 v-if="item.preview"
-                                class="text-muted-foreground line-clamp-1 text-xs"
+                                class="text-muted-foreground line-clamp-1 text-xs wrap-anywhere"
                               >
                                 {{ item.preview }}
                               </span>
@@ -666,7 +666,9 @@ const submitBulkDelete = async () => {
                             </span>
                             <Tooltip>
                               <TooltipTrigger as-child>
-                                <IconUsers class="text-muted-foreground" />
+                                <IconUsers
+                                  class="text-muted-foreground shrink-0"
+                                />
                               </TooltipTrigger>
                               <TooltipContent>
                                 {{ t("ai.visibilityShared") }}
@@ -675,7 +677,7 @@ const submitBulkDelete = async () => {
                           </span>
                           <span
                             v-if="item.preview"
-                            class="text-muted-foreground line-clamp-1 text-xs"
+                            class="text-muted-foreground line-clamp-1 text-xs wrap-anywhere"
                           >
                             {{ item.preview }}
                           </span>
@@ -732,7 +734,7 @@ const submitBulkDelete = async () => {
                                   <TooltipTrigger as-child>
                                     <Component
                                       :is="visibilityIcon(item.visibility)"
-                                      class="text-muted-foreground"
+                                      class="text-muted-foreground shrink-0"
                                     />
                                   </TooltipTrigger>
                                   <TooltipContent>
@@ -742,7 +744,7 @@ const submitBulkDelete = async () => {
                               </span>
                               <span
                                 v-if="item.preview"
-                                class="text-muted-foreground line-clamp-1 text-xs"
+                                class="text-muted-foreground line-clamp-1 text-xs wrap-anywhere"
                               >
                                 {{ item.preview }}
                               </span>

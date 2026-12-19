@@ -33,7 +33,7 @@ const anySelected = computed(() => props.selectedIds.size > 0)
     </p>
 
     <div v-for="group in groups" :key="group.label" class="flex flex-col gap-1">
-      <span class="text-muted-foreground text-[11px] tracking-wide uppercase">
+      <span class="text-muted-foreground text-xs font-medium">
         {{ group.label }}
       </span>
       <label

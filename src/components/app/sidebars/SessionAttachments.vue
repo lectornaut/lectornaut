@@ -430,7 +430,7 @@ watch(sessionId, () => {
               pendingUploadFiles.length === 0 &&
               pendingDriveImports.length === 0
             "
-            class="rounded-surface border border-dashed p-6"
+            class="rounded-in-overlay/2 border border-dashed p-6"
           >
             <EmptyHeader>
               <EmptyMedia variant="icon">
@@ -488,7 +488,10 @@ watch(sessionId, () => {
             :label="t('components.sessionAttachments.loading')"
           />
 
-          <div v-else-if="error" class="rounded-surface space-y-2 border p-2">
+          <div
+            v-else-if="error"
+            class="rounded-in-overlay/2 space-y-2 border p-2"
+          >
             <div class="text-destructive flex items-start gap-2 text-xs">
               <IconAlertTriangle />
               <span>{{ error }}</span>
@@ -501,7 +504,7 @@ watch(sessionId, () => {
 
           <Empty
             v-else-if="attachments.length === 0"
-            class="rounded-surface border border-dashed p-6"
+            class="rounded-in-overlay/2 border border-dashed p-6"
           >
             <EmptyHeader>
               <EmptyMedia variant="icon"><IconUpload /></EmptyMedia>
@@ -518,21 +521,29 @@ watch(sessionId, () => {
             v-for="attachment in attachments"
             v-else
             :key="attachment.id"
-            :class="['w-full', isSelected(attachment.id) && 'border-primary']"
+            class="w-full"
           >
-            <AttachmentMedia>
+            <!-- Selected reads as a ticked box: the tile itself fills in.
+                 No tinted border, which looked like a focus ring and doubled
+                 up with the card's real one. -->
+            <AttachmentMedia
+              :class="
+                isSelected(attachment.id) && 'bg-foreground text-background'
+              "
+            >
               <IconCheck v-if="isSelected(attachment.id)" />
               <Component :is="resolveAttachmentIcon(attachment)" v-else />
             </AttachmentMedia>
             <AttachmentContent>
               <AttachmentTitle>{{ attachment.displayName }}</AttachmentTitle>
               <AttachmentDescription>
-                {{ formatAttachmentSize(attachment.size) }} ·
                 {{
                   isSelected(attachment.id)
                     ? t("components.sessionAttachments.includedInNextMessage")
-                    : (attachment.mimeType ??
-                      t("components.sessionAttachments.unknownType"))
+                    : `${formatAttachmentSize(attachment.size)} · ${
+                        attachment.mimeType ??
+                        t("components.sessionAttachments.unknownType")
+                      }`
                 }}
               </AttachmentDescription>
             </AttachmentContent>
