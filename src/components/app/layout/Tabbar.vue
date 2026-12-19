@@ -1043,7 +1043,11 @@ watch(copied, (isCopied) => {
 .tab-active {
   --join: calc(var(--spacing) * 2 + var(--edge, 1px));
   margin-bottom: calc(-1 * var(--join));
-  padding-bottom: var(--join);
+  /* + --edge: the joined tab drops its bottom border (border-b-0); the extra
+     padding puts that row back so the tab takes the same layout height as a
+     standalone one. Without it the whole bar, and the shell under it, moved
+     up a pixel whenever the active tab joined. */
+  padding-bottom: calc(var(--join) + var(--edge, 1px));
 }
 
 .tab-outline {
