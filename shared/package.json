@@ -4,6 +4,10 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./callout": {
+      "types": "./callout.ts",
+      "default": "./callout.ts"
+    },
     "./connectionResources": {
       "types": "./connectionResources.ts",
       "default": "./connectionResources.ts"

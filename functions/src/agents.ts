@@ -419,6 +419,10 @@ const WRITE_MARKDOWN_SYNTAX =
   "between every line, all at column 0):\n" +
   "  :::details\n\n  :::detailsSummary\n\n  Title\n\n  :::\n\n" +
   "  :::detailsContent\n\n  Body\n\n  :::\n\n  :::\n" +
+  "  and callouts (a set-off note box, any blocks inside) written as:\n" +
+  "  :::callout\n\n  Body\n\n  :::\n" +
+  '  (for a coloured one, open with :::callout {tone="info"}; tones: ' +
+  "info, success, warning, danger)\n" +
   "  NOT supported (would land as literal text or get mangled, so never " +
   "write them): raw HTML tags (<kbd>, <details>, <mark>, ...), footnotes " +
   "[^1], definition lists, ~sub~ / ^sup^ (single ~ becomes " +

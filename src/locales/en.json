@@ -3688,6 +3688,14 @@
       "fontSize": "Font size",
       "fontFamily": "Font family",
       "stats": "{characters} chars · {words} words · {minutes} min read",
+      "calloutTone": "Callout tone",
+      "calloutTones": {
+        "neutral": "Neutral",
+        "info": "Info",
+        "success": "Success",
+        "warning": "Warning",
+        "danger": "Danger"
+      },
       "tableTitle": "Table",
       "tableAddRowAbove": "Add row above",
       "tableAddRowBelow": "Add row below",
@@ -3775,6 +3783,8 @@
         "textDescription": "Plain paragraph",
         "detailsTitle": "Toggle",
         "detailsDescription": "Collapsible section",
+        "calloutTitle": "Callout",
+        "calloutDescription": "Set-off note",
         "mathBlockTitle": "Math Block",
         "mathBlockDescription": "Display equation",
         "mathInlineTitle": "Inline Math",

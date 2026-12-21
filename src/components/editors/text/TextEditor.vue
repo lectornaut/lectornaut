@@ -1,5 +1,8 @@
 <script lang="ts" setup>
 import { type ColorOption } from "@/components/editors/text/components/TextEditorColorPicker.vue"
+import TextEditorCallout from "@/components/editors/text/components/TextEditorCallout.vue"
+import { CellSelectionEdges } from "@/components/editors/text/extensions/cellSelectionEdges"
+import { Callout } from "@lectornaut/shared/callout"
 import { CodeBlockShiki } from "@/components/editors/text/extensions/codeBlockShiki"
 import { healEmojiShortcodes } from "@/components/editors/text/extensions/emojiHealing"
 import {
@@ -54,6 +57,7 @@ import {
   IconPalette,
   IconQuote,
   IconSigma,
+  IconForward,
   IconSparkles,
   IconSquareSigma,
   IconStrikethrough,
@@ -78,12 +82,18 @@ import {
 } from "@/utils/collab/editorAdapter"
 import {
   isTextSelection,
+  posToDOMRect,
   type JSONContent,
   type Editor as TiptapEditor,
 } from "@tiptap/core"
 import { isChangeOrigin } from "@tiptap/extension-collaboration"
 import type { Node as ProseMirrorNode } from "@tiptap/pm/model"
-import type { EditorState } from "@tiptap/pm/state"
+import {
+  NodeSelection,
+  Selection as PmSelection,
+  TextSelection,
+  type EditorState,
+} from "@tiptap/pm/state"
 import type { EditorView } from "@tiptap/pm/view"
 import {
   Details,
@@ -126,8 +136,8 @@ import { Placeholder } from "@tiptap/extensions/placeholder"
 import { Markdown } from "@tiptap/markdown"
 import { Selection } from "@tiptap/extensions/selection"
 import StarterKit from "@tiptap/starter-kit"
-import { EditorContent, useEditor } from "@tiptap/vue-3"
-import { BubbleMenu } from "@tiptap/vue-3/menus"
+import { EditorContent, useEditor, VueNodeViewRenderer } from "@tiptap/vue-3"
+import { BubbleMenu, FloatingMenu } from "@tiptap/vue-3/menus"
 import { storeToRefs } from "pinia"
 import type { Component } from "vue"
 import type { Awareness } from "y-protocols/awareness"
@@ -273,7 +283,12 @@ const BLOCK_TYPES: {
     icon: IconText,
     labelKey: "components.textEditor.slash.textTitle",
     isActive: (e) => e.isActive("paragraph"),
-    apply: (e) => e.chain().focus().setParagraph().run(),
+    apply: (e) =>
+      e
+        .chain()
+        .focus(undefined, { scrollIntoView: false })
+        .setParagraph()
+        .run(),
   },
   ...([1, 2, 3] as const).map((level) => ({
     id: `heading-${level}`,
@@ -281,44 +296,99 @@ const BLOCK_TYPES: {
     labelKey: `components.textEditor.slash.heading${level}Title`,
     isActive: (e: TiptapEditor) => e.isActive("heading", { level }),
     apply: (e: TiptapEditor) =>
-      e.chain().focus().toggleHeading({ level }).run(),
+      e
+        .chain()
+        .focus(undefined, { scrollIntoView: false })
+        .toggleHeading({ level })
+        .run(),
   })),
   {
     id: "bullet-list",
     icon: IconList,
     labelKey: "components.textEditor.slash.bulletListTitle",
     isActive: (e) => e.isActive("bulletList"),
-    apply: (e) => e.chain().focus().toggleBulletList().run(),
+    apply: (e) =>
+      e
+        .chain()
+        .focus(undefined, { scrollIntoView: false })
+        .toggleBulletList()
+        .run(),
   },
   {
     id: "ordered-list",
     icon: IconListOrdered,
     labelKey: "components.textEditor.slash.orderedListTitle",
     isActive: (e) => e.isActive("orderedList"),
-    apply: (e) => e.chain().focus().toggleOrderedList().run(),
+    apply: (e) =>
+      e
+        .chain()
+        .focus(undefined, { scrollIntoView: false })
+        .toggleOrderedList()
+        .run(),
   },
   {
     id: "task-list",
     icon: IconListChecks,
     labelKey: "components.textEditor.slash.taskListTitle",
     isActive: (e) => e.isActive("taskList"),
-    apply: (e) => e.chain().focus().toggleTaskList().run(),
+    apply: (e) =>
+      e
+        .chain()
+        .focus(undefined, { scrollIntoView: false })
+        .toggleTaskList()
+        .run(),
   },
   {
     id: "blockquote",
     icon: IconQuote,
     labelKey: "components.textEditor.slash.blockquoteTitle",
     isActive: (e) => e.isActive("blockquote"),
-    apply: (e) => e.chain().focus().toggleBlockquote().run(),
+    apply: (e) =>
+      e
+        .chain()
+        .focus(undefined, { scrollIntoView: false })
+        .toggleBlockquote()
+        .run(),
   },
   {
     id: "code-block",
     icon: IconCode,
     labelKey: "components.textEditor.slash.codeBlockTitle",
     isActive: (e) => e.isActive("codeBlock"),
-    apply: (e) => e.chain().focus().toggleCodeBlock().run(),
+    apply: (e) =>
+      e
+        .chain()
+        .focus(undefined, { scrollIntoView: false })
+        .toggleCodeBlock()
+        .run(),
   },
 ]
+
+/**
+ * Block toggles act on the text inside a block. A whole-block selection (the
+ * grip handle's) becomes one over that block's text first: given the node
+ * itself, a list toggle wraps only the first item and lifts out the rest.
+ */
+const applyBlockType = (
+  currentEditor: TiptapEditor,
+  block: (typeof BLOCK_TYPES)[number]
+) => {
+  const { selection, doc, tr } = currentEditor.state
+  if (
+    selection instanceof NodeSelection &&
+    selection.node.isBlock &&
+    !selection.node.isAtom
+  ) {
+    const start = PmSelection.findFrom(doc.resolve(selection.from), 1, true)
+    const end = PmSelection.findFrom(doc.resolve(selection.to), -1, true)
+    if (start && end && start.from <= end.to) {
+      currentEditor.view.dispatch(
+        tr.setSelection(TextSelection.create(doc, start.from, end.to))
+      )
+    }
+  }
+  block.apply(currentEditor)
+}
 
 const MARK_TOGGLES = [
   { name: "bold", icon: IconBold, labelKey: "components.textEditor.bold" },
@@ -767,6 +837,17 @@ const createSlashCommands = (): SlashCommandItem[] => [
     },
   },
   {
+    id: "callout",
+    title: t("components.textEditor.slash.calloutTitle"),
+    description: t("components.textEditor.slash.calloutDescription"),
+    group: t("components.textEditor.slash.blocksGroup"),
+    icon: IconInfo,
+    keywords: ["callout", "note", "aside", "info", "tip"],
+    run: (activeEditor) => {
+      activeEditor.chain().focus().wrapIn("callout").run()
+    },
+  },
+  {
     id: "math-block",
     title: t("components.textEditor.slash.mathBlockTitle"),
     description: t("components.textEditor.slash.mathBlockDescription"),
@@ -877,6 +958,63 @@ const createSlashCommands = (): SlashCommandItem[] => [
 const aiMenu = useTemplateRef("aiMenu")
 const openAIMenu = () => aiMenu.value?.open()
 
+/** "Continue writing" needs something above the caret to continue from. */
+const hasTextBeforeCaret = computed(() => {
+  const state = editor.value?.state
+  if (!state) return false
+  return !!state.doc.textBetween(0, state.selection.from, "\n").trim()
+})
+
+/**
+ * The panel the editor scrolls in. Tiptap's menus reposition on their
+ * `scrollTarget`'s scroll, which defaults to the window; this editor scrolls
+ * inside its own panel, so they'd otherwise stay where they first opened.
+ */
+const editorScrollParent = (): HTMLElement | Window => {
+  let node = editor.value?.view.dom.parentElement
+  for (; node; node = node.parentElement) {
+    if (/(auto|scroll)/.test(getComputedStyle(node).overflowY)) return node
+  }
+  return window
+}
+
+/**
+ * Selection menu: above the selection, following the panel's scroll. A
+ * selection taller than the panel (a whole long list) keeps the menu pinned
+ * inside the visible area rather than off screen at either end.
+ */
+const bubbleMenuOptions = {
+  placement: "top-start" as const,
+  offset: 10,
+  shift: { crossAxis: true, padding: 8 },
+  // A getter: read once when Tiptap registers the menu, after the editor
+  // is in the page.
+  get scrollTarget() {
+    return editorScrollParent()
+  },
+}
+
+// Tiptap anchors the floating menu at the caret, where the empty line's "/"
+// hint sits; offset it along the line so it ends at the block's right edge.
+const floatingMenuOptions = {
+  placement: "right" as const,
+  flip: false,
+  get scrollTarget() {
+    return editorScrollParent()
+  },
+  offset: ({ rects }: { rects: { floating: { width: number } } }) => {
+    const view = editor.value?.view
+    if (!view) return 8
+    const { from, $anchor } = view.state.selection
+    const block = view.nodeDOM($anchor.before()) as HTMLElement | null
+    if (!block) return 8
+    const caret = posToDOMRect(view, from, from)
+    const room =
+      block.getBoundingClientRect().right - caret.right - rects.floating.width
+    return Math.max(8, room)
+  },
+}
+
 const aiSlashCommands = (): SlashCommandItem[] =>
   props.streamAi
     ? [
@@ -971,6 +1109,7 @@ const extensions = [
   TableRow,
   TableHeader,
   TableCell,
+  CellSelectionEdges,
   Subscript,
   Superscript,
   TextAlign.configure({
@@ -984,6 +1123,14 @@ const extensions = [
   UniqueID.configure({
     types: ["paragraph"],
     filterTransaction: (transaction) => !isChangeOrigin(transaction),
+  }),
+  // The shared node (also the markdown converter's) plus the editor's view:
+  // its mark is the tone menu.
+  Callout.extend({
+    addNodeView: () =>
+      VueNodeViewRenderer(
+        TextEditorCallout as Parameters<typeof VueNodeViewRenderer>[0]
+      ),
   }),
   Details.configure({
     persist: true,
@@ -1436,6 +1583,17 @@ const activeBlock = computed(() => {
  * The bubble menu's default rules (focused, non-empty, editable selection
  * with text in it), minus embeds: a selected video has nothing to format.
  */
+/**
+ * Whether one of the bubble menu's own popups (block type, color, table,
+ * width) is open. Their content renders outside the bubble menu, so focus
+ * moving into one reads as the editor blurring; without this the menu would
+ * hide under the popup and its anchor would vanish.
+ */
+const bubblePopupOpen = ref(false)
+const trackBubblePopup = (open: boolean) => {
+  bubblePopupOpen.value = open
+}
+
 const shouldShowBubbleMenu = ({
   editor: currentEditor,
   element,
@@ -1455,7 +1613,9 @@ const shouldShowBubbleMenu = ({
   const isEmptyTextBlock =
     !state.doc.textBetween(from, to).length && isTextSelection(state.selection)
   return (
-    (view.hasFocus() || element.contains(document.activeElement)) &&
+    (view.hasFocus() ||
+      element.contains(document.activeElement) ||
+      bubblePopupOpen.value) &&
     !state.selection.empty &&
     !isEmptyTextBlock &&
     currentEditor.isEditable
@@ -1629,12 +1789,46 @@ const scrollToTableOfContentsItem = (id: string) => {
 
   <EditorContent :editor="editor" />
 
+  <!-- Empty-line AI actions, on Tiptap's default rules (focused, empty
+       top-level textblock, editable). Hidden while the AI panel is open. -->
+  <FloatingMenu
+    v-if="editor && streamAi && !isReadOnly"
+    :editor="editor"
+    :options="floatingMenuOptions"
+  >
+    <div
+      class="flex items-center gap-0.5 transition-opacity duration-150 ease-out"
+      :class="aiMenu?.isOpen && 'pointer-events-none opacity-0'"
+      @mousedown.prevent
+    >
+      <Button
+        v-if="hasTextBeforeCaret"
+        variant="ghost"
+        size="sm"
+        class="text-muted-foreground"
+        @click="aiMenu?.continueWriting()"
+      >
+        <IconForward />
+        {{ t("components.textEditor.ai.continue") }}
+      </Button>
+      <Button
+        variant="ghost"
+        size="sm"
+        class="text-muted-foreground"
+        @click="openAIMenu"
+      >
+        <IconSparkles />
+        {{ t("components.textEditor.ai.askTitle") }}
+      </Button>
+    </div>
+  </FloatingMenu>
+
   <!-- Selection formatting only: block types, inserts and alignment live in
        the slash menu. Table/image controls appear only when relevant. -->
   <BubbleMenu
     v-if="editor && !isReadOnly"
     :editor="editor"
-    :options="{ placement: 'top-start', offset: 10 }"
+    :options="bubbleMenuOptions"
     :should-show="shouldShowBubbleMenu"
   >
     <!-- Same surface as the app's dropdowns/popovers (DropdownMenuContent). -->
@@ -1661,7 +1855,7 @@ const scrollToTableOfContentsItem = (id: string) => {
           <Separator orientation="vertical" class="my-2" />
         </template>
 
-        <DropdownMenu>
+        <DropdownMenu @update:open="trackBubblePopup">
           <DropdownMenuTrigger as-child>
             <Button
               variant="ghost"
@@ -1679,7 +1873,7 @@ const scrollToTableOfContentsItem = (id: string) => {
               :key="block.id"
               :data-active="block.id === activeBlock.id || undefined"
               class="data-active:bg-accent"
-              @click="editor && block.apply(editor)"
+              @click="editor && applyBlockType(editor, block)"
             >
               <component :is="block.icon" />
               {{ t(block.labelKey) }}
@@ -1774,7 +1968,7 @@ const scrollToTableOfContentsItem = (id: string) => {
           </template>
         </TextEditorColorPicker>
 
-        <DropdownMenu>
+        <DropdownMenu @update:open="trackBubblePopup">
           <DropdownMenuTrigger as-child>
             <Button
               variant="ghost"
@@ -1895,7 +2089,10 @@ const scrollToTableOfContentsItem = (id: string) => {
         orientation="vertical"
       />
 
-      <DropdownMenu v-if="editor?.isActive('table')">
+      <DropdownMenu
+        v-if="editor?.isActive('table')"
+        @update:open="trackBubblePopup"
+      >
         <DropdownMenuTrigger as-child>
           <Button
             variant="ghost"
@@ -1975,6 +2172,7 @@ const scrollToTableOfContentsItem = (id: string) => {
         </Toggle>
         <Select
           :model-value="String(editor.getAttributes('image').width || '100%')"
+          @update:open="trackBubblePopup"
           @update:model-value="applyImageAttrs({ width: $event })"
         >
           <SelectTrigger class="hover:bg-muted bg-transparent tabular-nums">
@@ -2253,6 +2451,84 @@ const scrollToTableOfContentsItem = (id: string) => {
     }
   }
 
+  /* Callout: a tonal box (no drawn border) with a bare mark on its first
+     line; the mark is a button that opens the tone menu
+     (TextEditorCallout.vue). Each tone sets its hue; neutral is the code
+     block's surface with a muted mark. */
+  [data-type="callout"] {
+    --callout-hue: var(--muted-foreground);
+
+    background: color-mix(in oklab, var(--muted) 70%, transparent);
+    border-radius: 0.5rem;
+    margin: 1.25rem 0;
+    padding: 0.75rem 1rem 0.75rem 2.5rem;
+    position: relative;
+
+    &:not([data-tone="neutral"]) {
+      background: color-mix(in oklab, var(--callout-hue) 12%, transparent);
+    }
+
+    &[data-tone="info"] {
+      --callout-hue: var(--info);
+    }
+
+    &[data-tone="success"] {
+      --callout-hue: var(--success);
+    }
+
+    &[data-tone="warning"] {
+      --callout-hue: var(--warning);
+    }
+
+    &[data-tone="danger"] {
+      --callout-hue: var(--destructive);
+    }
+
+    /* The mark: a bare icon in the hue on a 1.5rem hit area, centred on
+       the first line (the padding, then half the line box less half the
+       button). */
+    .callout-mark {
+      align-items: center;
+      border-radius: 0.375rem;
+      color: var(--callout-hue);
+      cursor: pointer;
+      display: flex;
+      height: 1.5rem;
+      inset-inline-start: 0.625rem;
+      justify-content: center;
+      position: absolute;
+      top: calc(0.75rem + (1lh - 1.5rem) / 2);
+      width: 1.5rem;
+
+      &:hover,
+      &[data-state="open"] {
+        background: color-mix(in oklab, var(--callout-hue) 16%, transparent);
+      }
+
+      &:focus-visible {
+        outline: 2px solid var(--ring);
+      }
+
+      &:disabled {
+        cursor: default;
+      }
+    }
+
+    [data-node-view-content] > :first-child {
+      margin-top: 0;
+    }
+
+    [data-node-view-content] > :last-child {
+      margin-bottom: 0;
+    }
+
+    /* Selected: the block ring around its box, like a selected toggle. */
+    &.ProseMirror-selectednode {
+      outline: 2px solid var(--ring);
+      outline-offset: 6px;
+    }
+  }
+
   /* Toggle block: a chevron button beside the summary line, content under
      the summary. The summary is a <summary> outside <details>, so it still
      defaults to display:list-item and would draw a marker. */
@@ -2263,6 +2539,12 @@ const scrollToTableOfContentsItem = (id: string) => {
     gap: 0.25rem;
     margin: 1.25rem 0;
     padding: 0.5rem 0.75rem 0.5rem 0.5rem;
+
+    /* Selected: the block ring around its box, like a selected image. */
+    &.ProseMirror-selectednode {
+      outline: 2px solid var(--ring);
+      outline-offset: 6px;
+    }
 
     > div {
       flex: 1;
@@ -2336,6 +2618,14 @@ const scrollToTableOfContentsItem = (id: string) => {
     overflow-x: auto;
   }
 
+  /* Whole table picked with the grip: the cell-range ring around every
+     cell, over the outer grid line. An outline, not an ::after overlay: the
+     wrapper scrolls wide tables, which would clip and move an overlay. */
+  .tableWrapper.ProseMirror-selectednode {
+    outline: 2px solid var(--ring);
+    outline-offset: -1px;
+  }
+
   table {
     border-collapse: collapse;
     /* prose-sm shrinks tables to 0.857em / 1.5; cells read as body text. */
@@ -2368,13 +2658,33 @@ const scrollToTableOfContentsItem = (id: string) => {
     margin: 0;
   }
 
+  /* Selected cells: the same ring as a selected block, drawn once around
+     the whole range (each cell draws only its outer sides, from
+     CellSelectionEdges) and over the grid line. Square corners, like the
+     grid it sits on. */
   .selectedCell::after {
-    background: color-mix(in oklab, var(--primary) 14%, transparent);
+    border: 0 solid var(--ring);
     content: "";
-    inset: 0;
+    inset: -1px;
     pointer-events: none;
     position: absolute;
     z-index: 1;
+  }
+
+  .selectedCell[data-cell-edges~="top"]::after {
+    border-top-width: 2px;
+  }
+
+  .selectedCell[data-cell-edges~="right"]::after {
+    border-right-width: 2px;
+  }
+
+  .selectedCell[data-cell-edges~="bottom"]::after {
+    border-bottom-width: 2px;
+  }
+
+  .selectedCell[data-cell-edges~="left"]::after {
+    border-left-width: 2px;
   }
 
   .column-resize-handle {
@@ -2402,6 +2712,14 @@ const scrollToTableOfContentsItem = (id: string) => {
   .code-block > pre {
     border-radius: 0;
     margin: 0;
+  }
+
+  /* Selected (the NodeView wrapper takes the class, not the pre): the
+     block ring around its box, like a selected image. An outline, since
+     the wrapper clips its overflow. */
+  .code-block.ProseMirror-selectednode {
+    outline: 2px solid var(--ring);
+    outline-offset: 6px;
   }
 
   code {
@@ -2462,6 +2780,14 @@ const scrollToTableOfContentsItem = (id: string) => {
     &[data-align="right"] {
       margin-left: auto;
     }
+
+    /* Selected: the block ring, 0.5rem out like a selected block's. An
+       outline, since an <img> takes no ::after; its corners grow with the
+       offset, so they stay concentric with the image's own. */
+    &.ProseMirror-selectednode {
+      outline: 2px solid var(--ring);
+      outline-offset: 6px;
+    }
   }
 
   /* Images in a row (imageRowsPlugin) flow as inline blocks, each shrunk by
@@ -2483,6 +2809,22 @@ const scrollToTableOfContentsItem = (id: string) => {
     }
   }
 
+  /* Inline formula: an inline-block so its box wraps the whole formula
+     (fractions and powers overhang an inline box). Selected: the block
+     ring, held 2px out, since a block's 6px would reach the lines above
+     and below. ponytail: unbreakable, so a formula wider than the column
+     overflows; split it if that ever matters. */
+  [data-type="inline-math"] {
+    display: inline-block;
+    max-width: 100%;
+
+    &.ProseMirror-selectednode {
+      border-radius: 0.25rem;
+      outline: 2px solid var(--ring);
+      outline-offset: 2px;
+    }
+  }
+
   /* Mentions are atoms: the chip reads as the name and the caret never
      enters it (Backspace removes it whole). */
   .mention {
@@ -2492,6 +2834,13 @@ const scrollToTableOfContentsItem = (id: string) => {
     color: var(--foreground);
     font-weight: 500;
     padding: 0.05rem 0.25rem;
+
+    /* Selected: the inline formula's ring, around the chip (its corners
+       follow the chip's). */
+    &.ProseMirror-selectednode {
+      outline: 2px solid var(--ring);
+      outline-offset: 2px;
+    }
   }
 
   /* FindAndReplace decorations (its own CSS is off so these follow the
@@ -2521,8 +2870,84 @@ const scrollToTableOfContentsItem = (id: string) => {
 
     &.ProseMirror-selectednode iframe {
       outline: 2px solid var(--ring);
-      outline-offset: 2px;
+      outline-offset: 6px;
     }
+  }
+
+  /* A whole block picked with the grip handle, or with Cmd/Ctrl-click
+     (ProseMirror's node-select click: the innermost block, then each parent
+     on repeat), at any depth: the same ring as a selected embed, since a
+     node selection has no native highlight. Drawn as an overlay, not an
+     outline, so it can reach past list markers: "10." and up overhang the
+     list's box and an outline would cut through them. :where() keeps
+     this at zero specificity, so the adjustments below always win. */
+  &
+    :where(
+      p,
+      h1,
+      h2,
+      h3,
+      h4,
+      h5,
+      h6,
+      ul,
+      ol,
+      li,
+      blockquote,
+      hr,
+      [data-type="block-math"]
+    ).ProseMirror-selectednode {
+    position: relative;
+
+    &::after {
+      border: 2px solid var(--ring);
+      border-radius: 0.5rem;
+      content: "";
+      /* 0.5rem from the text on every side. Vertically the line box adds
+         half-leading above and below the glyphs, (1lh - 1.3em) / 2 (1.3em
+         is this font's glyph height), so it's taken back out: headings,
+         body text and lists all land at the same distance. */
+      inset-block: calc((1lh - 1.3em) / 2 - 0.5rem);
+      inset-inline: -0.5rem;
+      pointer-events: none;
+      position: absolute;
+    }
+  }
+
+  /* A rule clips its overflow by default (browser stylesheet), which would
+     hide the ring. Its line is its 1px top border, outside the box the
+     ring is placed against: 1px more on top centres it. */
+  & hr.ProseMirror-selectednode {
+    overflow: visible;
+
+    &::after {
+      inset-block: calc(-0.5rem - 1px) -0.5rem;
+    }
+  }
+
+  /* To-do text sits 0.125rem deeper: its paragraph margin can't collapse
+     out of the item's flex row. */
+  &
+    :is(
+      ul[data-type="taskList"],
+      li[data-checked]
+    ).ProseMirror-selectednode::after {
+    inset-block: calc((1lh - 1.3em) / 2 + 0.125rem - 0.5rem);
+  }
+
+  /* Bulleted and numbered lists sit 0.8rem inside the text column (their
+     side margin, above); offsetting by it puts the ring on the same column
+     edges as every other block, which also clears the markers. */
+  & :is(ol, ul:not([data-type="taskList"])).ProseMirror-selectednode::after {
+    inset-inline: calc(-0.8rem - 0.5rem);
+  }
+
+  /* An item of either: its list's padding plus the same, so it spans the
+     list ring's width and clears its marker. */
+  &
+    :is(ol, ul:not([data-type="taskList"]))
+    > li.ProseMirror-selectednode::after {
+    inset-inline: calc(-1rem - 0.8rem - 0.5rem);
   }
 
   /* Selection extension decoration: keeps the selection visible while focus

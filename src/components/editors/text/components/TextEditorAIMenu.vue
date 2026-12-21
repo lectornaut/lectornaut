@@ -364,9 +364,19 @@ const submit = () => {
 // Keep the target range on the same text while others (or collab peers) edit.
 const mapRange = ({ transaction }: { transaction: Transaction }) => {
   if (!transaction.docChanged) return
+  const { mapping } = transaction
+  const { from, to } = range.value
+  // A caret stays one point. A selection shrinks inward on edits at its
+  // edges, but never past itself (opposite biases would invert a caret).
+  if (from === to) {
+    const at = mapping.map(from, -1)
+    range.value = { from: at, to: at }
+    return
+  }
+  const mappedFrom = mapping.map(from, 1)
   range.value = {
-    from: transaction.mapping.map(range.value.from, 1),
-    to: transaction.mapping.map(range.value.to, -1),
+    from: mappedFrom,
+    to: Math.max(mappedFrom, mapping.map(to, -1)),
   }
 }
 
@@ -393,7 +403,13 @@ const close = (restoreSelection: boolean) => {
 
 onBeforeUnmount(() => close(false))
 
-defineExpose({ open, isOpen })
+/** Opens straight into drafting a continuation of the text above the caret. */
+const continueWriting = () => {
+  open()
+  if (isOpen.value) void run(PRESETS.continue, "")
+}
+
+defineExpose({ open, continueWriting, isOpen })
 
 const floating = useTemplateRef<HTMLElement>("floating")
 const position = ref({ left: "0px", top: "0px", width: "0px" })

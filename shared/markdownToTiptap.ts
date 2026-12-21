@@ -6,7 +6,7 @@
  * nested ProseMirror tree) and read nodes back as markdown, so the forward and
  * reverse directions must agree: both run through the same extension set,
  * whose own `parseMarkdown`/`renderMarkdown` specs define the format (GFM
- * tables, task lists, `$math$`, `:::details` blocks, ...).
+ * tables, task lists, `$math$`, `:::details` and `:::callout` blocks, ...).
  *
  * The extension list mirrors every NODE the editor (`TextEditor.vue`) can
  * store, minus editor-only UI (collab, drag handle, TOC, ...). Unregistered
@@ -34,6 +34,8 @@ import { Youtube } from "@tiptap/extension-youtube"
 import { MarkdownManager } from "@tiptap/markdown"
 import StarterKit from "@tiptap/starter-kit"
 
+import { Callout } from "@lectornaut/shared/callout"
+
 const extensions = [
   StarterKit,
   TaskList,
@@ -42,6 +44,7 @@ const extensions = [
   Details,
   DetailsSummary,
   DetailsContent,
+  Callout,
   Mathematics,
   Emoji,
   Highlight,

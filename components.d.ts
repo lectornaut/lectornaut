@@ -509,6 +509,7 @@ declare module 'vue' {
     Textarea: typeof import('./src/components/ui/textarea/Textarea.vue')['default']
     TextEditor: typeof import('./src/components/editors/text/TextEditor.vue')['default']
     TextEditorAIMenu: typeof import('./src/components/editors/text/components/TextEditorAIMenu.vue')['default']
+    TextEditorCallout: typeof import('./src/components/editors/text/components/TextEditorCallout.vue')['default']
     TextEditorCodeBlock: typeof import('./src/components/editors/text/components/TextEditorCodeBlock.vue')['default']
     TextEditorColorPicker: typeof import('./src/components/editors/text/components/TextEditorColorPicker.vue')['default']
     TextEditorCommandPanel: typeof import('./src/components/editors/text/components/TextEditorCommandPanel.vue')['default']
