@@ -360,6 +360,24 @@ export const useTabsStore = defineStore("tabs", () => {
   // Hydration watchers (read → local state, guarded against optimistic clobber)
   // ==========================================================================
 
+  // Team/workspace change → tail-write the OUTGOING strip first. Pointer moves
+  // (in-app navigation) wait out a 15s debounce, and the reset below abandons
+  // whatever hasn't landed — so a quick switch silently lost the last tab
+  // position. `flush: "sync"` runs at the id flip itself, while
+  // `confirmedReadPath` and the baseline still describe the old doc (null =
+  // it was never read, so nothing may be written).
+  watch(
+    [() => currentTeam.value?.id, () => currentWorkspace.value?.id],
+    () => {
+      const path = confirmedReadPath.value
+      if (!path || pendingTabIds.value.size > 0) return
+      const payload = currentPersistShape()
+      if (classifyTabsChange(persistedBaseline, payload) === "none") return
+      void safeSetDoc(doc(firestore, path), payload, "layout.tabs.persist")
+    },
+    { flush: "sync" }
+  )
+
   // Team/workspace change → pause sync and clear local tabs until the new
   // workspace's snapshot lands. The `oldId !== undefined` guard skips the
   // initial resolution (when both go from undefined to a value).
@@ -396,6 +414,11 @@ export const useTabsStore = defineStore("tabs", () => {
       // computed subscribed earlier) — it latches the new path, the wipe above
       // nulls it, and no gate input changes again, so every persist would be
       // refused for the rest of the session ("Failed to persist tab").
+      // Apply the new doc's cached snapshot FIRST: re-latching alone flips
+      // `isHydrated` true over the wiped strip, and the App-level route sync
+      // reads that as "hydrated, no tabs" → replaces the route with /start
+      // and the saved active tab is lost. No-op on a cold switch (undefined).
+      applyTabsSnapshot(tabsDocData.value)
       syncHydrationGate()
     }
   )

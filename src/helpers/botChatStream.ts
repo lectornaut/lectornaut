@@ -351,6 +351,12 @@ export const applyStreamChunk = (
     const agent = messages[agentIndex]
     if (agent?.role === "agent") agent.status = "error"
   }
+  if (chunk.resumable) {
+    const agent = messages[agentIndex]
+    if (agent?.role === "agent" && agent.status === "error") {
+      agent.resumable = true
+    }
+  }
   if (chunk.toolCall) {
     const transfer = applyStreamToolCall(messages, agentIndex, chunk.toolCall)
     if (transfer) effects.agentTransfer = transfer

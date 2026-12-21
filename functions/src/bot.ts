@@ -2493,6 +2493,12 @@ const SendBotMessageStream = z.object({
    * persisted doc's snapshot reconcile. Absent on every normal chunk.
    */
   status: z.enum(BOT_CHAT_MESSAGE_STATUSES).optional(),
+  /**
+   * Sent once the fallback is persisted after committed tool rounds: the
+   * live bubble can show Continue without waiting for a transcript reload.
+   * Same rule the reload applies (`agent.resumable` in the thread mapper).
+   */
+  resumable: z.boolean().optional(),
   toolCall: z
     .object({
       ref: z.string().optional(),
@@ -3098,7 +3104,12 @@ async function runChatTurn(
         // tagged error turn — still inside the turn's ALS, so the store
         // projects it onto the chat record.
         const turnError = getTurnError(final)
-        if (turnError) await persistTurnError(delivery, final.text, turnError)
+        if (
+          turnError &&
+          (await persistTurnError(delivery, final.text, turnError))
+        ) {
+          opts.sendChunk({ resumable: true })
+        }
         return final
       },
       async (message) => {
@@ -3155,15 +3166,19 @@ async function runChatTurn(
  *
  * Best-effort: a failed write logs and degrades to the stream-only
  * behavior rather than failing a turn that already delivered its text.
+ *
+ * Resolves `true` when the persisted reply follows committed tool rounds,
+ * i.e. the client may offer Continue from it.
  */
 async function persistTurnError(
   delivery: TurnDelivery,
   fallbackText: string,
   kind: TurnErrorKind
-): Promise<void> {
-  if (!("prompt" in delivery)) return
+): Promise<boolean> {
+  if (!("prompt" in delivery)) return false
   const rt = turnRuntime.getStore()
-  if (!rt) return
+  if (!rt) return false
+  let resumable = false
   try {
     const userMessage: MessageData = {
       role: "user",
@@ -3184,15 +3199,24 @@ async function persistTurnError(
       kind === "deadline" || kind === "toolIterations" ? "aborted" : "failed"
     // On a committed failure the head already holds user + complete tool
     // rounds; otherwise it is the turn's start.
-    await commitChildSnapshot(rt, status, (thread) =>
-      appendTurnError(thread, !!rt.committedFailure, userMessage, errorReply)
-    )
+    await commitChildSnapshot(rt, status, (thread) => {
+      const next = appendTurnError(
+        thread,
+        !!rt.committedFailure,
+        userMessage,
+        errorReply
+      )
+      resumable = next.at(-2)?.role === "tool"
+      return next
+    })
     rt.fallbackPersisted = true
+    return resumable
   } catch (err) {
     logger.warn(
       `[persistTurnError] failed to persist ${kind} fallback turn — degrading to stream-only`,
       { err: String(err), sessionId: rt.persist.sessionId }
     )
+    return false
   }
 }
 

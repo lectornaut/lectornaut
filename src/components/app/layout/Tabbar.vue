@@ -371,10 +371,13 @@ watch(copied, (isCopied) => {
       <div
         class="min-h-titlebar-height ml-titlebar-left max-w-titlebar-width pt-safe-top relative z-40"
       >
+        <!-- min-h: a tab's height (h-8 plus its two border rows) plus the
+             padding, so the bar, and the shell under it, sit at the same height
+             with no tabs at all, when the 32px buttons are the tallest thing. -->
         <div
           ref="windowControlsHeader"
           data-tauri-drag-region="deep"
-          class="flex min-w-0 items-center gap-2 p-2 pl-(--tabbar-pl)"
+          class="flex min-h-[calc(var(--spacing)*12+var(--edge,1px)*2)] min-w-0 items-center gap-2 p-2 pl-(--tabbar-pl)"
           :class="
             // One left inset for every sidebar layout, so the toggle never
             // moves (centred on the icon rail's column); only the macOS

@@ -12,37 +12,38 @@ const props = withDefaults(
   }
 )
 
+// The icon is the indicator: tinted by tone (neutral keeps the tab's own text
+// colour), pulsing for `pulse`, swapped for the spinner for `spin` (which
+// stays in the default colour: motion already says it's busy).
 const indicatorToneClasses = {
-  neutral: "bg-muted-foreground",
-  info: "bg-info",
-  success: "bg-success",
-  warning: "bg-warning",
-  danger: "bg-destructive",
+  neutral: "",
+  info: "text-info",
+  success: "text-success",
+  warning: "text-warning",
+  danger: "text-destructive",
 } as const
 
 const resolvedIcon = computed(() => resolveTabIcon(props.fullPath).icon)
-const indicatorToneClass = computed(
-  () => indicatorToneClasses[props.indicator?.tone ?? "neutral"]
-)
+const indicatorClass = computed(() => [
+  props.indicator
+    ? indicatorToneClasses[props.indicator.tone ?? "neutral"]
+    : "",
+  props.indicator?.pulse && "animate-pulse",
+])
 </script>
 
 <template>
-  <span class="relative flex shrink-0 items-center justify-center">
-    <Component :is="resolvedIcon" />
-    <span
-      v-if="indicator"
-      class="bg-background ring-background absolute -top-2.5 -left-3 flex size-2 items-center justify-center ring-2"
-    >
-      <span
-        :class="[
-          'block size-1.5',
-          indicatorToneClass,
-          {
-            'animate-pulse': indicator.pulse,
-            'animate-spin': indicator.spin,
-          },
-        ]"
-      />
-    </span>
-  </span>
+  <Spinner
+    v-if="indicator?.spin"
+    class="shrink-0"
+    :aria-label="indicator.label"
+  />
+  <Component
+    :is="resolvedIcon"
+    v-else
+    class="shrink-0"
+    :class="indicatorClass"
+    :role="indicator ? 'img' : undefined"
+    :aria-label="indicator?.label"
+  />
 </template>

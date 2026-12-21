@@ -240,6 +240,7 @@ import {
   PhX,
   PhXCircle,
   PhXSquare,
+  PhYoutubeLogo,
 } from "@phosphor-icons/vue"
 import IconBiApple from "~icons/bi/apple"
 import IconJapan from "~icons/circle-flags/jp"
@@ -589,5 +590,6 @@ export {
   PhX as IconX,
   PhXCircle as IconXCircle,
   PhXSquare as IconXSquare,
+  PhYoutubeLogo as IconYoutube,
   PhLightning as IconZap,
 }

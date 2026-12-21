@@ -3,15 +3,26 @@ import { type ColorOption } from "@/components/editors/text/components/TextEdito
 import { CodeBlockShiki } from "@/components/editors/text/extensions/codeBlockShiki"
 import { healEmojiShortcodes } from "@/components/editors/text/extensions/emojiHealing"
 import {
+  createMentionSuggestion,
+  type MentionCandidate,
+  type MentionPanelState,
+} from "@/components/editors/text/extensions/mentionSuggestion"
+import {
   createEmojiSuggestion,
   type EmojiPanelState,
 } from "@/components/editors/text/extensions/emojiSuggestion"
-import { RichImage } from "@/components/editors/text/extensions/richImage"
+import {
+  RichImage,
+  imageRows,
+} from "@/components/editors/text/extensions/richImage"
 import {
   createSlashCommandExtension,
   type SlashCommandItem,
   type SlashCommandPanelState,
 } from "@/components/editors/text/extensions/slashCommand"
+import TextEditorAIMenu, {
+  type StreamEditorAI,
+} from "@/components/editors/text/components/TextEditorAIMenu.vue"
 import { copyText } from "@/composables/useCopy"
 import { useTiptapCollab } from "@/composables/useTiptapCollab"
 import {
@@ -20,6 +31,7 @@ import {
   IconAlignLeft,
   IconAlignRight,
   IconBold,
+  IconBot,
   IconBraces,
   IconChevronDown,
   IconCode,
@@ -42,13 +54,18 @@ import {
   IconPalette,
   IconQuote,
   IconSigma,
+  IconSparkles,
   IconSquareSigma,
   IconStrikethrough,
   IconTable,
   IconText,
   IconUnderline,
   IconUnlink,
+  IconUserRound,
+  IconYoutube,
 } from "@/data/icons"
+import { useMembershipStore } from "@/stores/membershipStore"
+import { isAgentMembership } from "@/types/membership"
 import { accents } from "@/helpers/defaults"
 import {
   showErrorToast,
@@ -59,9 +76,15 @@ import {
   createTiptapEditorAdapter,
   type CollabEditorAdapter,
 } from "@/utils/collab/editorAdapter"
-import type { JSONContent, Editor as TiptapEditor } from "@tiptap/core"
+import {
+  isTextSelection,
+  type JSONContent,
+  type Editor as TiptapEditor,
+} from "@tiptap/core"
 import { isChangeOrigin } from "@tiptap/extension-collaboration"
 import type { Node as ProseMirrorNode } from "@tiptap/pm/model"
+import type { EditorState } from "@tiptap/pm/state"
+import type { EditorView } from "@tiptap/pm/view"
 import {
   Details,
   DetailsContent,
@@ -70,6 +93,8 @@ import {
 import { DragHandle } from "@tiptap/extension-drag-handle-vue-3"
 import { Emoji, emojis } from "@tiptap/extension-emoji"
 import { FileHandler } from "@tiptap/extension-file-handler"
+import { FindAndReplace } from "@tiptap/extension-find-and-replace"
+import { Mention } from "@tiptap/extension-mention"
 import Highlight from "@tiptap/extension-highlight"
 import { TaskItem } from "@tiptap/extension-list/task-item"
 import { TaskList } from "@tiptap/extension-list/task-list"
@@ -95,6 +120,7 @@ import { FontSize } from "@tiptap/extension-text-style/font-size"
 import { LineHeight } from "@tiptap/extension-text-style/line-height"
 import Typography from "@tiptap/extension-typography"
 import { UniqueID } from "@tiptap/extension-unique-id"
+import { Youtube } from "@tiptap/extension-youtube"
 import { CharacterCount } from "@tiptap/extensions/character-count"
 import { Placeholder } from "@tiptap/extensions/placeholder"
 import { Markdown } from "@tiptap/markdown"
@@ -102,6 +128,7 @@ import { Selection } from "@tiptap/extensions/selection"
 import StarterKit from "@tiptap/starter-kit"
 import { EditorContent, useEditor } from "@tiptap/vue-3"
 import { BubbleMenu } from "@tiptap/vue-3/menus"
+import { storeToRefs } from "pinia"
 import type { Component } from "vue"
 import type { Awareness } from "y-protocols/awareness"
 import type { Doc as YDoc } from "yjs"
@@ -133,6 +160,11 @@ const props = withDefaults(
      * without one it renders inline.
      */
     tocTarget?: string | null
+    /**
+     * Streams an AI edit (Ask AI menu). Provided by the host page, which knows
+     * the team/workspace; when absent the AI toolkit is hidden.
+     */
+    streamAi?: StreamEditorAI | null
   }>(),
   {
     modelValue: "",
@@ -142,6 +174,7 @@ const props = withDefaults(
     applierStatus: null,
     uploadImage: null,
     tocTarget: null,
+    streamAi: null,
   }
 )
 
@@ -204,7 +237,8 @@ const FONT_FAMILIES = [
 const LINE_HEIGHTS = ["1", "1.25", "1.5", "2"]
 
 const IMAGE_WIDTHS = ["25%", "33%", "50%", "75%", "100%"]
-const IMAGE_ALIGNS = [
+/** Shared by text (TextAlign) and images (RichImage `align`). */
+const ALIGNMENTS = [
   {
     value: "left",
     icon: IconAlignLeft,
@@ -311,6 +345,13 @@ const MARK_TOGGLES = [
 // ponytail: heuristic, misfires only on plain text that genuinely looks like md.
 const MARKDOWN_HINT =
   /^(#{1,6}\s|[-*+]\s|\d+\.\s|>\s|```|- \[[ xX]\]\s)|\*\*[^*]+\*\*|`[^`]+`|\[[^\]]+\]\([^)]+\)/m
+
+const PLACEHOLDER_CONTAINER_KEYS: Record<string, string> = {
+  bulletList: "bulletListTitle",
+  orderedList: "orderedListTitle",
+  taskList: "taskListTitle",
+  blockquote: "blockquoteTitle",
+}
 
 const READING_WORDS_PER_MINUTE = 200
 const MODEL_EMIT_DEBOUNCE_MS = 120
@@ -428,6 +469,7 @@ let pendingModelValue: string | null = null
 const isLinkDialogOpen = ref(false)
 const linkDialogHref = ref<string | null>(null)
 const isImageDialogOpen = ref(false)
+const isVideoDialogOpen = ref(false)
 const slashPanelState = ref<SlashCommandPanelState | null>(null)
 const dragHandleNodePos = ref<number | null>(null)
 const dragHandleBlockId = ref<string | null>(null)
@@ -442,8 +484,62 @@ const tableOfContentsItems = shallowRef<TableOfContentData>([])
 let tableOfContentsScrollParent: HTMLElement | Window = window
 
 const emojiPanelState = ref<EmojiPanelState | null>(null)
+const mentionPanelState = ref<MentionPanelState | null>(null)
+/** Find bar seed term; `null` while the bar is closed. */
+const findTerm = ref<string | null>(null)
+/** Bumped per ⌘F so a second press re-seeds and refocuses an open bar. */
+const findBarKey = ref(0)
+
+const openFindBar = () => {
+  const currentEditor = editor.value
+  if (!currentEditor) return
+  const { from, to } = currentEditor.state.selection
+  // Seed with a short single-line selection, like every other find bar.
+  const selected = currentEditor.state.doc.textBetween(from, to, " ")
+  findTerm.value = selected.length <= 80 ? selected : ""
+  findBarKey.value++
+}
+
+// People and agents of the current team, read live so a newly added member
+// is mentionable without reopening the doc.
+const { teamMembers } = storeToRefs(useMembershipStore())
+const mentionCandidates = (): MentionCandidate[] =>
+  teamMembers.value.flatMap((member): MentionCandidate[] => {
+    if (isAgentMembership(member)) {
+      return [
+        {
+          id: member.agentId,
+          label: member.agent.name,
+          detail: member.agent.description,
+          group: t("components.textEditor.mentionAgentsGroup"),
+          icon: IconBot,
+        },
+      ]
+    }
+    const label = member.user?.displayName || member.user?.email
+    return label
+      ? [
+          {
+            id: member.userId,
+            label,
+            detail: member.user?.displayName
+              ? (member.user.email ?? undefined)
+              : undefined,
+            group: t("components.textEditor.mentionPeopleGroup"),
+            icon: IconUserRound,
+          },
+        ]
+      : []
+  })
+/**
+ * True while a pointer selection is being dragged: the bubble menu stays
+ * hidden until the mouse comes up instead of popping in at every pause.
+ */
+const isPointerSelecting = ref(false)
+useEventListener(window, "pointerup", () => (isPointerSelecting.value = false))
 const slashPanelId = useId()
 const emojiPanelId = useId()
+const mentionPanelId = useId()
 
 const tiptapCollab =
   props.collaborationDoc && props.collaborationAwareness
@@ -506,6 +602,11 @@ const insertImageFromDialog = (attrs: {
       attrs,
     })
     .run()
+}
+
+/** `setYoutubeVideo` refuses non-YouTube URLs: report that back to the dialog. */
+const insertVideoFromDialog = (src: string, done: (ok: boolean) => void) => {
+  done(!!editor.value?.chain().focus().setYoutubeVideo({ src }).run())
 }
 
 const openMathDialog = (
@@ -713,6 +814,17 @@ const createSlashCommands = (): SlashCommandItem[] => [
     },
   },
   {
+    id: "insert-youtube",
+    title: t("components.textEditor.slash.youtubeTitle"),
+    description: t("components.textEditor.slash.youtubeDescription"),
+    group: t("components.textEditor.slash.insertGroup"),
+    icon: IconYoutube,
+    keywords: ["youtube", "video", "embed", "media"],
+    run: () => {
+      isVideoDialogOpen.value = true
+    },
+  },
+  {
     id: "insert-table",
     title: t("components.textEditor.slash.tableTitle"),
     description: t("components.textEditor.slash.tableDescription"),
@@ -735,7 +847,7 @@ const createSlashCommands = (): SlashCommandItem[] => [
     icon: IconAlignLeft,
     keywords: ["align", "left"],
     run: (activeEditor) => {
-      activeEditor.chain().focus().setTextAlign("left").run()
+      activeEditor.chain().focus().toggleTextAlign("left").run()
     },
   },
   {
@@ -746,7 +858,7 @@ const createSlashCommands = (): SlashCommandItem[] => [
     icon: IconAlignCenter,
     keywords: ["align", "center"],
     run: (activeEditor) => {
-      activeEditor.chain().focus().setTextAlign("center").run()
+      activeEditor.chain().focus().toggleTextAlign("center").run()
     },
   },
   {
@@ -757,13 +869,31 @@ const createSlashCommands = (): SlashCommandItem[] => [
     icon: IconAlignRight,
     keywords: ["align", "right"],
     run: (activeEditor) => {
-      activeEditor.chain().focus().setTextAlign("right").run()
+      activeEditor.chain().focus().toggleTextAlign("right").run()
     },
   },
 ]
 
+const aiMenu = useTemplateRef("aiMenu")
+const openAIMenu = () => aiMenu.value?.open()
+
+const aiSlashCommands = (): SlashCommandItem[] =>
+  props.streamAi
+    ? [
+        {
+          id: "ask-ai",
+          title: t("components.textEditor.ai.askTitle"),
+          description: t("components.textEditor.ai.askDescription"),
+          group: t("components.textEditor.ai.group"),
+          icon: IconSparkles,
+          keywords: ["ai", "write", "generate", "assistant"],
+          run: openAIMenu,
+        },
+      ]
+    : []
+
 const slashCommandExtension = createSlashCommandExtension({
-  items: createSlashCommands(),
+  items: [...aiSlashCommands(), ...createSlashCommands()],
   onChange: (state) => {
     slashPanelState.value = state
   },
@@ -790,9 +920,35 @@ const extensions = [
   FontSize,
   LineHeight,
   Typography,
+  // Names the empty block holding the caret ("Heading 2", "To-do list"),
+  // reusing the slash-menu titles; plain text keeps the "/" hint.
   Placeholder.configure({
     includeChildren: true,
-    placeholder: t("components.textEditor.typeForCommands"),
+    placeholder: ({ editor: currentEditor, node, pos }) => {
+      if (node.type.name === "heading") {
+        return t(`components.textEditor.slash.heading${node.attrs.level}Title`)
+      }
+      // `pos` sits before the paragraph: its parent is a quote or list item,
+      // the item's parent the list. Decorations are built for the incoming
+      // doc while `editor.state` may still hold the old one (setContent), so
+      // only trust `pos` when it still points at this node.
+      const doc = currentEditor.state.doc
+      const $pos =
+        pos <= doc.content.size && doc.nodeAt(pos) === node
+          ? doc.resolve(pos)
+          : null
+      const containers = $pos
+        ? [$pos.parent, $pos.node(Math.max($pos.depth - 1, 0))]
+        : []
+      const containerKey = containers
+        .map((container) => PLACEHOLDER_CONTAINER_KEYS[container.type.name])
+        .find(Boolean)
+      return t(
+        containerKey
+          ? `components.textEditor.slash.${containerKey}`
+          : "components.textEditor.typeForCommands"
+      )
+    },
   }),
   TableOfContents.configure({
     getIndex: getHierarchicalIndexes,
@@ -843,6 +999,9 @@ const extensions = [
     },
   }),
   RichImage,
+  // Privacy-enhanced youtube-nocookie.com player; pasting a YouTube URL on
+  // its own also embeds it (the extension's paste rule).
+  Youtube.configure({ nocookie: true, modestBranding: true }),
   Emoji.configure({
     emojis,
     enableEmoticons: true,
@@ -853,6 +1012,25 @@ const extensions = [
       },
     }),
   }),
+  Mention.configure({
+    HTMLAttributes: { class: "mention" },
+    suggestion: createMentionSuggestion({
+      getCandidates: mentionCandidates,
+      onChange: (state) => {
+        mentionPanelState.value = state
+      },
+    }),
+  }),
+  FindAndReplace.extend({
+    addKeyboardShortcuts() {
+      return {
+        "Mod-f": () => {
+          openFindBar()
+          return true
+        },
+      }
+    },
+  }).configure({ searchDebounceMs: 80, injectCSS: false }),
   slashCommandExtension,
   Markdown,
 ]
@@ -1042,6 +1220,12 @@ const editor = useEditor({
     // Rich (HTML) pastes keep ProseMirror's default handling; plain text that
     // looks like markdown is parsed by the official Markdown extension, using
     // this editor's own extensions (same format agents read and write).
+    handleDOMEvents: {
+      pointerdown: (_view, event) => {
+        if (event.button === 0) isPointerSelecting.value = true
+        return false
+      },
+    },
     handlePaste: (_view, event) => {
       const currentEditor = editor.value
       const data = event.clipboardData
@@ -1224,7 +1408,9 @@ watchEffect(() => {
   if (!dom) return
   const [panelId, state] = slashPanelState.value
     ? [slashPanelId, slashPanelState.value]
-    : [emojiPanelId, emojiPanelState.value]
+    : mentionPanelState.value
+      ? [mentionPanelId, mentionPanelState.value]
+      : [emojiPanelId, emojiPanelState.value]
   if (state?.items.length) {
     dom.setAttribute("aria-controls", panelId)
     dom.setAttribute(
@@ -1246,8 +1432,61 @@ const activeBlock = computed(() => {
   )
 })
 
+/**
+ * The bubble menu's default rules (focused, non-empty, editable selection
+ * with text in it), minus embeds: a selected video has nothing to format.
+ */
+const shouldShowBubbleMenu = ({
+  editor: currentEditor,
+  element,
+  view,
+  state,
+  from,
+  to,
+}: {
+  editor: TiptapEditor
+  element: HTMLElement
+  view: EditorView
+  state: EditorState
+  from: number
+  to: number
+}) => {
+  if (currentEditor.isActive("youtube")) return false
+  const isEmptyTextBlock =
+    !state.doc.textBetween(from, to).length && isTextSelection(state.selection)
+  return (
+    (view.hasFocus() || element.contains(document.activeElement)) &&
+    !state.selection.empty &&
+    !isEmptyTextBlock &&
+    currentEditor.isEditable
+  )
+}
+
+/** Alignment belongs to a whole image row, so it's set on every image in it. */
 const applyImageAttrs = (attrs: Record<string, unknown>) => {
-  editor.value?.chain().focus().updateAttributes("image", attrs).run()
+  const currentEditor = editor.value
+  if (!currentEditor) return
+  const { from } = currentEditor.state.selection
+  const row =
+    "align" in attrs
+      ? imageRows(currentEditor.state.doc).find((r) =>
+          r.positions.includes(from)
+        )
+      : undefined
+  if (!row) {
+    currentEditor.chain().focus().updateAttributes("image", attrs).run()
+    return
+  }
+  currentEditor
+    .chain()
+    .focus()
+    .command(({ tr }) => {
+      for (const pos of row.positions) {
+        tr.setNodeAttribute(pos, "align", attrs.align)
+      }
+      return true
+    })
+    .run()
 }
 
 const handleDragHandleNodeChange = ({
@@ -1349,6 +1588,21 @@ const scrollToTableOfContentsItem = (id: string) => {
     />
   </Teleport>
 
+  <Teleport
+    v-if="editor && findTerm !== null"
+    defer
+    :to="tocTarget ?? 'body'"
+    :disabled="!tocTarget"
+  >
+    <TextEditorFindBar
+      :key="findBarKey"
+      :editor="editor"
+      :read-only="isReadOnly"
+      :initial-term="findTerm"
+      @close="findTerm = null"
+    />
+  </Teleport>
+
   <TooltipProvider>
     <Tooltip>
       <TooltipTrigger as-child>
@@ -1381,14 +1635,32 @@ const scrollToTableOfContentsItem = (id: string) => {
     v-if="editor && !isReadOnly"
     :editor="editor"
     :options="{ placement: 'top-start', offset: 10 }"
+    :should-show="shouldShowBubbleMenu"
   >
     <!-- Same surface as the app's dropdowns/popovers (DropdownMenuContent). -->
     <div
-      class="bg-popover text-popover-foreground cn-menu-translucent ring-foreground/5 dark:ring-foreground/10 flex max-w-[calc(100vw-2rem)] items-center gap-1 overflow-x-auto rounded-3xl p-1.5 shadow-lg ring-1"
+      class="bg-popover text-popover-foreground cn-menu-translucent ring-foreground/5 dark:ring-foreground/10 flex max-w-[calc(100vw-2rem)] items-center gap-1 overflow-x-auto rounded-3xl p-1.5 shadow-lg ring-1 transition-opacity duration-150 ease-out"
+      :class="
+        (isPointerSelecting || aiMenu?.isOpen) &&
+        'pointer-events-none opacity-0'
+      "
     >
       <!-- An image is a node selection: marks don't apply, so show only
            its own controls (also keeps the bar short enough to fit). -->
       <template v-if="!editor?.isActive('image')">
+        <template v-if="streamAi">
+          <Button
+            variant="ghost"
+            :title="t('components.textEditor.ai.askTitle')"
+            @click="openAIMenu"
+          >
+            <IconSparkles />
+            {{ t("components.textEditor.ai.askTitle") }}
+          </Button>
+
+          <Separator orientation="vertical" class="my-2" />
+        </template>
+
         <DropdownMenu>
           <DropdownMenuTrigger as-child>
             <Button
@@ -1429,6 +1701,27 @@ const scrollToTableOfContentsItem = (id: string) => {
           <component
             :is="mark.icon"
             :weight="editor?.isActive(mark.name) ? 'duotone' : 'regular'"
+          />
+        </Toggle>
+
+        <Separator orientation="vertical" class="my-2" />
+
+        <Toggle
+          v-for="align in ALIGNMENTS"
+          :key="align.value"
+          :aria-label="t(align.labelKey)"
+          :title="t(align.labelKey)"
+          :model-value="editor?.isActive({ textAlign: align.value })"
+          class="aspect-square px-0"
+          @click="editor?.chain().focus().toggleTextAlign(align.value).run()"
+        >
+          <component
+            :is="align.icon"
+            :weight="
+              editor?.isActive({ textAlign: align.value })
+                ? 'duotone'
+                : 'regular'
+            "
           />
         </Toggle>
 
@@ -1656,20 +1949,25 @@ const scrollToTableOfContentsItem = (id: string) => {
 
       <template v-if="editor?.isActive('image')">
         <Toggle
-          v-for="align in IMAGE_ALIGNS"
+          v-for="align in ALIGNMENTS"
           :key="align.value"
           :aria-label="t(align.labelKey)"
           :title="t(align.labelKey)"
-          :model-value="
-            (editor.getAttributes('image').align ?? 'center') === align.value
-          "
+          :model-value="editor.getAttributes('image').align === align.value"
           class="aspect-square px-0"
-          @click="applyImageAttrs({ align: align.value })"
+          @click="
+            applyImageAttrs({
+              align:
+                editor.getAttributes('image').align === align.value
+                  ? null
+                  : align.value,
+            })
+          "
         >
           <component
             :is="align.icon"
             :weight="
-              (editor.getAttributes('image').align ?? 'center') === align.value
+              editor.getAttributes('image').align === align.value
                 ? 'duotone'
                 : 'regular'
             "
@@ -1697,6 +1995,8 @@ const scrollToTableOfContentsItem = (id: string) => {
       </template>
     </div>
   </BubbleMenu>
+
+  <TextEditorTableHandles v-if="editor && !isReadOnly" :editor="editor" />
 
   <DragHandle
     v-if="editor && !isReadOnly"
@@ -1754,6 +2054,26 @@ const scrollToTableOfContentsItem = (id: string) => {
     @hover="emojiPanelState?.hover($event)"
   />
 
+  <TextEditorCommandPanel
+    :open="Boolean(mentionPanelState)"
+    :items="mentionPanelState?.items ?? []"
+    :selected-index="mentionPanelState?.selectedIndex ?? 0"
+    :get-rect="mentionPanelState?.getRect"
+    :context-element="editor?.view.dom"
+    :panel-id="mentionPanelId"
+    :label="t('components.textEditor.mentionSuggestions')"
+    :empty-text="t('components.textEditor.noMentions')"
+    @select="mentionPanelState?.execute($event)"
+    @hover="mentionPanelState?.hover($event)"
+  />
+
+  <TextEditorAIMenu
+    v-if="editor && streamAi && !isReadOnly"
+    ref="aiMenu"
+    :editor="editor"
+    :stream-ai="streamAi"
+  />
+
   <TextEditorLinkDialog
     v-model:open="isLinkDialogOpen"
     :initial-href="linkDialogHref"
@@ -1765,6 +2085,11 @@ const scrollToTableOfContentsItem = (id: string) => {
     v-model:open="isImageDialogOpen"
     :upload-image="uploadImage"
     @insert="insertImageFromDialog"
+  />
+
+  <TextEditorVideoDialog
+    v-model:open="isVideoDialogOpen"
+    @submit="insertVideoFromDialog"
   />
 
   <TextEditorMathDialog
@@ -1792,6 +2117,18 @@ const scrollToTableOfContentsItem = (id: string) => {
 
   :first-child {
     margin-top: 0;
+  }
+
+  /* Placeholder extension marks only the empty block holding the caret (or
+     the empty doc's first block). Floated with no height so the caret sits
+     at the line start and clicks land in the block. */
+  .is-empty[data-placeholder]::before {
+    animation: placeholder-in 160ms ease-out;
+    color: var(--muted-foreground);
+    content: attr(data-placeholder);
+    float: left;
+    height: 0;
+    pointer-events: none;
   }
 
   ul,
@@ -1916,37 +2253,76 @@ const scrollToTableOfContentsItem = (id: string) => {
     }
   }
 
+  /* Toggle block: a chevron button beside the summary line, content under
+     the summary. The summary is a <summary> outside <details>, so it still
+     defaults to display:list-item and would draw a marker. */
   [data-type="details"] {
+    border: 1px solid var(--border);
+    border-radius: 0.5rem;
     display: flex;
     gap: 0.25rem;
     margin: 1.25rem 0;
-    border: 1px solid var(--border);
-    border-radius: 0.5rem;
-    padding: 0.5rem;
+    padding: 0.5rem 0.75rem 0.5rem 0.5rem;
 
-    summary {
-      font-weight: 600;
+    > div {
+      flex: 1;
+      min-width: 0;
     }
 
+    summary {
+      display: block;
+      font-weight: inherit;
+      list-style: none;
+
+      &::marker,
+      &::-webkit-details-marker {
+        display: none;
+      }
+    }
+
+    [data-type="detailsContent"] > :first-child {
+      margin-top: 0.25rem;
+    }
+
+    [data-type="detailsContent"] > :last-child {
+      margin-bottom: 0;
+    }
+
+    /* Full summary-line height, so it's an easy target. */
     > button {
       align-items: center;
       background: transparent;
-      border-radius: 4px;
+      border-radius: 0.375rem;
+      color: var(--muted-foreground);
+      cursor: pointer;
       display: flex;
-      font-size: 0.625rem;
-      height: 1.25rem;
+      flex: none;
+      height: 1.5rem;
       justify-content: center;
-      line-height: 1;
-      margin-top: 0.1rem;
       padding: 0;
-      width: 1.25rem;
+      transition:
+        background-color 120ms cubic-bezier(0.23, 1, 0.32, 1),
+        color 120ms cubic-bezier(0.23, 1, 0.32, 1);
+      width: 1.5rem;
 
       &:hover {
         background-color: var(--muted);
+        color: var(--foreground);
+      }
+
+      &:focus-visible {
+        box-shadow: 0 0 0 2px color-mix(in oklab, var(--ring) 50%, transparent);
+        outline: none;
       }
 
       &::before {
-        content: "\25B6";
+        background: currentcolor;
+        content: "";
+        height: 1rem;
+        mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m9 6 6 6-6 6'/%3E%3C/svg%3E")
+          center / contain no-repeat;
+        transition: transform 160ms cubic-bezier(0.23, 1, 0.32, 1);
+        width: 1rem;
       }
     }
 
@@ -1962,6 +2338,9 @@ const scrollToTableOfContentsItem = (id: string) => {
 
   table {
     border-collapse: collapse;
+    /* prose-sm shrinks tables to 0.857em / 1.5; cells read as body text. */
+    font-size: inherit;
+    line-height: inherit;
     margin: 0;
     overflow: hidden;
     table-layout: fixed;
@@ -1990,7 +2369,7 @@ const scrollToTableOfContentsItem = (id: string) => {
   }
 
   .selectedCell::after {
-    background: color-mix(in oklab, var(--accent) 24%, transparent);
+    background: color-mix(in oklab, var(--primary) 14%, transparent);
     content: "";
     inset: 0;
     pointer-events: none;
@@ -2029,7 +2408,38 @@ const scrollToTableOfContentsItem = (id: string) => {
     background: color-mix(in oklab, var(--muted) 70%, transparent);
     border-radius: 0.25rem;
     font-size: 0.85em;
+    /* prose sets 600 and its own ink; the mark is the mono face + fill,
+       so a user's text colour still reaches it. */
+    color: inherit;
+    font-weight: inherit;
     padding: 0.1rem 0.35rem;
+
+    /* prose draws literal backticks around inline code: text the
+       document doesn't contain. */
+    &::before,
+    &::after {
+      content: none;
+    }
+  }
+
+  /* prose's quote voice (italic, 500, darker ink, curly quotes injected
+     around the first/last paragraph) isn't in the document: a quote is
+     body text set off by its rule, styled only by what the user applies. */
+  blockquote {
+    color: inherit;
+    font-style: normal;
+    font-weight: inherit;
+
+    p::before,
+    p::after {
+      content: none;
+    }
+  }
+
+  /* Links keep prose's colour and underline but not its 500 weight, which
+     changed the width of linked words. */
+  a {
+    font-weight: inherit;
   }
 
   pre code {
@@ -2040,8 +2450,79 @@ const scrollToTableOfContentsItem = (id: string) => {
   .editor-image-node {
     border: 1px solid var(--border);
     border-radius: 0.5rem;
+    display: block;
+    /* No alignment (and "left") sits at the start, like unaligned text. */
     margin: 1rem 0;
     max-width: 100%;
+
+    &[data-align="center"] {
+      margin-inline: auto;
+    }
+
+    &[data-align="right"] {
+      margin-left: auto;
+    }
+  }
+
+  /* Images in a row (imageRowsPlugin) flow as inline blocks, each shrunk by
+     its share of the 0.75rem gaps so 50% + 50% (or 3 x 33%) fills the row
+     exactly. The first one's margin takes --row-shift of the leftover
+     space, (1 - sum) x (100% + gap), which places the row left, centre or
+     right. */
+  .editor-image-node.is-in-row {
+    display: inline-block;
+    margin-left: 0.75rem;
+    margin-right: 0;
+    vertical-align: top;
+    width: calc(
+      var(--image-fraction) * 100% - 0.75rem * (1 - var(--image-fraction))
+    ) !important;
+
+    &.is-row-start {
+      margin-left: calc(var(--row-shift, 0) * (100% + 0.75rem));
+    }
+  }
+
+  /* Mentions are atoms: the chip reads as the name and the caret never
+     enters it (Backspace removes it whole). */
+  .mention {
+    background: color-mix(in oklab, var(--primary) 12%, transparent);
+    border-radius: 0.375rem;
+    box-decoration-break: clone;
+    color: var(--foreground);
+    font-weight: 500;
+    padding: 0.05rem 0.25rem;
+  }
+
+  /* FindAndReplace decorations (its own CSS is off so these follow the
+     theme): every match tinted, the current one stronger. */
+  .find-and-replace-result {
+    background: color-mix(in oklab, var(--primary) 22%, transparent);
+    border-radius: 2px;
+  }
+
+  .find-and-replace-result-current {
+    background: color-mix(in oklab, var(--primary) 45%, transparent);
+    box-shadow: 0 0 0 1px color-mix(in oklab, var(--primary) 80%, transparent);
+  }
+
+  /* YouTube embed: full text width at 16:9, whatever the stored size. */
+  div[data-youtube-video] {
+    margin: 1rem 0;
+
+    iframe {
+      aspect-ratio: 16 / 9;
+      border: 1px solid var(--border);
+      border-radius: 0.5rem;
+      display: block;
+      height: auto;
+      width: 100%;
+    }
+
+    &.ProseMirror-selectednode iframe {
+      outline: 2px solid var(--ring);
+      outline-offset: 2px;
+    }
   }
 
   /* Selection extension decoration: keeps the selection visible while focus
@@ -2083,6 +2564,12 @@ const scrollToTableOfContentsItem = (id: string) => {
     top: -1.4em;
     user-select: none;
     white-space: nowrap;
+  }
+}
+
+@keyframes placeholder-in {
+  from {
+    opacity: 0;
   }
 }
 </style>

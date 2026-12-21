@@ -11,29 +11,10 @@ import {
   initializeFirestore,
   memoryLocalCache,
   persistentLocalCache,
-  persistentMultipleTabManager,
+  persistentSingleTabManager,
 } from "firebase/firestore"
 import { getFunctions } from "firebase/functions"
 import { getStorage } from "firebase/storage"
-
-// Silences the benign "Failed to obtain primary lease for action" log that
-// Firestore's multi-tab persistence emits from secondary tabs. The SDK catches
-// the underlying FAILED_PRECONDITION internally via `ignoreIfPrimaryLeaseLoss()`
-// and transitions the tab to secondary mode — it never reaches app code. All
-// other Firestore errors pass through untouched. Must run before any
-// `firebase/firestore` SDK code executes.
-//
-// @firebase/logger calls `console.error("[<iso>]  @firebase/firestore:", msg)`
-// — the prefix and the message are SEPARATE arguments — so the pattern is
-// tested against every string argument joined, not just the first.
-const LEASE_LOG_PATTERN =
-  /@firebase\/firestore:.*Failed to obtain primary lease for action '[^']*'\.?/
-const originalConsoleError = console.error.bind(console)
-console.error = (...data: unknown[]): void => {
-  const text = data.filter((d) => typeof d === "string").join(" ")
-  if (LEASE_LOG_PATTERN.test(text)) return
-  originalConsoleError(...data)
-}
 
 /**
  * Firebase Configuration and Initialization
@@ -42,10 +23,10 @@ console.error = (...data: unknown[]): void => {
  *
  * -- Offline stack overview --
  *
- * L0 Native: `persistentLocalCache` below gives you IndexedDB reads, an
- *    automatic offline write queue, and multi-tab coordination for free.
- *    Under multi-tab, the SDK emits a benign "Failed to obtain primary lease"
- *    error log that the filter above silences at the source.
+ * L0 Native: the Tauri main window gets `persistentLocalCache` (IndexedDB
+ *    reads across launches); every other context gets `memoryLocalCache` —
+ *    see the `firestore` export below for why. Write durability never depended
+ *    on it: the L4 outbox lives in localStorage and replays on boot.
  *
  * On top of L0, four custom layers solve problems native persistence does not:
  *
@@ -84,21 +65,28 @@ export const firebaseConfig = {
 
 export const firebaseApp = initializeApp(firebaseConfig)
 export const analytics = getAnalytics(firebaseApp)
-// Tauri pop-out windows (`ask-*`) get a memory cache — their own connection
-// with their own auth token. Every webview shares one IndexedDB origin, and
-// under the multi-tab manager only the lease-holding "primary" client talks
-// to the backend, with ITS token. A hidden/suspended pop-out holding that lease
-// can't refresh its token, so on reconnect every window's listeners — acks,
-// memberships, tabs — got permission-denied and sync stalled until a full
-// relaunch. The main window stays the only persistent client, so it is always
-// primary. ponytail: pop-outs lose offline cache; they're short-lived.
-const isTauriPopout = isTauri.value && !isMainTauriWindow.value
+// ONE persistent client, ever: the Tauri main window. Everything else — Tauri
+// pop-outs (`ask-*`) and every browser tab — gets a memory cache, i.e. its own
+// backend connection with its own auth token.
+//
+// Never the multi-tab manager: there, only the lease-holding "primary" client
+// talks to the backend and the rest read through it. A hidden/suspended
+// primary keeps renewing its lease (Firestore never pre-empts a valid one) yet
+// stops delivering — a pop-out with a stale token, or a backgrounded browser
+// tab — and every OTHER window's listeners go silent: writes still ack via the
+// callable, then the stale cache wins (workspace switches snapped back, tab
+// strips reverted). Never single-tab persistence in the browser either: a
+// throttled background tab's 5s lease lapses, a new tab takes it, and the old
+// tab's Firestore queue is blocked for good when it wakes.
+//
+// The main window is the only IndexedDB client, so its lease is uncontested.
+// ponytail: browser tabs cold-start from the TanStack persister
+// (`queryPersister.ts`) instead of IndexedDB, and re-read on every load.
 export const firestore = initializeFirestore(firebaseApp, {
-  localCache: isTauriPopout
-    ? memoryLocalCache()
-    : persistentLocalCache({
-        tabManager: persistentMultipleTabManager(),
-      }),
+  localCache:
+    isTauri.value && isMainTauriWindow.value
+      ? persistentLocalCache({ tabManager: persistentSingleTabManager({}) })
+      : memoryLocalCache(),
 })
 export const auth = getAuth(firebaseApp)
 export const functions = getFunctions(firebaseApp)

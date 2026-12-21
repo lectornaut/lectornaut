@@ -1,6 +1,8 @@
 <script lang="ts" setup>
 import { useCollabPage } from "@/composables/useCollabPage"
+import { editWithAI } from "@/composables/useFunctions"
 import { createWorkspaceNodeAttachmentFromFile } from "@/composables/useNodeAttachments"
+import type { StreamEditorAI } from "@/components/editors/text/components/TextEditorAIMenu.vue"
 import { IconCloudAlert, IconCloudCheck, IconFileText } from "@/data/icons"
 import { usePageTitle } from "@/composables/usePageTitle"
 import { getStorageFileRef } from "@/utils/firebase/firebase-helpers"
@@ -123,6 +125,21 @@ const uploadEditorImage = async (file: File): Promise<string> => {
   return getDownloadURL(getStorageFileRef(storagePath))
 }
 
+const streamEditorAI: StreamEditorAI = async function* (request, signal) {
+  const team = teamId.value
+  const workspace = workspaceId.value
+  if (!team || !workspace) throw new Error("No file is open.")
+
+  const result = await editWithAI.stream(
+    { teamId: team, workspaceId: workspace, ...request },
+    { signal }
+  )
+  // The SDK mirrors a failure onto both `stream` and `data`; the loop below
+  // throws it, so pre-observe `data` to avoid an unhandled rejection.
+  void result.data.catch(() => {})
+  yield* result.stream
+}
+
 const collabDoc = computed(() => collabSession.value?.ydoc ?? null)
 
 usePageTitle(() => selectedNode.value?.name)
@@ -180,6 +197,7 @@ usePageTitle(() => selectedNode.value?.name)
             :collaboration-awareness="collabAwareness"
             :applier-status="collabSession?.isAgentApplier"
             :upload-image="uploadEditorImage"
+            :stream-ai="streamEditorAI"
             toc-target="#write-editor-overlay"
             @baseline="adoptEditorBaseline"
             @adapter="registerEditorAdapter"

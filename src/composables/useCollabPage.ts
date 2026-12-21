@@ -207,7 +207,10 @@ export function useCollabPage(
       return { label: t("states.syncing"), tone: "info" as const, spin: true }
     }
     if (collabError.value) {
-      return { label: t("states.offline"), tone: "danger" as const }
+      return {
+        label: t("states.collaborationUnavailable"),
+        tone: "danger" as const,
+      }
     }
     if (isDirty.value) {
       return {
@@ -217,7 +220,7 @@ export function useCollabPage(
       }
     }
     if (collabReady.value) {
-      return { label: t("states.synced"), tone: "success" as const }
+      return { label: t("states.synced"), tone: "neutral" as const }
     }
     return null
   })
@@ -426,7 +429,7 @@ export function useCollabPage(
           (error as Error).message || "Unable to join collaboration room."
         collabError.value = message
         collabReady.value = false
-        showErrorToast("Collaboration unavailable", message)
+        showErrorToast(t("states.collaborationUnavailable"), message)
       }
     },
     { immediate: true }

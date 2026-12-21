@@ -67,16 +67,26 @@ onMounted(() => {
     </div>
     <ContextMenu>
       <ContextMenuTrigger as-child>
-        <Breadcrumb>
-          <BreadcrumbList>
+        <!-- One line: the current page truncates first, ancestors cap at
+             max-w-48, and the shadcn list's wrap is overridden. -->
+        <Breadcrumb class="min-w-0">
+          <BreadcrumbList class="flex-nowrap break-normal">
             <BreadcrumbSeparator class="text-muted-foreground/50" />
             <template v-for="item in breadcrumbs" :key="String(item.route)">
-              <BreadcrumbItem>
-                <BreadcrumbPage v-if="item.isCurrent">
+              <BreadcrumbItem
+                :class="
+                  item.isCurrent ? 'min-w-0' : 'max-w-48 min-w-0 shrink-0'
+                "
+              >
+                <BreadcrumbPage
+                  v-if="item.isCurrent"
+                  class="truncate"
+                  :title="String(item.breadcrumb)"
+                >
                   {{ item.breadcrumb }}
                 </BreadcrumbPage>
                 <template v-else>
-                  <BreadcrumbPage as-child>
+                  <BreadcrumbPage as-child class="truncate">
                     <BreadcrumbLink as-child>
                       <RouterLink :to="item.route">
                         {{ item.breadcrumb }}

@@ -60,9 +60,8 @@ const liveListeners = new Map<string, Unsubscribe>()
 /**
  * Snapshot materialization options for every read seam in this module.
  *
- * `serverTimestamps: "estimate"` matters because the local cache is shared
- * across tabs (`persistentMultipleTabManager`): a pending client-side
- * `serverTimestamp()` write — ours or a sibling tab's — surfaces in
+ * `serverTimestamps: "estimate"` matters because a pending client-side
+ * `serverTimestamp()` write surfaces in
  * latency-compensated snapshots BEFORE the server ack, and the default
  * (`"none"`) materializes those fields as `null`. Strict read schemas
  * (`timestampSchema`) then report a violation on perfectly healthy docs

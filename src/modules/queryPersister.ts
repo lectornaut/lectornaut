@@ -1,8 +1,9 @@
 /**
  * Read-cache persistence for instant cold starts.
  *
- * Persists ONLY the TanStack Query read cache to localStorage (the write/outbox
- * durability is Firestore's `persistentLocalCache` — see `modules/firebase.ts`).
+ * Persists ONLY the TanStack Query read cache to localStorage (write durability
+ * is the sync engine's localStorage outbox). Browser tabs run Firestore on a
+ * memory cache (see `modules/firebase.ts`), so this is their only cold start.
  * On boot we restore the cache so the UI paints last-session data immediately,
  * then the realtime listeners reconnect and reconcile.
  *

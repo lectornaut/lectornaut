@@ -958,6 +958,11 @@ export interface SendBotMessageStreamChunk {
    * immediately instead of waiting for the snapshot reconcile.
    */
   status?: "error"
+  /**
+   * Sent after the fallback is persisted following committed tool rounds:
+   * the bubble may offer Continue right away (the reload sets the same flag).
+   */
+  resumable?: boolean
   toolCall?: {
     ref?: string
     name: string
@@ -1962,6 +1967,23 @@ export const sendBotMessage = createTypedStreamingCallable<
   SendBotMessageResponse,
   SendBotMessageStreamChunk
 >("sendBotMessage")
+
+/**
+ * Text editor "Ask AI": transform the selected markdown (or write at the
+ * caret) per `instruction`. Streams raw markdown deltas; resolves to the full
+ * reply. Mutates nothing — the editor applies the result on Accept.
+ */
+export const editWithAI = createTypedStreamingCallable<
+  {
+    teamId: string
+    workspaceId: string
+    instruction: string
+    selection?: string
+    context?: string
+  },
+  string,
+  string
+>("editWithAI")
 
 /**
  * Resume a chat that was paused by an `askQuestion` interrupt with the

@@ -26,17 +26,17 @@
     }
   },
   "dependencies": {
-    "@tiptap/core": "^3.35.2",
-    "@tiptap/extension-details": "^3.35.2",
-    "@tiptap/extension-emoji": "^3.35.2",
-    "@tiptap/extension-highlight": "^3.35.2",
-    "@tiptap/extension-image": "^3.35.2",
-    "@tiptap/extension-list": "^3.35.2",
-    "@tiptap/extension-mathematics": "^3.35.2",
-    "@tiptap/extension-table": "^3.35.2",
-    "@tiptap/markdown": "^3.35.2",
-    "@tiptap/pm": "^3.35.2",
-    "@tiptap/starter-kit": "^3.35.2",
+    "@tiptap/core": "^3.35.3",
+    "@tiptap/extension-details": "^3.35.3",
+    "@tiptap/extension-emoji": "^3.35.3",
+    "@tiptap/extension-highlight": "^3.35.3",
+    "@tiptap/extension-image": "^3.35.3",
+    "@tiptap/extension-list": "^3.35.3",
+    "@tiptap/extension-mathematics": "^3.35.3",
+    "@tiptap/extension-table": "^3.35.3",
+    "@tiptap/markdown": "^3.35.3",
+    "@tiptap/pm": "^3.35.3",
+    "@tiptap/starter-kit": "^3.35.3",
     "zod": "4.6.7"
   }
 }

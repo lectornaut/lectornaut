@@ -28,7 +28,9 @@ import Highlight from "@tiptap/extension-highlight"
 import Image from "@tiptap/extension-image"
 import { TaskItem, TaskList } from "@tiptap/extension-list"
 import { Mathematics } from "@tiptap/extension-mathematics"
+import { Mention } from "@tiptap/extension-mention"
 import { TableKit } from "@tiptap/extension-table"
+import { Youtube } from "@tiptap/extension-youtube"
 import { MarkdownManager } from "@tiptap/markdown"
 import StarterKit from "@tiptap/starter-kit"
 
@@ -44,6 +46,9 @@ const extensions = [
   Emoji,
   Highlight,
   Image,
+  // `[@ id="…" label="…"]` both ways, so agent edits keep mentions.
+  Mention,
+  Youtube,
 ]
 const markdown = new MarkdownManager({ extensions })
 const schema = getSchema(extensions)

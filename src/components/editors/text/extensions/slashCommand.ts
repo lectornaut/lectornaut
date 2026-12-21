@@ -60,15 +60,16 @@ const canOpenSlash = (state: EditorState, from: number): boolean => {
 
 /**
  * Lower is better: title prefix, then any title word, then a keyword prefix,
- * then a description/group substring. -1 = no match.
+ * then a description/group word prefix. -1 = no match.
  */
 const matchRank = (item: SlashCommandItem, query: string): number => {
   const title = item.title.toLowerCase()
   if (title.startsWith(query)) return 0
   if (title.split(/\s+/).some((word) => word.startsWith(query))) return 1
   if (item.keywords?.some((keyword) => keyword.startsWith(query))) return 2
+  // Word starts only: "he" must not pull in "c(he)cklist" or "t(he)".
   const rest = `${item.description ?? ""} ${item.group}`.toLowerCase()
-  return rest.includes(query) ? 3 : -1
+  return rest.split(/\s+/).some((word) => word.startsWith(query)) ? 3 : -1
 }
 
 export const createSlashCommandExtension = ({

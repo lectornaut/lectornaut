@@ -5,6 +5,7 @@ import {
   flip,
   offset,
   shift,
+  type Placement,
   type VirtualElement,
 } from "@floating-ui/dom"
 import type { Component } from "vue"
@@ -61,9 +62,10 @@ const floating = useTemplateRef<HTMLElement>("floating")
 const position = ref({ left: "0px", top: "0px" })
 let reposition: (() => void) | null = null
 
-// Anchored to the caret: below it, flipping above near the bottom edge and
-// shifting inside the viewport; follows scroll/resize of the editor's scroll
-// ancestors and the panel's own size changes (filtering).
+// Anchored to the trigger ("/" or ":"): the suggestion's rect starts there,
+// so typing the query never slides the panel sideways. It picks below/above
+// once, by room, and keeps that side while filtering grows or shrinks it;
+// follows scroll/resize of the editor's scroll ancestors.
 watch(
   [() => props.open, floating],
   ([open, el], _, onCleanup) => {
@@ -72,12 +74,19 @@ watch(
       getBoundingClientRect: () => props.getRect?.() ?? new DOMRect(),
       contextElement: props.contextElement ?? undefined,
     }
+    let side: Placement | null = null
     reposition = () =>
       void computePosition(reference, el, {
         strategy: "fixed",
-        placement: "bottom-start",
-        middleware: [offset(8), flip({ padding: 8 }), shift({ padding: 8 })],
-      }).then(({ x, y }) => {
+        placement: side ?? "bottom-start",
+        // 6px under the line, nudged left so the icon column sits under the text.
+        middleware: [
+          offset({ mainAxis: 6, crossAxis: -6 }),
+          ...(side ? [] : [flip({ padding: 8 })]),
+          shift({ padding: 8 }),
+        ],
+      }).then(({ x, y, placement }) => {
+        side ??= placement
         position.value = { left: `${x}px`, top: `${y}px` }
       })
     const stop = autoUpdate(reference, el, reposition)
@@ -109,7 +118,15 @@ watch(
 </script>
 
 <template>
-  <div v-if="open" ref="floating" class="fixed z-50 w-80" :style="position">
+  <!-- mousedown.prevent: picking a row with the mouse keeps the caret
+       (and the suggestion's range) in the editor. -->
+  <div
+    v-if="open"
+    ref="floating"
+    class="fixed z-50 w-80"
+    :style="position"
+    @mousedown.prevent
+  >
     <Command
       :id="panelId"
       :model-value="selectedValue"
