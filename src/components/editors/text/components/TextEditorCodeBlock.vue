@@ -75,7 +75,7 @@ const surfaceStyle = computed(() => ({
 
 <template>
   <NodeViewWrapper
-    class="code-block group rounded-surface relative overflow-clip border"
+    class="code-block group relative overflow-clip rounded-(--block-radius) border"
   >
     <div
       contenteditable="false"

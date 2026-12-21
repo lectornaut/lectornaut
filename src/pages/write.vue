@@ -7,6 +7,7 @@ import { IconCloudAlert, IconCloudCheck, IconFileText } from "@/data/icons"
 import { usePageTitle } from "@/composables/usePageTitle"
 import { getStorageFileRef } from "@/utils/firebase/firebase-helpers"
 import { getDownloadURL } from "firebase/storage"
+import type { DocumentStats } from "@/types/nodes"
 
 const { t } = useI18n()
 
@@ -108,7 +109,7 @@ const {
  * attachment (so it appears in the attachment rail and is cleaned up with
  * the node) and hands the editor a permanent download URL to embed.
  */
-const uploadEditorImage = async (file: File): Promise<string> => {
+const uploadEditorFile = async (file: File): Promise<string> => {
   const team = teamId.value
   const workspace = workspaceId.value
   const node = selectedFile.value
@@ -143,6 +144,14 @@ const streamEditorAI: StreamEditorAI = async function* (request, signal) {
 const collabDoc = computed(() => collabSession.value?.ydoc ?? null)
 
 usePageTitle(() => selectedNode.value?.name)
+
+// Live counts from the open editor, shown in the Details tab. Cleared on file
+// switch so the previous file's numbers never sit beside the next one's details.
+const documentStats = ref<DocumentStats | null>(null)
+watch(
+  () => selectedFile.value?.id,
+  () => (documentStats.value = null)
+)
 </script>
 
 <template>
@@ -196,11 +205,12 @@ usePageTitle(() => selectedNode.value?.name)
             :collaboration-doc="collabDoc"
             :collaboration-awareness="collabAwareness"
             :applier-status="collabSession?.isAgentApplier"
-            :upload-image="uploadEditorImage"
+            :upload-file="uploadEditorFile"
             :stream-ai="streamEditorAI"
             toc-target="#write-editor-overlay"
             @baseline="adoptEditorBaseline"
             @adapter="registerEditorAdapter"
+            @stats="documentStats = $event"
           />
         </div>
       </ScrollContainer>
@@ -252,6 +262,7 @@ usePageTitle(() => selectedNode.value?.name)
       :workspace-id="workspaceId"
       :scope="nodeScope"
       :node="selectedNode"
+      :stats="documentStats"
     />
   </SidebarSlot>
 </template>

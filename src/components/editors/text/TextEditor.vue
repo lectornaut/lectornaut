@@ -1,8 +1,10 @@
 <script lang="ts" setup>
 import { type ColorOption } from "@/components/editors/text/components/TextEditorColorPicker.vue"
 import TextEditorCallout from "@/components/editors/text/components/TextEditorCallout.vue"
+import TextEditorEmbed from "@/components/editors/text/components/TextEditorEmbed.vue"
 import { CellSelectionEdges } from "@/components/editors/text/extensions/cellSelectionEdges"
 import { Callout } from "@lectornaut/shared/callout"
+import { EMBED_WIDTHS, Embed, safeEmbedSrc } from "@lectornaut/shared/embed"
 import { CodeBlockShiki } from "@/components/editors/text/extensions/codeBlockShiki"
 import { healEmojiShortcodes } from "@/components/editors/text/extensions/emojiHealing"
 import {
@@ -15,9 +17,9 @@ import {
   type EmojiPanelState,
 } from "@/components/editors/text/extensions/emojiSuggestion"
 import {
-  RichImage,
-  imageRows,
-} from "@/components/editors/text/extensions/richImage"
+  embedRows,
+  embedRowsPlugin,
+} from "@/components/editors/text/extensions/embedRows"
 import {
   createSlashCommandExtension,
   type SlashCommandItem,
@@ -43,8 +45,9 @@ import {
   IconHeading2,
   IconHeading3,
   IconHighlighter,
-  IconImage,
+  IconFile,
   IconInfo,
+  IconPencil,
   IconItalic,
   IconLink,
   IconLink2,
@@ -66,7 +69,6 @@ import {
   IconUnderline,
   IconUnlink,
   IconUserRound,
-  IconYoutube,
 } from "@/data/icons"
 import { useMembershipStore } from "@/stores/membershipStore"
 import { isAgentMembership } from "@/types/membership"
@@ -130,7 +132,6 @@ import { FontSize } from "@tiptap/extension-text-style/font-size"
 import { LineHeight } from "@tiptap/extension-text-style/line-height"
 import Typography from "@tiptap/extension-typography"
 import { UniqueID } from "@tiptap/extension-unique-id"
-import { Youtube } from "@tiptap/extension-youtube"
 import { CharacterCount } from "@tiptap/extensions/character-count"
 import { Placeholder } from "@tiptap/extensions/placeholder"
 import { Markdown } from "@tiptap/markdown"
@@ -139,6 +140,7 @@ import StarterKit from "@tiptap/starter-kit"
 import { EditorContent, useEditor, VueNodeViewRenderer } from "@tiptap/vue-3"
 import { BubbleMenu, FloatingMenu } from "@tiptap/vue-3/menus"
 import { storeToRefs } from "pinia"
+import type { DocumentStats } from "@/types/nodes"
 import type { Component } from "vue"
 import type { Awareness } from "y-protocols/awareness"
 import type { Doc as YDoc } from "yjs"
@@ -163,7 +165,7 @@ const props = withDefaults(
      * drag-drop/paste image upload is disabled. Never inline base64 here —
      * doc content lives in a Firestore document with a 1 MB cap.
      */
-    uploadImage?: ((file: File) => Promise<string>) | null
+    uploadFile?: ((file: File) => Promise<string>) | null
     /**
      * Selector of a non-scrolling, positioned layer over the editor's pane.
      * The TOC rail teleports there and pins to its left edge with plain CSS;
@@ -182,7 +184,7 @@ const props = withDefaults(
     collaborationDoc: null,
     collaborationAwareness: null,
     applierStatus: null,
-    uploadImage: null,
+    uploadFile: null,
     tocTarget: null,
     streamAi: null,
   }
@@ -205,6 +207,8 @@ const emit = defineEmits<{
    * longer reaches into the Y.XmlFragment itself.
    */
   (e: "adapter", adapter: CollabEditorAdapter | null): void
+  /** The document's live counts, for the page's Details tab. */
+  (e: "stats", stats: DocumentStats): void
 }>()
 
 const EDITOR_COLORS = accents.filter(
@@ -246,8 +250,7 @@ const FONT_FAMILIES = [
 
 const LINE_HEIGHTS = ["1", "1.25", "1.5", "2"]
 
-const IMAGE_WIDTHS = ["25%", "33%", "50%", "75%", "100%"]
-/** Shared by text (TextAlign) and images (RichImage `align`). */
+/** Shared by text (TextAlign) and embeds (the embed's `align`). */
 const ALIGNMENTS = [
   {
     value: "left",
@@ -527,19 +530,12 @@ const isReadOnly = computed(() => props.readOnly)
 const initialContent = parseModelValue(props.modelValue)
 let currentSerializedModelValue = serializeModelValue(initialContent)
 
-const editorStats = ref({
-  characters: 0,
-  words: 0,
-  readingMinutes: 0,
-})
-
 let modelEmitTimer: ReturnType<typeof setTimeout> | null = null
 let pendingModelValue: string | null = null
 
 const isLinkDialogOpen = ref(false)
 const linkDialogHref = ref<string | null>(null)
-const isImageDialogOpen = ref(false)
-const isVideoDialogOpen = ref(false)
+const isEmbedDialogOpen = ref(false)
 const slashPanelState = ref<SlashCommandPanelState | null>(null)
 const dragHandleNodePos = ref<number | null>(null)
 const dragHandleBlockId = ref<string | null>(null)
@@ -655,28 +651,74 @@ const removeLinkFromDialog = () => {
   editor.value?.chain().focus().extendMarkRange("link").unsetLink().run()
 }
 
-const openImageDialog = () => {
-  isImageDialogOpen.value = true
-}
-
-const insertImageFromDialog = (attrs: {
+/** What the embed dialog works on when editing: the node's position,
+ *  address and alt text; null inserts a new embed. */
+const embedTarget = ref<{
+  pos: number
   src: string
-  align?: "left" | "center" | "right"
-  width?: string
-}) => {
-  editor.value
-    ?.chain()
-    .focus()
-    .insertContent({
-      type: "image",
-      attrs,
-    })
-    .run()
+  alt: string | null
+} | null>(null)
+
+const openEmbedDialog = () => {
+  embedTarget.value = null
+  isEmbedDialogOpen.value = true
 }
 
-/** `setYoutubeVideo` refuses non-YouTube URLs: report that back to the dialog. */
-const insertVideoFromDialog = (src: string, done: (ok: boolean) => void) => {
-  done(!!editor.value?.chain().focus().setYoutubeVideo({ src }).run())
+/** Edit the selected embed in the same dialog. */
+const editEmbed = () => {
+  const selection = editor.value?.state.selection
+  if (
+    !(selection instanceof NodeSelection) ||
+    selection.node.type.name !== "embed"
+  )
+    return
+  embedTarget.value = {
+    pos: selection.from,
+    src: String(selection.node.attrs.src ?? ""),
+    alt: (selection.node.attrs.alt as string | null) ?? null,
+  }
+  isEmbedDialogOpen.value = true
+}
+
+/** Insert a new embed, or change the edited one's address and alt text:
+ *  it keeps its alignment and width, and takes the new file's name and type
+ *  (a typed URL drops the old ones). */
+const submitEmbedFromDialog = ({
+  src,
+  alt,
+  file,
+}: {
+  src: string
+  alt: string | null
+  file?: { name: string; type: string }
+}) => {
+  const target = embedTarget.value
+  const attrs = {
+    src,
+    alt,
+    name: file?.name ?? null,
+    type: file?.type || null,
+  }
+  const chain = editor.value?.chain().focus()
+  if (!chain) return
+  if (target) {
+    chain
+      .command(({ tr }) => {
+        const node = tr.doc.nodeAt(target.pos)
+        if (node?.type.name !== "embed") return false
+        // Same link, no new file: only the alt text changed.
+        const sameFile = !file && src === safeEmbedSrc(node.attrs.src)
+        tr.setNodeMarkup(target.pos, undefined, {
+          ...node.attrs,
+          ...(sameFile ? { alt } : attrs),
+        })
+        return true
+      })
+      .setNodeSelection(target.pos)
+      .run()
+    return
+  }
+  chain.insertContent({ type: "embed", attrs }).run()
 }
 
 const openMathDialog = (
@@ -884,26 +926,25 @@ const createSlashCommands = (): SlashCommandItem[] => [
     },
   },
   {
-    id: "insert-image-url",
-    title: t("components.textEditor.slash.imageTitle"),
-    description: t("components.textEditor.slash.imageDescription"),
+    id: "insert-embed",
+    title: t("components.textEditor.slash.embedTitle"),
+    description: t("components.textEditor.slash.embedDescription"),
     group: t("components.textEditor.slash.insertGroup"),
-    icon: IconImage,
-    keywords: ["image", "url", "media", "embed"],
-    run: () => {
-      openImageDialog()
-    },
-  },
-  {
-    id: "insert-youtube",
-    title: t("components.textEditor.slash.youtubeTitle"),
-    description: t("components.textEditor.slash.youtubeDescription"),
-    group: t("components.textEditor.slash.insertGroup"),
-    icon: IconYoutube,
-    keywords: ["youtube", "video", "embed", "media"],
-    run: () => {
-      isVideoDialogOpen.value = true
-    },
+    icon: IconFile,
+    keywords: [
+      "embed",
+      "image",
+      "photo",
+      "youtube",
+      "video",
+      "pdf",
+      "audio",
+      "file",
+      "upload",
+      "attachment",
+      "media",
+    ],
+    run: openEmbedDialog,
   },
   {
     id: "insert-table",
@@ -1006,6 +1047,8 @@ const floatingMenuOptions = {
     const view = editor.value?.view
     if (!view) return 8
     const { from, $anchor } = view.state.selection
+    // A top-level anchor (a selected image, rule or embed) has no block.
+    if (!$anchor.depth) return 8
     const block = view.nodeDOM($anchor.before()) as HTMLElement | null
     if (!block) return 8
     const caret = posToDOMRect(view, from, from)
@@ -1132,6 +1175,13 @@ const extensions = [
         TextEditorCallout as Parameters<typeof VueNodeViewRenderer>[0]
       ),
   }),
+  Embed.extend({
+    addNodeView: () =>
+      VueNodeViewRenderer(
+        TextEditorEmbed as Parameters<typeof VueNodeViewRenderer>[0]
+      ),
+    addProseMirrorPlugins: () => [embedRowsPlugin()],
+  }),
   Details.configure({
     persist: true,
   }),
@@ -1145,10 +1195,6 @@ const extensions = [
       onClick: (node, pos) => openMathDialog("block", pos, node.attrs.latex),
     },
   }),
-  RichImage,
-  // Privacy-enhanced youtube-nocookie.com player; pasting a YouTube URL on
-  // its own also embeds it (the extension's paste rule).
-  Youtube.configure({ nocookie: true, modestBranding: true }),
   Emoji.configure({
     emojis,
     enableEmoticons: true,
@@ -1186,57 +1232,53 @@ if (tiptapCollab) {
   extensions.push(...(tiptapCollab.extensions as (typeof extensions)[number][]))
 }
 
-// SVG stays excluded: attachment uploads block executable formats.
-const IMAGE_UPLOAD_MIME_TYPES = [
-  "image/png",
-  "image/jpeg",
-  "image/gif",
-  "image/webp",
-]
-
 /**
- * Upload every dropped/pasted image, then insert them as one content array
+ * Upload every dropped/pasted file, then insert them as one content array
  * (single undo step, preserved order). `pos === null` inserts at the caret
  * (paste); a number inserts at the drop position.
  */
-const insertUploadedImages = async (
+const insertUploadedFiles = async (
   currentEditor: TiptapEditor,
   files: File[],
   pos: number | null
 ) => {
-  const upload = props.uploadImage
+  const upload = props.uploadFile
   if (!upload) return
 
-  const imageNodes: JSONContent[] = []
+  const nodes: JSONContent[] = []
   for (const file of files) {
     try {
-      imageNodes.push({ type: "image", attrs: { src: await upload(file) } })
+      const src = await upload(file)
+      // Attachment uploads refuse HTML, SVG and scripts.
+      nodes.push({
+        type: "embed",
+        attrs: { src, name: file.name, type: file.type || null },
+      })
     } catch (error) {
       showErrorToast(
-        t("components.textEditor.imageUploadFailed"),
+        t("components.textEditor.uploadFailed"),
         (error as Error).message
       )
     }
   }
 
-  if (!imageNodes.length || currentEditor.isDestroyed) return
+  if (!nodes.length || currentEditor.isDestroyed) return
   const chain = currentEditor.chain().focus()
   if (pos === null) {
-    chain.insertContent(imageNodes).run()
+    chain.insertContent(nodes).run()
   } else {
-    chain.insertContentAt(pos, imageNodes).run()
+    chain.insertContentAt(pos, nodes).run()
   }
 }
 
-if (props.uploadImage) {
+if (props.uploadFile) {
   extensions.push(
     FileHandler.configure({
-      allowedMimeTypes: IMAGE_UPLOAD_MIME_TYPES,
       onDrop: (currentEditor, files, pos) => {
-        void insertUploadedImages(currentEditor, files, pos)
+        void insertUploadedFiles(currentEditor, files, pos)
       },
       onPaste: (currentEditor, files) => {
-        void insertUploadedImages(currentEditor, files, null)
+        void insertUploadedFiles(currentEditor, files, null)
       },
     })
   )
@@ -1294,11 +1336,11 @@ const updateEditorStats = (currentEditor: TiptapEditor) => {
   const characters = characterCountStorage?.characters?.() ?? 0
   const words = characterCountStorage?.words?.() ?? 0
 
-  editorStats.value = {
+  emit("stats", {
     characters,
     words,
     readingMinutes: Math.ceil(words / READING_WORDS_PER_MINUTE),
-  }
+  })
 }
 
 /** Nearest ancestor that actually scrolls vertically (native ScrollContainer). */
@@ -1580,10 +1622,6 @@ const activeBlock = computed(() => {
 })
 
 /**
- * The bubble menu's default rules (focused, non-empty, editable selection
- * with text in it), minus embeds: a selected video has nothing to format.
- */
-/**
  * Whether one of the bubble menu's own popups (block type, color, table,
  * width) is open. Their content renders outside the bubble menu, so focus
  * moving into one reads as the editor blurring; without this the menu would
@@ -1609,7 +1647,6 @@ const shouldShowBubbleMenu = ({
   from: number
   to: number
 }) => {
-  if (currentEditor.isActive("youtube")) return false
   const isEmptyTextBlock =
     !state.doc.textBetween(from, to).length && isTextSelection(state.selection)
   return (
@@ -1622,19 +1659,19 @@ const shouldShowBubbleMenu = ({
   )
 }
 
-/** Alignment belongs to a whole image row, so it's set on every image in it. */
-const applyImageAttrs = (attrs: Record<string, unknown>) => {
+/** Alignment belongs to a whole embed row, so it's set on every embed in it. */
+const applyEmbedAttrs = (attrs: Record<string, unknown>) => {
   const currentEditor = editor.value
   if (!currentEditor) return
   const { from } = currentEditor.state.selection
   const row =
     "align" in attrs
-      ? imageRows(currentEditor.state.doc).find((r) =>
+      ? embedRows(currentEditor.state.doc).find((r) =>
           r.positions.includes(from)
         )
       : undefined
   if (!row) {
-    currentEditor.chain().focus().updateAttributes("image", attrs).run()
+    currentEditor.chain().focus().updateAttributes("embed", attrs).run()
     return
   }
   currentEditor
@@ -1763,30 +1800,6 @@ const scrollToTableOfContentsItem = (id: string) => {
     />
   </Teleport>
 
-  <TooltipProvider>
-    <Tooltip>
-      <TooltipTrigger as-child>
-        <Button
-          variant="outline"
-          size="icon"
-          class="bg-popover dark:bg-popover sticky top-2 left-2 z-10"
-          :aria-label="t('components.textEditor.statsLabel')"
-        >
-          <IconInfo />
-        </Button>
-      </TooltipTrigger>
-      <TooltipContent>
-        {{
-          t("components.textEditor.stats", {
-            characters: editorStats.characters,
-            words: editorStats.words,
-            minutes: editorStats.readingMinutes,
-          })
-        }}
-      </TooltipContent>
-    </Tooltip>
-  </TooltipProvider>
-
   <EditorContent :editor="editor" />
 
   <!-- Empty-line AI actions, on Tiptap's default rules (focused, empty
@@ -1841,7 +1854,7 @@ const scrollToTableOfContentsItem = (id: string) => {
     >
       <!-- An image is a node selection: marks don't apply, so show only
            its own controls (also keeps the bar short enough to fit). -->
-      <template v-if="!editor?.isActive('image')">
+      <template v-if="!editor?.isActive('embed')">
         <template v-if="streamAi">
           <Button
             variant="ghost"
@@ -2085,7 +2098,7 @@ const scrollToTableOfContentsItem = (id: string) => {
       </template>
 
       <Separator
-        v-if="editor?.isActive('table') && !editor?.isActive('image')"
+        v-if="editor?.isActive('table') && !editor?.isActive('embed')"
         orientation="vertical"
       />
 
@@ -2144,18 +2157,27 @@ const scrollToTableOfContentsItem = (id: string) => {
         </DropdownMenuContent>
       </DropdownMenu>
 
-      <template v-if="editor?.isActive('image')">
+      <template v-if="editor?.isActive('embed')">
+        <Button
+          variant="ghost"
+          size="icon"
+          :aria-label="t('components.textEditor.editEmbed')"
+          :title="t('components.textEditor.editEmbed')"
+          @click="editEmbed"
+        >
+          <IconPencil />
+        </Button>
         <Toggle
           v-for="align in ALIGNMENTS"
           :key="align.value"
           :aria-label="t(align.labelKey)"
           :title="t(align.labelKey)"
-          :model-value="editor.getAttributes('image').align === align.value"
+          :model-value="editor.getAttributes('embed').align === align.value"
           class="aspect-square px-0"
           @click="
-            applyImageAttrs({
+            applyEmbedAttrs({
               align:
-                editor.getAttributes('image').align === align.value
+                editor.getAttributes('embed').align === align.value
                   ? null
                   : align.value,
             })
@@ -2164,16 +2186,16 @@ const scrollToTableOfContentsItem = (id: string) => {
           <component
             :is="align.icon"
             :weight="
-              editor.getAttributes('image').align === align.value
+              editor.getAttributes('embed').align === align.value
                 ? 'duotone'
                 : 'regular'
             "
           />
         </Toggle>
         <Select
-          :model-value="String(editor.getAttributes('image').width || '100%')"
+          :model-value="String(editor.getAttributes('embed').width || '100%')"
           @update:open="trackBubblePopup"
-          @update:model-value="applyImageAttrs({ width: $event })"
+          @update:model-value="applyEmbedAttrs({ width: $event })"
         >
           <SelectTrigger class="hover:bg-muted bg-transparent tabular-nums">
             <SelectValue :placeholder="t('components.textEditor.widthLabel')" />
@@ -2181,7 +2203,7 @@ const scrollToTableOfContentsItem = (id: string) => {
           <SelectContent>
             <SelectGroup>
               <SelectItem
-                v-for="width in IMAGE_WIDTHS"
+                v-for="width in EMBED_WIDTHS"
                 :key="width"
                 :value="width"
               >
@@ -2279,15 +2301,12 @@ const scrollToTableOfContentsItem = (id: string) => {
     @remove="removeLinkFromDialog"
   />
 
-  <TextEditorImageDialog
-    v-model:open="isImageDialogOpen"
-    :upload-image="uploadImage"
-    @insert="insertImageFromDialog"
-  />
-
-  <TextEditorVideoDialog
-    v-model:open="isVideoDialogOpen"
-    @submit="insertVideoFromDialog"
+  <TextEditorEmbedDialog
+    v-model:open="isEmbedDialogOpen"
+    :upload-file="uploadFile"
+    :src="embedTarget?.src ?? null"
+    :alt="embedTarget?.alt ?? null"
+    @submit="submitEmbedFromDialog"
   />
 
   <TextEditorMathDialog
@@ -2305,6 +2324,12 @@ const scrollToTableOfContentsItem = (id: string) => {
    too, which left this whole block dead. `:deep()` anchors on EditorContent's
    root (which does get the attribute) and leaves everything inside unscoped. */
 :deep(.tiptap) {
+  /* One corner for every boxed block (embeds, code, tables, callouts,
+     toggles, AI diffs) and the block selection ring. 14px, the house
+     `rounded-in-overlay/2`, not the 26px surface role: the shortest boxes
+     (a 42px file card or closed toggle) would turn into capsules. */
+  --block-radius: calc(var(--radius-overlay) - var(--spacing) * 2);
+
   min-height: 100%;
   font-synthesis: style;
 
@@ -2432,12 +2457,6 @@ const scrollToTableOfContentsItem = (id: string) => {
         min-width: 0;
       }
 
-      &[data-checked="true"] > div {
-        color: var(--muted-foreground);
-        text-decoration: line-through;
-        text-decoration-thickness: 1px;
-      }
-
       p {
         margin-top: 0.125rem;
         margin-bottom: 0.125rem;
@@ -2451,6 +2470,165 @@ const scrollToTableOfContentsItem = (id: string) => {
     }
   }
 
+  /* Embed: an image or a YouTube video on its own, a file over a bar with
+     its name and Open button, in one bordered box; a file with no preview
+     is the bar alone (a card). Width and alignment are the node's: no
+     alignment (and "left") sits at the start, like unaligned text. */
+  .editor-embed {
+    border: 1px solid var(--border);
+    border-radius: var(--block-radius);
+    margin: 1.25rem 0;
+    max-width: 100%;
+    overflow: clip;
+    position: relative;
+
+    &[data-align="center"] {
+      margin-inline: auto;
+    }
+
+    &[data-align="right"] {
+      margin-left: auto;
+    }
+
+    .editor-embed-media {
+      background: var(--muted);
+      border: 0;
+      display: block;
+      margin: 0;
+      max-height: 32rem;
+      width: 100%;
+    }
+
+    iframe.editor-embed-media {
+      height: 32rem;
+    }
+
+    &[data-kind="youtube"] iframe.editor-embed-media {
+      aspect-ratio: 16 / 9;
+      height: auto;
+    }
+
+    audio.editor-embed-media {
+      background: transparent;
+      padding: 0.5rem;
+    }
+
+    /* An image keeps its own proportions at any width. */
+    img.editor-embed-media {
+      background: transparent;
+      height: auto;
+      max-height: none;
+    }
+
+    .editor-embed-bar {
+      align-items: center;
+      color: var(--muted-foreground);
+      display: flex;
+      font-size: 0.875rem;
+      gap: 0.5rem;
+      /* Room either side for the resize handles' strips. */
+      padding: 0.25rem 0.75rem;
+    }
+
+    &:not([data-kind="file"]) .editor-embed-bar {
+      border-top: 1px solid var(--border);
+    }
+
+    .editor-embed-name {
+      color: var(--foreground);
+      flex: 1;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    /* Resize handles (TextEditorEmbed.vue): a strip inside each free edge,
+       clear of the box's clip, holding a short bar with round caps. Shown
+       on hover and while selected or dragging; the bar takes the ring
+       colour while it's being dragged. A thin background edge keeps it
+       readable over any image. */
+    .editor-embed-handle {
+      align-items: center;
+      bottom: 0;
+      cursor: ew-resize;
+      display: flex;
+      justify-content: center;
+      opacity: 0;
+      position: absolute;
+      top: 0;
+      touch-action: none;
+      transition: opacity 150ms ease;
+      width: 0.75rem;
+      z-index: 1;
+
+      &[data-side="left"] {
+        left: 0;
+      }
+
+      &[data-side="right"] {
+        right: 0;
+      }
+
+      &::before {
+        background: color-mix(in oklab, var(--foreground) 55%, transparent);
+        border-radius: 9999px;
+        box-shadow: 0 0 0 1px
+          color-mix(in oklab, var(--background) 70%, transparent);
+        content: "";
+        height: min(3rem, 50%);
+        transition: background-color 150ms ease;
+        width: 0.25rem;
+      }
+
+      &:hover::before {
+        background: var(--foreground);
+      }
+    }
+
+    &:hover .editor-embed-handle,
+    &.ProseMirror-selectednode .editor-embed-handle,
+    &[data-resizing] .editor-embed-handle {
+      opacity: 1;
+    }
+
+    &[data-resizing] .editor-embed-handle::before {
+      background: var(--ring);
+    }
+
+    /* Selected: the box ring, like a code block. An outline, so its
+       corners grow with the offset and stay concentric with the box's. */
+    &.ProseMirror-selectednode {
+      outline: 2px solid var(--ring);
+      outline-offset: 6px;
+    }
+  }
+
+  /* Mid-drag, any frame (a PDF, a video page) under the pointer would
+     take the drag's moves and release; the editor's frames sit it out. */
+  &:has(.editor-embed[data-resizing]) iframe {
+    pointer-events: none;
+  }
+
+  /* Embeds in a row (embedRowsPlugin) flow as inline blocks, each shrunk by
+     its share of the 0.75rem gaps so 50% + 50% (or 3 x 33%) fills the row
+     exactly. The first one's margin takes --row-shift of the leftover
+     space, (1 - sum) x (100% + gap), which places the row left, centre or
+     right. */
+  .editor-embed.is-in-row {
+    display: inline-block;
+    margin-left: 0.75rem;
+    margin-right: 0;
+    vertical-align: top;
+    width: calc(
+      var(--embed-fraction) * 100% - 0.75rem * (1 - var(--embed-fraction))
+    ) !important;
+
+    &.is-row-start {
+      margin-left: calc(var(--row-shift, 0) * (100% + 0.75rem));
+    }
+  }
+
   /* Callout: a tonal box (no drawn border) with a bare mark on its first
      line; the mark is a button that opens the tone menu
      (TextEditorCallout.vue). Each tone sets its hue; neutral is the code
@@ -2459,7 +2637,7 @@ const scrollToTableOfContentsItem = (id: string) => {
     --callout-hue: var(--muted-foreground);
 
     background: color-mix(in oklab, var(--muted) 70%, transparent);
-    border-radius: 0.5rem;
+    border-radius: var(--block-radius);
     margin: 1.25rem 0;
     padding: 0.75rem 1rem 0.75rem 2.5rem;
     position: relative;
@@ -2534,13 +2712,13 @@ const scrollToTableOfContentsItem = (id: string) => {
      defaults to display:list-item and would draw a marker. */
   [data-type="details"] {
     border: 1px solid var(--border);
-    border-radius: 0.5rem;
+    border-radius: var(--block-radius);
     display: flex;
     gap: 0.25rem;
     margin: 1.25rem 0;
     padding: 0.5rem 0.75rem 0.5rem 0.5rem;
 
-    /* Selected: the block ring around its box, like a selected image. */
+    /* Selected: the block ring around its box, like a selected embed. */
     &.ProseMirror-selectednode {
       outline: 2px solid var(--ring);
       outline-offset: 6px;
@@ -2613,9 +2791,30 @@ const scrollToTableOfContentsItem = (id: string) => {
     }
   }
 
+  /* The wrapper is the table's box: its border and corner, clipping the
+     grid (it already scrolls wide tables). Cells drop their outer sides so
+     the edge isn't drawn twice. */
   .tableWrapper {
+    border: 1px solid var(--border);
+    border-radius: var(--block-radius);
     margin: 1rem 0;
     overflow-x: auto;
+  }
+
+  tr:first-child > * {
+    border-top: 0;
+  }
+
+  tr:last-child > * {
+    border-bottom: 0;
+  }
+
+  tr > :first-child {
+    border-left: 0;
+  }
+
+  tr > :last-child {
+    border-right: 0;
   }
 
   /* Whole table picked with the grip: the cell-range ring around every
@@ -2660,8 +2859,7 @@ const scrollToTableOfContentsItem = (id: string) => {
 
   /* Selected cells: the same ring as a selected block, drawn once around
      the whole range (each cell draws only its outer sides, from
-     CellSelectionEdges) and over the grid line. Square corners, like the
-     grid it sits on. */
+     CellSelectionEdges) and over the grid line. */
   .selectedCell::after {
     border: 0 solid var(--ring);
     content: "";
@@ -2687,6 +2885,43 @@ const scrollToTableOfContentsItem = (id: string) => {
     border-left-width: 2px;
   }
 
+  /* At the table's edge the ring sits inside the wrapper's clip (that
+     side has no grid line to cover) and follows its corner. */
+  tr:first-child > .selectedCell::after {
+    top: 0;
+  }
+
+  tr:last-child > .selectedCell::after {
+    bottom: 0;
+  }
+
+  tr > .selectedCell:first-child::after {
+    left: 0;
+  }
+
+  tr > .selectedCell:last-child::after {
+    right: 0;
+  }
+
+  tr:first-child > .selectedCell:first-child::after {
+    border-top-left-radius: calc(var(--block-radius) - 1px);
+  }
+
+  tr:first-child > .selectedCell:last-child::after {
+    border-top-right-radius: calc(var(--block-radius) - 1px);
+  }
+
+  tr:last-child > .selectedCell:first-child::after {
+    border-bottom-left-radius: calc(var(--block-radius) - 1px);
+  }
+
+  tr:last-child > .selectedCell:last-child::after {
+    border-bottom-right-radius: calc(var(--block-radius) - 1px);
+  }
+
+  /* Straddles the column line, so its right half lies over the next cell;
+     above the cells (and the selection ring), or a header cell's fill
+     paints over that half. */
   .column-resize-handle {
     background: var(--ring);
     bottom: -2px;
@@ -2695,11 +2930,12 @@ const scrollToTableOfContentsItem = (id: string) => {
     right: -2px;
     top: 0;
     width: 4px;
+    z-index: 2;
   }
 
   pre {
     background: color-mix(in oklab, var(--muted) 70%, transparent);
-    border-radius: 0.5rem;
+    border-radius: var(--block-radius);
     color: var(--foreground);
     font-family: var(--font-mono);
     margin: 1rem 0;
@@ -2715,7 +2951,7 @@ const scrollToTableOfContentsItem = (id: string) => {
   }
 
   /* Selected (the NodeView wrapper takes the class, not the pre): the
-     block ring around its box, like a selected image. An outline, since
+     block ring around its box, like a selected embed. An outline, since
      the wrapper clips its overflow. */
   .code-block.ProseMirror-selectednode {
     outline: 2px solid var(--ring);
@@ -2765,50 +3001,6 @@ const scrollToTableOfContentsItem = (id: string) => {
     padding: 0;
   }
 
-  .editor-image-node {
-    border: 1px solid var(--border);
-    border-radius: 0.5rem;
-    display: block;
-    /* No alignment (and "left") sits at the start, like unaligned text. */
-    margin: 1rem 0;
-    max-width: 100%;
-
-    &[data-align="center"] {
-      margin-inline: auto;
-    }
-
-    &[data-align="right"] {
-      margin-left: auto;
-    }
-
-    /* Selected: the block ring, 0.5rem out like a selected block's. An
-       outline, since an <img> takes no ::after; its corners grow with the
-       offset, so they stay concentric with the image's own. */
-    &.ProseMirror-selectednode {
-      outline: 2px solid var(--ring);
-      outline-offset: 6px;
-    }
-  }
-
-  /* Images in a row (imageRowsPlugin) flow as inline blocks, each shrunk by
-     its share of the 0.75rem gaps so 50% + 50% (or 3 x 33%) fills the row
-     exactly. The first one's margin takes --row-shift of the leftover
-     space, (1 - sum) x (100% + gap), which places the row left, centre or
-     right. */
-  .editor-image-node.is-in-row {
-    display: inline-block;
-    margin-left: 0.75rem;
-    margin-right: 0;
-    vertical-align: top;
-    width: calc(
-      var(--image-fraction) * 100% - 0.75rem * (1 - var(--image-fraction))
-    ) !important;
-
-    &.is-row-start {
-      margin-left: calc(var(--row-shift, 0) * (100% + 0.75rem));
-    }
-  }
-
   /* Inline formula: an inline-block so its box wraps the whole formula
      (fractions and powers overhang an inline box). Selected: the block
      ring, held 2px out, since a block's 6px would reach the lines above
@@ -2855,25 +3047,6 @@ const scrollToTableOfContentsItem = (id: string) => {
     box-shadow: 0 0 0 1px color-mix(in oklab, var(--primary) 80%, transparent);
   }
 
-  /* YouTube embed: full text width at 16:9, whatever the stored size. */
-  div[data-youtube-video] {
-    margin: 1rem 0;
-
-    iframe {
-      aspect-ratio: 16 / 9;
-      border: 1px solid var(--border);
-      border-radius: 0.5rem;
-      display: block;
-      height: auto;
-      width: 100%;
-    }
-
-    &.ProseMirror-selectednode iframe {
-      outline: 2px solid var(--ring);
-      outline-offset: 6px;
-    }
-  }
-
   /* A whole block picked with the grip handle, or with Cmd/Ctrl-click
      (ProseMirror's node-select click: the innermost block, then each parent
      on repeat), at any depth: the same ring as a selected embed, since a
@@ -2901,7 +3074,7 @@ const scrollToTableOfContentsItem = (id: string) => {
 
     &::after {
       border: 2px solid var(--ring);
-      border-radius: 0.5rem;
+      border-radius: var(--block-radius);
       content: "";
       /* 0.5rem from the text on every side. Vertically the line box adds
          half-leading above and below the glyphs, (1lh - 1.3em) / 2 (1.3em

@@ -474,7 +474,11 @@
       "activity": "Activity"
     },
     "details": {
-      "empty": "Select a file or folder to view its details."
+      "empty": "Select a file or folder to view its details.",
+      "words": "Words",
+      "characters": "Characters",
+      "readingTime": "Reading time",
+      "readingMinutes": "{minutes} min"
     },
     "attachments": {
       "empty": "Select a file or folder to manage its attachments."
@@ -3687,7 +3691,6 @@
       "typeForCommands": "Type '/' for commands",
       "fontSize": "Font size",
       "fontFamily": "Font family",
-      "stats": "{characters} chars · {words} words · {minutes} min read",
       "calloutTone": "Callout tone",
       "calloutTones": {
         "neutral": "Neutral",
@@ -3765,10 +3768,8 @@
         "codeBlockTitle": "Code Block",
         "codeBlockDescription": "Insert syntax-highlighted code",
         "blocksGroup": "Blocks",
-        "imageTitle": "Image",
-        "imageDescription": "Insert image from URL",
-        "youtubeTitle": "YouTube",
-        "youtubeDescription": "Embed a YouTube video",
+        "embedTitle": "Embed",
+        "embedDescription": "Image, YouTube, PDF, video, audio or any file",
         "tableTitle": "Table",
         "tableDescription": "Insert a 3x3 table",
         "insertGroup": "Insert",
@@ -3793,7 +3794,7 @@
         "dividerDescription": "Horizontal rule",
         "basicGroup": "Basic blocks"
       },
-      "imageUploadFailed": "Couldn't upload image",
+      "uploadFailed": "Couldn't upload file",
       "emojiSuggestions": "Emojis",
       "blockLinkCopied": "Link copied",
       "blockLinkCopyFailed": "Couldn't copy link",
@@ -3803,21 +3804,22 @@
       "fontSans": "Sans",
       "fontSerif": "Serif",
       "fontMono": "Mono",
-      "imageDialog": {
-        "title": "Insert Image",
-        "description": "Insert an external image URL or upload a file.",
-        "uploadButton": "Upload from computer",
-        "urlLabel": "Image URL",
-        "urlPlaceholder": "https://example.com/image.png",
-        "insertButton": "Insert Image",
-        "invalidUrl": "Enter a valid image URL (http/https)."
-      },
-      "videoDialog": {
-        "title": "Embed YouTube Video",
-        "description": "Paste a link to a YouTube video.",
-        "urlLabel": "Video URL",
-        "invalid": "That isn't a YouTube video link.",
-        "insert": "Embed"
+      "editEmbed": "Edit embed",
+      "embedOpen": "Open file",
+      "embedDialog": {
+        "title": "Embed",
+        "description": "Paste a link to an image, a YouTube video, a PDF or any file, or upload one.",
+        "editTitle": "Edit",
+        "editDescription": "Change the link, alt text or file.",
+        "saveButton": "Save",
+        "uploadButton": "Upload file",
+        "urlLabel": "Link",
+        "urlPlaceholder": "https://example.com/photo.jpg",
+        "altLabel": "Alt text",
+        "altPlaceholder": "What it shows",
+        "altDescription": "Read aloud to people who can't see it. Optional.",
+        "insertButton": "Embed",
+        "invalidUrl": "Enter a valid link (http/https)."
       },
       "linkDialog": {
         "title": "Insert Link",
@@ -3840,7 +3842,6 @@
       "clearColor": "Clear color",
       "copyBlockLink": "Copy link to block",
       "selectBlock": "Select block",
-      "statsLabel": "Document stats",
       "mathDialog": {
         "title": "Math",
         "description": "Write a LaTeX expression.",

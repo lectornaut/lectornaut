@@ -58,3 +58,10 @@ export function isFile(
 ): node is FileNode {
   return !!node && node.type === "file"
 }
+
+/** A text document's live counts, from the editor (TextEditor's `stats`). */
+export type DocumentStats = {
+  characters: number
+  words: number
+  readingMinutes: number
+}

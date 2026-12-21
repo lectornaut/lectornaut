@@ -525,7 +525,7 @@ onClickOutside(floating, () => isOpen.value && close(false))
           v-if="phase === 'streaming'"
           type="button"
           size="icon-sm"
-          variant="secondary"
+          variant="ghost"
           :aria-label="t('components.textEditor.ai.stop')"
           :title="t('components.textEditor.ai.stop')"
           @click="stop"
@@ -590,7 +590,7 @@ onClickOutside(floating, () => isOpen.value && close(false))
 
 .tiptap div.ai-diff-added {
   padding: 0.5rem 0.75rem;
-  border-radius: 0.5rem;
+  border-radius: var(--block-radius);
 }
 
 /* The tint is the block's edge, so its content's outer margins only pad it. */

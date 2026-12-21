@@ -25,16 +25,15 @@ import {
 } from "@tiptap/extension-details"
 import { Emoji } from "@tiptap/extension-emoji"
 import Highlight from "@tiptap/extension-highlight"
-import Image from "@tiptap/extension-image"
 import { TaskItem, TaskList } from "@tiptap/extension-list"
 import { Mathematics } from "@tiptap/extension-mathematics"
 import { Mention } from "@tiptap/extension-mention"
 import { TableKit } from "@tiptap/extension-table"
-import { Youtube } from "@tiptap/extension-youtube"
 import { MarkdownManager } from "@tiptap/markdown"
 import StarterKit from "@tiptap/starter-kit"
 
 import { Callout } from "@lectornaut/shared/callout"
+import { Embed, EmbedMarkdownImage, liftEmbeds } from "@lectornaut/shared/embed"
 
 const extensions = [
   StarterKit,
@@ -45,13 +44,13 @@ const extensions = [
   DetailsSummary,
   DetailsContent,
   Callout,
+  Embed,
+  EmbedMarkdownImage,
   Mathematics,
   Emoji,
   Highlight,
-  Image,
   // `[@ id="…" label="…"]` both ways, so agent edits keep mentions.
   Mention,
-  Youtube,
 ]
 const markdown = new MarkdownManager({ extensions })
 const schema = getSchema(extensions)
@@ -70,7 +69,7 @@ const emptyDoc = (): JSONContent => ({
 export function markdownToTiptapDoc(source: string): JSONContent {
   if (typeof source !== "string" || !source.trim()) return emptyDoc()
   try {
-    const doc = markdown.parse(source)
+    const doc = liftEmbeds(markdown.parse(source))
     return doc.content?.length ? doc : emptyDoc()
   } catch {
     return {

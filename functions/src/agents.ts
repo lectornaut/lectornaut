@@ -423,6 +423,12 @@ const WRITE_MARKDOWN_SYNTAX =
   "  :::callout\n\n  Body\n\n  :::\n" +
   '  (for a coloured one, open with :::callout {tone="info"}; tones: ' +
   "info, success, warning, danger)\n" +
+  "  and embeds (an image, a YouTube video, a PDF, video, audio or any " +
+  "file, shown in the doc) on a line of their own as " +
+  ':::embed {src="https://..." name="report.pdf"} ::: (the closing ::: ' +
+  'on the same line; optional alt="what it shows" (give images one), ' +
+  'align="left|center|right" and width="25%|33%|50%|75%"; ![alt](url) ' +
+  "images also become embeds; a YouTube link's t= starts the video there)\n" +
   "  NOT supported (would land as literal text or get mangled, so never " +
   "write them): raw HTML tags (<kbd>, <details>, <mark>, ...), footnotes " +
   "[^1], definition lists, ~sub~ / ^sup^ (single ~ becomes " +

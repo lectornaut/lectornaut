@@ -1,11 +1,17 @@
 <script lang="ts" setup>
-import type { WorkspaceNode, WorkspaceNodeScope } from "@/types/nodes"
+import type {
+  DocumentStats,
+  WorkspaceNode,
+  WorkspaceNodeScope,
+} from "@/types/nodes"
 
 defineProps<{
   teamId: string | null
   workspaceId: string | null
   scope: WorkspaceNodeScope
   node: WorkspaceNode | null
+  /** Live counts from the page's text editor; absent on pages without one. */
+  stats?: DocumentStats | null
 }>()
 
 const { t } = useI18n()
@@ -63,6 +69,7 @@ const { t } = useI18n()
           :workspace-id="workspaceId"
           :scope="scope"
           :node="node"
+          :stats="stats"
         />
         <div v-else class="text-muted-foreground px-2 text-xs">
           {{ t("inspector.details.empty") }}

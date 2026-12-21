@@ -5,9 +5,12 @@ import {
   IconClock,
   IconFolder,
   IconHash,
+  IconBookOpen,
   IconInfo,
   IconRefreshCw,
   IconSparkles,
+  IconText,
+  IconType,
   IconUserRound,
 } from "@/data/icons"
 import { useAuthStore } from "@/stores/authStore"
@@ -15,6 +18,7 @@ import { useMembershipStore } from "@/stores/membershipStore"
 import { isAgentMembership, isUserMembership } from "@/types/membership"
 import {
   ROOT_PARENT_ID,
+  type DocumentStats,
   type WorkspaceNode,
   type WorkspaceNodeScope,
 } from "@/types/nodes"
@@ -28,6 +32,7 @@ const props = defineProps<{
   workspaceId: string
   scope: WorkspaceNodeScope
   node: WorkspaceNode
+  stats?: DocumentStats | null
 }>()
 
 const { t } = useI18n()
@@ -263,6 +268,42 @@ const nodeStatusLabel = computed(() =>
       </SidebarGroup>
 
       <dl class="space-y-3 px-2 pt-3 pb-2 [&_dd]:font-medium">
+        <template v-if="stats">
+          <div class="flex items-start justify-between gap-2">
+            <dt class="text-muted-foreground flex items-center gap-2">
+              <IconText />
+              {{ t("inspector.details.words") }}
+            </dt>
+            <dd class="text-right tabular-nums">
+              {{ stats.words.toLocaleString() }}
+            </dd>
+          </div>
+
+          <div class="flex items-start justify-between gap-2">
+            <dt class="text-muted-foreground flex items-center gap-2">
+              <IconType />
+              {{ t("inspector.details.characters") }}
+            </dt>
+            <dd class="text-right tabular-nums">
+              {{ stats.characters.toLocaleString() }}
+            </dd>
+          </div>
+
+          <div class="flex items-start justify-between gap-2">
+            <dt class="text-muted-foreground flex items-center gap-2">
+              <IconBookOpen />
+              {{ t("inspector.details.readingTime") }}
+            </dt>
+            <dd class="text-right tabular-nums">
+              {{
+                t("inspector.details.readingMinutes", {
+                  minutes: stats.readingMinutes,
+                })
+              }}
+            </dd>
+          </div>
+        </template>
+
         <div class="flex items-start justify-between gap-2">
           <dt class="text-muted-foreground flex items-center gap-2">
             <IconUserRound />

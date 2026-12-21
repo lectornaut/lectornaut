@@ -513,6 +513,8 @@ declare module 'vue' {
     TextEditorCodeBlock: typeof import('./src/components/editors/text/components/TextEditorCodeBlock.vue')['default']
     TextEditorColorPicker: typeof import('./src/components/editors/text/components/TextEditorColorPicker.vue')['default']
     TextEditorCommandPanel: typeof import('./src/components/editors/text/components/TextEditorCommandPanel.vue')['default']
+    TextEditorEmbed: typeof import('./src/components/editors/text/components/TextEditorEmbed.vue')['default']
+    TextEditorEmbedDialog: typeof import('./src/components/editors/text/components/TextEditorEmbedDialog.vue')['default']
     TextEditorFindBar: typeof import('./src/components/editors/text/components/TextEditorFindBar.vue')['default']
     TextEditorImageDialog: typeof import('./src/components/editors/text/components/TextEditorImageDialog.vue')['default']
     TextEditorLinkDialog: typeof import('./src/components/editors/text/components/TextEditorLinkDialog.vue')['default']
