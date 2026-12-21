@@ -28,7 +28,7 @@ const props = withDefaults(
      * with the panel), and the handle centres itself on the gap.
      */
     gutter?: "before" | "after"
-    /** Fixed-width target (sidebar rail): click/drag toggles, no resizing. */
+    /** Fixed-width target (sidebar rail): drag / double click toggles, no resizing. */
     gesture?: boolean
   }>(),
   {
@@ -114,7 +114,13 @@ const collapseLabel = computed(() =>
             <IconHand /> {{ t("tooltips.dragToToggle") }}
           </span>
           <span class="flex items-center gap-2">
-            <IconPointerClick /> {{ t("tooltips.clickToToggle") }}
+            <IconPointerClick /> {{ t("tooltips.doubleClickToggle") }}
+          </span>
+          <span class="flex items-center gap-2">
+            <Component :is="expandIcon" /> {{ expandLabel }}
+          </span>
+          <span class="flex items-center gap-2">
+            <Component :is="collapseIcon" /> {{ collapseLabel }}
           </span>
         </div>
         <div v-else class="flex flex-col gap-1">

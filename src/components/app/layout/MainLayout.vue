@@ -243,10 +243,11 @@ const sidebarHandleInset = computed(() => ({
 // Rails have fixed widths, so reka's resize stays off there (and from a
 // collapsed panel it only reports outward drags anyway). The handle becomes a
 // gesture instead: drag out = expand, drag in = collapse (hide when
-// unpinned), click = toggle. A hidden sidebar that would come back as a rail
-// works the same way (drag out or click shows it): reka would only expand it
-// at the full sidebar's 14rem min and then toggle on every crossing. One step
-// per gesture; a double click lands one toggle (second click ignored).
+// unpinned). A hidden sidebar that would come back as a rail works the same
+// way (drag out shows it): reka would only expand it at the full sidebar's
+// 14rem min and then toggle on every crossing. On every view a double click
+// (or Enter / Space) takes one inward step, or outward from a hidden or
+// pinned collapsed sidebar, like the app's other resize handles.
 const sidebarHidden = computed(() => sidebarView.value === "hidden")
 const handleIsGesture = computed(
   () =>
@@ -257,16 +258,11 @@ const handleIsGesture = computed(
           !sidebarExpanded.value)))
 )
 const RAIL_DRAG_PX = 12
-let railGestureMoved = false
-// Whether the press began in gesture mode. Set on mousedown, whose `detail`
-// counts clicks: the second press of a double click keeps the first's value,
-// since the first click may already have left gesture mode (rail -> full).
-// A reka drag that ends on a rail is never armed, so its release click can't
-// toggle the sidebar back.
-let railGestureArmed = false
-const onSidebarHandleMouseDown = (event: MouseEvent) => {
-  if (event.detail <= 1) railGestureArmed = handleIsGesture.value
-}
+// Below this a press on a resizing handle still counts as a click.
+const CLICK_SLOP_PX = 3
+// Set by any drag of the press, gesture or reka resize, so its release
+// click (a resize that collapses to a rail included) doesn't step back.
+let pressMoved = false
 const stepSidebar = (outward: boolean) => {
   if (sidebarHidden.value) {
     if (outward) uiPreferencesStore.sidebarOpen = true
@@ -277,17 +273,23 @@ const stepSidebar = (outward: boolean) => {
     sidebarExpanded.value = outward
   }
 }
+const toggleSidebarStep = () =>
+  stepSidebar(
+    sidebarHidden.value || (sidebarPinned.value && !sidebarExpanded.value)
+  )
 const onSidebarHandlePointerDown = (down: PointerEvent) => {
-  if (!handleIsGesture.value || down.button !== 0) return
-  railGestureMoved = false
+  if (isMobile.value || down.button !== 0) return
+  pressMoved = false
+  const gesture = handleIsGesture.value
   // A press released outside the window sends no pointerup here: stop on
   // pointercancel / blur, or on the first move with no button held.
   const stopMove = useEventListener(window, "pointermove", (move) => {
     if (move.buttons === 0) return stop()
     const dx = move.clientX - down.clientX
-    if (railGestureMoved || Math.abs(dx) < RAIL_DRAG_PX) return
-    railGestureMoved = true
-    stepSidebar(dx > 0)
+    if (pressMoved || Math.abs(dx) < (gesture ? RAIL_DRAG_PX : CLICK_SLOP_PX))
+      return
+    pressMoved = true
+    if (gesture) stepSidebar(dx > 0)
   })
   const stopEnd = useEventListener(
     window,
@@ -300,9 +302,21 @@ const onSidebarHandlePointerDown = (down: PointerEvent) => {
   }
 }
 const onSidebarHandleClick = (event: MouseEvent) => {
-  if (!railGestureArmed || railGestureMoved || event.detail > 1) return
-  if (sidebarHidden.value) uiPreferencesStore.sidebarOpen = true
-  else sidebarExpanded.value = !sidebarExpanded.value
+  // `detail` counts the clicks: act on the second only (a triple is ignored).
+  if (isMobile.value || pressMoved || event.detail !== 2) return
+  toggleSidebarStep()
+}
+// Reka owns arrows / Home / End while it resizes; on a gesture handle it
+// ignores them, so arrows step there (Right = out, Left = in).
+const onSidebarHandleKeydown = (event: KeyboardEvent) => {
+  if (isMobile.value || event.repeat) return
+  if (event.key === "Enter" || event.key === " ") toggleSidebarStep()
+  else if (handleIsGesture.value && event.key === "ArrowRight")
+    stepSidebar(true)
+  else if (handleIsGesture.value && event.key === "ArrowLeft")
+    stepSidebar(false)
+  else return
+  event.preventDefault()
 }
 const onSidebarPanelCollapse = () => {
   if (isMobile.value) return
@@ -508,16 +522,9 @@ const closeTab = (id: string) => {
         class="z-30"
         :collapsed="sidebarPanel?.isCollapsed"
         @dragging="sidebarDragging = $event"
-        @mousedown="onSidebarHandleMouseDown"
         @pointerdown="onSidebarHandlePointerDown"
         @click="onSidebarHandleClick"
-        @dblclick="
-          railGestureArmed ||
-          handleIsGesture ||
-          (sidebarPanel?.isCollapsed
-            ? sidebarPanel?.expand()
-            : sidebarPanel?.collapse())
-        "
+        @keydown="onSidebarHandleKeydown"
       />
       <ResizablePanel as-child>
         <SidebarInset class="bg-transparent">
