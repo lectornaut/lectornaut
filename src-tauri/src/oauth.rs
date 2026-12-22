@@ -1,4 +1,6 @@
+use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine as _};
 use serde::{Deserialize, Serialize};
+use sha2::{Digest, Sha256};
 use tauri::{command, AppHandle, Runtime};
 use reqwest::Client;
 use tauri_plugin_opener::OpenerExt;
@@ -30,7 +32,20 @@ pub struct OAuthConfig {
     pub client_secret: Option<String>,
     pub redirect_uri: String,
     pub scopes: String,
+    /// Caller-generated CSRF nonce; the loopback only accepts a redirect echoing it.
+    pub state: String,
+    /// PKCE verifier (43-128 chars); its S256 challenge goes on the auth URL.
+    pub code_verifier: String,
     pub extra_params: Option<std::collections::HashMap<String, String>>,
+}
+
+/// Escape provider-supplied text before it goes into the failure page.
+fn escape_html(text: &str) -> String {
+    text.replace('&', "&amp;")
+        .replace('<', "&lt;")
+        .replace('>', "&gt;")
+        .replace('"', "&quot;")
+        .replace('\'', "&#39;")
 }
 
 /// Bumped by every new loopback flow. An older flow still waiting on the
@@ -73,11 +88,10 @@ pub fn cancel_oauth() {
     FLOW_GENERATION.send_modify(|g| *g += 1);
 }
 
-/// Authorization code (+ optional `state` echo) captured off the loopback
-/// redirect — the shared first half of both OAuth commands.
+/// Authorization code captured off the loopback redirect (its `state` already
+/// matched) — the shared first half of both OAuth commands.
 struct CapturedAuthorization {
     code: String,
-    state: Option<String>,
 }
 
 /// Drive the system-browser authorization leg: bind the loopback listener,
@@ -86,12 +100,15 @@ struct CapturedAuthorization {
 /// the success/failure page. Shared by `login_oauth` (which then exchanges
 /// the code locally — Firebase sign-in) and `authorize_oauth` (which returns
 /// the raw code for a SERVER-side exchange — Connections).
+#[allow(clippy::too_many_arguments)]
 async fn run_loopback_authorization<R: Runtime>(
     app: &AppHandle<R>,
     auth_url: &str,
     client_id: &str,
     redirect_uri: &str,
     scopes: &str,
+    state: &str,
+    code_challenge: Option<&str>,
     extra_params: Option<&std::collections::HashMap<String, String>>,
 ) -> Result<CapturedAuthorization, String> {
     // 0. Parse port from redirect_uri
@@ -125,7 +142,14 @@ async fn run_loopback_authorization<R: Runtime>(
             .append_pair("client_id", client_id)
             .append_pair("redirect_uri", redirect_uri)
             .append_pair("response_type", "code")
-            .append_pair("scope", scopes);
+            .append_pair("scope", scopes)
+            .append_pair("state", state);
+
+        if let Some(challenge) = code_challenge {
+            query_pairs
+                .append_pair("code_challenge", challenge)
+                .append_pair("code_challenge_method", "S256");
+        }
 
         if let Some(extra) = extra_params {
             for (key, value) in extra {
@@ -186,13 +210,17 @@ async fn run_loopback_authorization<R: Runtime>(
                 }
             }
 
-            // Only the redirect carries the authorization response — answer
-            // anything else (favicon.ico) with a 404 and keep waiting.
+            // Only OUR redirect carries the authorization response — answer
+            // anything else (favicon.ico, a forged request with a foreign or
+            // missing `state`) with a 404 and keep waiting.
             let params: Vec<(String, String)> = url.query_pairs().into_owned().collect();
-            if params
+            let has_response = params
                 .iter()
-                .any(|(key, _)| key == "code" || key == "error")
-            {
+                .any(|(key, _)| key == "code" || key == "error");
+            let state_matches = params
+                .iter()
+                .any(|(key, value)| key == "state" && value == state);
+            if has_response && state_matches {
                 return Ok::<_, String>((candidate, params));
             }
             let _ = candidate
@@ -216,8 +244,6 @@ async fn run_loopback_authorization<R: Runtime>(
     };
 
     if let Some(code) = param("code") {
-        let state = param("state");
-
         // 6. Send response to browser
         let response_body = include_str!("oauth_success.html");
         let response = format!(
@@ -261,7 +287,7 @@ async fn run_loopback_authorization<R: Runtime>(
             }
         });
 
-        Ok(CapturedAuthorization { code, state })
+        Ok(CapturedAuthorization { code })
     } else {
         // Check for error
         let error = param("error").unwrap_or_else(|| "Unknown error".to_string());
@@ -275,7 +301,7 @@ async fn run_loopback_authorization<R: Runtime>(
 
         // Send failure response
         let response_template = include_str!("oauth_failure.html");
-        let response_body = response_template.replace("{{error}}", &error_message);
+        let response_body = response_template.replace("{{error}}", &escape_html(&error_message));
 
         let response = format!(
             "HTTP/1.1 200 OK\r\nContent-Length: {}\r\nContent-Type: text/html\r\nConnection: close\r\n\r\n{}",
@@ -297,12 +323,15 @@ pub async fn login_oauth<R: Runtime>(
     app: AppHandle<R>,
     config: OAuthConfig,
 ) -> Result<OAuthResponse, String> {
+    let challenge = URL_SAFE_NO_PAD.encode(Sha256::digest(config.code_verifier.as_bytes()));
     let captured = run_loopback_authorization(
         &app,
         &config.auth_url,
         &config.client_id,
         &config.redirect_uri,
         &config.scopes,
+        &config.state,
+        Some(&challenge),
         config.extra_params.as_ref(),
     )
     .await?;
@@ -317,6 +346,7 @@ pub async fn login_oauth<R: Runtime>(
     params.insert("code", captured.code.as_str());
     params.insert("grant_type", "authorization_code");
     params.insert("redirect_uri", config.redirect_uri.as_str());
+    params.insert("code_verifier", config.code_verifier.as_str());
 
     let res = client
         .post(&config.token_url)
@@ -354,15 +384,14 @@ pub struct AuthorizeOnlyConfig {
     pub client_id: String,
     pub redirect_uri: String,
     pub scopes: String,
+    /// Caller-generated CSRF nonce; the loopback only accepts a redirect echoing it.
+    pub state: String,
     pub extra_params: Option<std::collections::HashMap<String, String>>,
 }
 
 #[derive(Debug, Serialize)]
 pub struct AuthorizationCodeResponse {
     pub code: String,
-    /// Echo of the caller-supplied `state` — the frontend MUST verify it
-    /// matches what it sent (CSRF binding) before using the code.
-    pub state: Option<String>,
 }
 
 /// System-browser authorization WITHOUT a local token exchange: returns the
@@ -379,12 +408,13 @@ pub async fn authorize_oauth<R: Runtime>(
         &config.client_id,
         &config.redirect_uri,
         &config.scopes,
+        &config.state,
+        None,
         config.extra_params.as_ref(),
     )
     .await?;
 
     Ok(AuthorizationCodeResponse {
         code: captured.code,
-        state: captured.state,
     })
 }

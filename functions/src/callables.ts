@@ -6,7 +6,13 @@ import {
   HttpsError,
   onCall,
 } from "firebase-functions/v2/https"
-import { buildContext, logEvent } from "./audit.js"
+import {
+  assertEmailDomainApproved,
+  buildContext,
+  logEvent,
+  membershipTeamCopy,
+} from "./audit.js"
+import { requireVerifiedAuth } from "./auth.js"
 import { BUILT_IN_AGENTS_BY_ID, isBuiltInAgentId } from "./builtInAgents.js"
 import { COST_BUDGET } from "./costBudget.js"
 import { db } from "./firebase.js"
@@ -56,7 +62,6 @@ async function batchUpdateNotifications(
 
   const uid = request.auth.uid
   const status = request.data?.status as NotificationStatus | undefined
-  const batch = db.batch()
 
   let q: Query = db.collection(`users/${uid}/notifications`)
   q = queryModifier(q)
@@ -65,23 +70,31 @@ async function batchUpdateNotifications(
     q = q.where("status", "==", status)
   }
 
-  const snap = await q.limit(COST_BUDGET.QUERY_MAX_LIMIT).get()
-
-  if (snap.empty) {
-    return { count: 0 }
+  // Page with a cursor (not re-querying) so an update that doesn't change the
+  // filtered field can't loop, and every match is reached, not just one page.
+  let count = 0
+  for (let last: DocumentSnapshot | undefined; ;) {
+    const snap = await (last ? q.startAfter(last) : q)
+      .limit(NOTIFICATION_BATCH_SIZE)
+      .get()
+    if (snap.empty) break
+    const batch = db.batch()
+    snap.docs.forEach((doc) => {
+      if (updateData === null) {
+        batch.delete(doc.ref)
+      } else {
+        batch.update(doc.ref, updateData)
+      }
+    })
+    await batch.commit()
+    count += snap.size
+    if (snap.size < NOTIFICATION_BATCH_SIZE) break
+    last = snap.docs[snap.docs.length - 1]
   }
-
-  snap.docs.forEach((doc) => {
-    if (updateData === null) {
-      batch.delete(doc.ref)
-    } else {
-      batch.update(doc.ref, updateData)
-    }
-  })
-
-  await batch.commit()
-  return { count: snap.size }
+  return { count }
 }
+
+const NOTIFICATION_BATCH_SIZE = 450
 
 // ============================================================================
 // Callable Functions for Batch Notification Operations
@@ -258,14 +271,8 @@ export const sendTestNotification = onCall(
  * Runs server-side to validate email, create membership, and clean up.
  */
 export const acceptInvitation = onCall(CALLABLE_OPTS, async (request) => {
-  if (!request.auth) {
-    throw new HttpsError(
-      "unauthenticated",
-      "The function must be called while authenticated."
-    )
-  }
-
-  const auth = request.auth
+  // Verified email only: an unverified sign-up could claim any invitee's address.
+  const auth = requireVerifiedAuth(request.auth)
   const uid = auth.uid
   const authedEmail = normalizeEmail(auth.token.email)
 
@@ -305,6 +312,8 @@ export const acceptInvitation = onCall(CALLABLE_OPTS, async (request) => {
         "Invitation does not match authenticated user."
       )
     }
+    // Re-checked at accept: the admin may have narrowed the list since sending.
+    await assertEmailDomainApproved(invitation.teamId, authedEmail)
 
     const teamRef = db.doc(`teams/${invitation.teamId}`)
     const teamSnap = await transaction.get(teamRef)
@@ -350,7 +359,7 @@ export const acceptInvitation = onCall(CALLABLE_OPTS, async (request) => {
       teamId: invitation.teamId,
       role: invitationRole,
       user: userData,
-      team: teamSnap.data() ?? {},
+      team: membershipTeamCopy(teamSnap.data()),
       createdAt: FieldValue.serverTimestamp(),
       updatedAt: FieldValue.serverTimestamp(),
     })

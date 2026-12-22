@@ -1,5 +1,6 @@
 import type { Transaction } from "firebase-admin/firestore"
 import { FieldValue } from "firebase-admin/firestore"
+import { HttpsError } from "firebase-functions/v2/https"
 import { db } from "./firebase.js"
 import {
   decideParticipation,
@@ -77,6 +78,20 @@ export async function resolveWorkspaceGroupRole(
  * admin-managed config, deliberately outside the mutation's consistency
  * boundary (no extra contention on the hot content path).
  */
+/** Reject a principal excluded from this workspace (rules hide it from them). */
+export async function assertNotExcluded(
+  teamId: string,
+  workspaceId: string,
+  principalId: string
+): Promise<void> {
+  if ((await resolveParticipation(teamId, workspaceId, principalId)).excluded) {
+    throw new HttpsError(
+      "permission-denied",
+      "You are not a member of this workspace."
+    )
+  }
+}
+
 export async function resolveParticipation(
   teamId: string,
   workspaceId: string,

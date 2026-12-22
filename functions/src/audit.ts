@@ -4,7 +4,7 @@ import type {
   DocumentSnapshot,
   Transaction,
 } from "firebase-admin/firestore"
-import { FieldValue } from "firebase-admin/firestore"
+import { FieldPath, FieldValue } from "firebase-admin/firestore"
 import { getStorage } from "firebase-admin/storage"
 import * as logger from "firebase-functions/logger"
 import { type SecretParam } from "firebase-functions/params"
@@ -17,13 +17,21 @@ import {
 import { onSchedule } from "firebase-functions/v2/scheduler"
 import Stripe from "stripe"
 import { z, type ZodType } from "zod"
-import { assertAuthenticated, type AuthData } from "./auth.js"
+import {
+  assertAuthenticated,
+  requireVerifiedAuth,
+  type AuthData,
+} from "./auth.js"
 import { authorize, requireAuthorized } from "./authorize.js"
 import { deleteWorkspaceBotHistory } from "./botSnapshotStore.js"
 import { BUILT_IN_AGENTS_BY_ID, isBuiltInAgentId } from "./builtInAgents.js"
 import { COST_BUDGET } from "./costBudget.js"
 import { defineCallable } from "./defineCallable.js"
-import { auditLogRetentionCutoff, getPlanWorkspaceAllowance } from "./domain.js"
+import {
+  auditLogRetentionCutoff,
+  effectivePlanKey,
+  getPlanWorkspaceAllowance,
+} from "./domain.js"
 import { db } from "./firebase.js"
 import {
   ATTACHMENT_NAME_MAX_LENGTH,
@@ -56,6 +64,7 @@ import {
 // Call-time-only use (post-removal cascade) — the module cycle
 // audit → connections → bot → botNodeTools → audit is init-safe, same class
 // as the existing authGuards ↔ bot edge.
+import { revokeTeamConnectionBindings } from "./connections.js"
 import { cleanupDepartedMember } from "./memberCleanup.js"
 import { removeMemberFromWorkspaces } from "./workspaceMembership.js"
 
@@ -423,6 +432,13 @@ function normalizeEmail(email: string | null | undefined): string | null {
   return normalized ? normalized : null
 }
 
+/**
+ * Server-only Stripe ids for a team (customer, subscription, schedule,
+ * last invoice). No rules match `teamBilling/`, so clients can't read it.
+ */
+export const teamBillingRefsDoc = (teamId: string) =>
+  db.doc(`teamBilling/${teamId}`)
+
 type TeamStripeBillingRefs = {
   stripeCustomerId: string | null
   stripeSubscriptionId: string | null
@@ -457,14 +473,8 @@ function toOptionalString(value: unknown): string | null {
 }
 
 function getTeamStripeBillingRefs(
-  teamData: Record<string, unknown>
+  billing: Record<string, unknown>
 ): TeamStripeBillingRefs {
-  const billingRaw = teamData.billing
-  const billing =
-    billingRaw && typeof billingRaw === "object"
-      ? (billingRaw as Record<string, unknown>)
-      : {}
-
   return {
     stripeCustomerId: toOptionalString(billing.stripeCustomerId),
     stripeSubscriptionId: toOptionalString(billing.stripeSubscriptionId),
@@ -532,11 +542,9 @@ async function resolveTeamSubscriptionForDeletion(
   return selectSubscriptionCandidate(listed.data)
 }
 
-async function cleanupTeamBillingBeforeDelete(
-  teamId: string,
-  teamData: Record<string, unknown>
-): Promise<void> {
-  const refs = getTeamStripeBillingRefs(teamData)
+async function cleanupTeamBillingBeforeDelete(teamId: string): Promise<void> {
+  const refsRef = teamBillingRefsDoc(teamId)
+  const refs = getTeamStripeBillingRefs((await refsRef.get()).data() ?? {})
   if (
     !refs.stripeSubscriptionId &&
     !refs.stripeCustomerId &&
@@ -963,6 +971,71 @@ export async function deleteStoragePrefix(
 const IN_QUERY_CHUNK_SIZE = 10
 const DELETE_BATCH_SIZE = 450
 
+/**
+ * The team copy stored on a membership. Teammates can read memberships, so
+ * the team's `billing` (Stripe ids, invoice state) never rides along.
+ */
+export function membershipTeamCopy(
+  team: Record<string, unknown> | undefined
+): Record<string, unknown> {
+  const { billing: _billing, ...rest } = team ?? {}
+  return rest
+}
+
+/**
+ * Enterprise "approved domains" (Settings → Security): when the list is set,
+ * only those email domains can be invited or join. Empty list = anyone.
+ */
+export async function assertEmailDomainApproved(
+  teamId: string,
+  email: string
+): Promise<void> {
+  const security = await db.doc(`teams/${teamId}/settings/security`).get()
+  const approved = security.get("approvedDomains")
+  if (!Array.isArray(approved) || approved.length === 0) return
+  const domain = email.split("@")[1]?.toLowerCase() ?? ""
+  if (!approved.includes(domain)) {
+    throw new HttpsError(
+      "permission-denied",
+      `This team only accepts members from: ${approved.join(", ")}.`
+    )
+  }
+}
+
+/**
+ * Live-editing data sits outside the team tree (`snapshots/{id}` holds the
+ * whole Yjs doc, `signaling/{id}` the collab room), so content deletes must
+ * drop it by id. Best-effort like the Storage sweep: logged, never thrown.
+ */
+async function deleteLiveEditData(contentIds: string[]): Promise<void> {
+  for (const ids of chunkArray(contentIds, 20)) {
+    await Promise.all(
+      ids.map(async (id) => {
+        try {
+          await db.doc(`snapshots/${id}`).delete()
+          await db.recursiveDelete(db.doc(`signaling/${id}`))
+        } catch (error) {
+          logger.warn("Failed to delete live-edit data", {
+            contentId: id,
+            error: error instanceof Error ? error.message : String(error),
+          })
+        }
+      })
+    )
+  }
+}
+
+/** Content node ids of one workspace, listed before its tree is deleted. */
+async function listWorkspaceContentIds(
+  workspaceRef: FirebaseFirestore.DocumentReference
+): Promise<string[]> {
+  const [code, write] = await Promise.all([
+    workspaceRef.collection("code").listDocuments(),
+    workspaceRef.collection("write").listDocuments(),
+  ])
+  return [...code, ...write].map((ref) => ref.id)
+}
+
 function chunkArray<T>(items: T[], size: number): T[][] {
   if (size <= 0) return [items]
 
@@ -1058,7 +1131,7 @@ export const createTeam = onCall(CALLABLE_OPTS, async (request) => {
       teamId: teamRef.id,
       role: "owner" as IMembershipRole,
       user: userData,
-      team: teamData,
+      team: membershipTeamCopy(teamData),
       createdAt: now,
       updatedAt: now,
     }
@@ -1292,10 +1365,7 @@ export const deleteTeam = onCall(
         : null
 
     try {
-      await cleanupTeamBillingBeforeDelete(
-        teamId,
-        teamData as Record<string, unknown>
-      )
+      await cleanupTeamBillingBeforeDelete(teamId)
     } catch (error) {
       logger.error("Unable to clean up billing before team deletion", {
         teamId,
@@ -1340,14 +1410,21 @@ export const deleteTeam = onCall(
       )
     }
 
-    // Chat histories live outside the team tree (Genkit's snapshot store) and
-    // are listed by the chat records, so they go first.
+    // Chat histories and live-edit data live outside the team tree, so list
+    // them before the tree goes.
+    const contentIds: string[] = []
     for (const ws of await teamRef.collection("workspaces").listDocuments()) {
       await deleteWorkspaceBotHistory(teamId, ws.id)
+      contentIds.push(...(await listWorkspaceContentIds(ws)))
     }
+
+    // Revoke OAuth grants at the provider while their tokens still exist.
+    await revokeTeamConnectionBindings(teamId)
 
     // Recursively delete the entire team document tree (all subcollections)
     await db.recursiveDelete(teamRef)
+    await teamBillingRefsDoc(teamId).delete()
+    await deleteLiveEditData(contentIds)
 
     // Cloud Storage cleanup (recursiveDelete only touches Firestore). One sweep
     // each clears the team's own photo + every workspace and group avatar
@@ -1479,9 +1556,7 @@ export const createWorkspace = defineMutation({
       tx.get(db.doc(`teams/${teamId}`)),
       tx.get(db.collection(`teams/${teamId}/workspaces`).count()),
     ])
-    const planKey =
-      (teamSnap.data()?.billing as { planKey?: string } | undefined)?.planKey ??
-      null
+    const planKey = effectivePlanKey(teamSnap.data()?.billing)
     const workspaceAllowance = getPlanWorkspaceAllowance(planKey)
     const workspaceCount = workspaceCountSnap.data().count
     if (workspaceAllowance >= 0 && workspaceCount >= workspaceAllowance) {
@@ -1729,7 +1804,9 @@ export const deleteWorkspace = onCall(
     // Chat histories live outside the workspace tree (Genkit's snapshot
     // store) and are listed by the chat records, so they go first.
     await deleteWorkspaceBotHistory(teamId, workspaceId)
+    const contentIds = await listWorkspaceContentIds(workspaceRef)
     await db.recursiveDelete(workspaceRef)
+    await deleteLiveEditData(contentIds)
 
     // Step 2b: Prune references that live outside the workspace subtree
     // (per-member overrides keyed by this workspace). Best-effort — the
@@ -2130,6 +2207,8 @@ export const deleteWorkspaceNode = onCall(
       })
       await batch.commit()
     }
+
+    await deleteLiveEditData(deleteIds)
 
     for (const storagePathBatch of chunkArray(
       attachmentStoragePaths,
@@ -3390,23 +3469,30 @@ export const listWorkspaceMemberRoles = onCall(
       role: IMembershipRole | null
       excluded: boolean
     }
-    const roles = (
-      await Promise.all(
-        membershipsSnap.docs.map(async (memberDoc) => {
-          const overrideSnap = await db
-            .doc(
-              `teams/${teamId}/memberships/${memberDoc.id}/workspaces/${workspaceId}`
-            )
-            .get()
-          if (!overrideSnap.exists) return null
-          const data = overrideSnap.data() ?? {}
-          const role = isMembershipRole(data.role) ? data.role : null
-          const excluded = data.excluded === true
-          if (role === null && !excluded) return null
-          return { userId: memberDoc.id, role, excluded }
-        })
+    // Batched getAll (one call per 300) instead of one RPC per member.
+    // shortcut: still one billed read per member; a per-workspace override
+    // index would make this O(overrides) if teams grow past a few thousand.
+    const overrideRefs = membershipsSnap.docs.map((memberDoc) =>
+      db.doc(
+        `teams/${teamId}/memberships/${memberDoc.id}/workspaces/${workspaceId}`
       )
-    ).filter((entry): entry is Entry => Boolean(entry))
+    )
+    const roles: Entry[] = []
+    for (const chunk of chunkArray(overrideRefs, 300)) {
+      for (const overrideSnap of await db.getAll(...chunk)) {
+        if (!overrideSnap.exists) continue
+        const data = overrideSnap.data() ?? {}
+        const role = isMembershipRole(data.role) ? data.role : null
+        const excluded = data.excluded === true
+        if (role === null && !excluded) continue
+        // Path: teams/{t}/memberships/{uid}/workspaces/{w}
+        roles.push({
+          userId: overrideSnap.ref.parent.parent!.id,
+          role,
+          excluded,
+        })
+      }
+    }
 
     return { teamId, workspaceId, roles }
   }
@@ -3891,7 +3977,7 @@ export const addTeamAgentMember = onCall(CALLABLE_OPTS, async (request) => {
       teamId,
       role: AGENT_MEMBER_ROLE,
       agent: agentSnapshot,
-      team: teamSnap.data() ?? {},
+      team: membershipTeamCopy(teamSnap.data()),
       createdAt: FieldValue.serverTimestamp(),
       updatedAt: FieldValue.serverTimestamp(),
     })
@@ -4042,6 +4128,7 @@ export const sendInvitation = onCall(CALLABLE_OPTS, async (request) => {
       "Only team owners can invite owners."
     )
   }
+  await assertEmailDomainApproved(teamId, email)
 
   // 2. Check if user is already a member
   if (!userQuery.empty) {
@@ -4285,11 +4372,11 @@ export const cancelInvitation = onCall(CALLABLE_OPTS, async (request) => {
  * Decline an invitation (called by the user who was invited).
  */
 export const declineInvitation = onCall(CALLABLE_OPTS, async (request) => {
-  assertAuthenticated(request)
+  const auth = requireVerifiedAuth(request.auth)
 
   const invitationId = assertString(request.data?.invitationId, "invitationId")
-  const actorId = request.auth.uid
-  const actorEmail = normalizeEmail(request.auth.token.email)
+  const actorId = auth.uid
+  const actorEmail = normalizeEmail(auth.token.email)
 
   const invRef = db.doc(`invitations/${invitationId}`)
 
@@ -4356,17 +4443,24 @@ export const cleanupAuditLogs = onSchedule(
     let teamsSwept = 0
     let deleted = 0
 
-    const teamsSnap = await db
-      .collection("teams")
-      .select("billing")
-      .limit(COST_BUDGET.QUERY_MAX_LIMIT)
-      .get()
+    // Page through every team (not just the first page).
+    const teamDocs: FirebaseFirestore.QueryDocumentSnapshot[] = []
+    for (let last: FirebaseFirestore.QueryDocumentSnapshot | undefined; ;) {
+      let page = db
+        .collection("teams")
+        .select("billing")
+        .orderBy(FieldPath.documentId())
+        .limit(COST_BUDGET.QUERY_MAX_LIMIT)
+      if (last) page = page.startAfter(last)
+      const snap = await page.get()
+      teamDocs.push(...snap.docs)
+      if (snap.size < COST_BUDGET.QUERY_MAX_LIMIT) break
+      last = snap.docs[snap.docs.length - 1]
+    }
 
-    for (const teamDoc of teamsSnap.docs) {
-      const planKey = (
-        teamDoc.data()?.billing as { planKey?: string } | undefined
-      )?.planKey
-      const cutoff = auditLogRetentionCutoff(planKey ?? null, now)
+    for (const teamDoc of teamDocs) {
+      const planKey = effectivePlanKey(teamDoc.data()?.billing)
+      const cutoff = auditLogRetentionCutoff(planKey, now)
       if (!cutoff) continue // unlimited retention
       teamsSwept += 1
 

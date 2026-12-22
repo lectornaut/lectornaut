@@ -45,9 +45,6 @@ export function normalizeTeamBilling(
   billing: Partial<ITeamBilling> | null | undefined
 ): ITeamBilling {
   return {
-    stripeCustomerId: billing?.stripeCustomerId ?? null,
-    stripeSubscriptionId: billing?.stripeSubscriptionId ?? null,
-    stripeScheduleId: billing?.stripeScheduleId ?? null,
     planKey: billing?.planKey ?? null,
     interval: billing?.interval ?? null,
     priceId: billing?.priceId ?? null,
@@ -55,8 +52,6 @@ export function normalizeTeamBilling(
     status: billing?.status ?? null,
     currentPeriodEnd: billing?.currentPeriodEnd ?? null,
     cancelAtPeriodEnd: billing?.cancelAtPeriodEnd ?? false,
-    lastInvoiceId: billing?.lastInvoiceId ?? null,
-    lastInvoiceStatus: billing?.lastInvoiceStatus ?? null,
     lastStripeEventId: billing?.lastStripeEventId ?? null,
     lastStripeEventCreated:
       typeof billing?.lastStripeEventCreated === "number"

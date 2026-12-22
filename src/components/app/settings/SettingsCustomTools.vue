@@ -359,6 +359,16 @@ const removeHttpHeader = (index: number): void => {
   draft.value.action.headers.splice(index, 1)
 }
 
+/** Header values live server-side; a saved header's blank value keeps it. */
+const isSavedHeader = (name: string): boolean => {
+  const action = editingTool.value?.action
+  return (
+    !!name &&
+    action?.kind === "httpWebhook" &&
+    action.headers.some((h) => h.name === name)
+  )
+}
+
 // ── AI generation (Prompt tab) ──────────────────────────────────────────────
 //
 // Mirror of the agent editor's Prompt tab: an admin describes the tool in
@@ -1218,9 +1228,13 @@ const handleEditorSave = async (): Promise<void> => {
                       />
                       <Input
                         v-model="header.value"
+                        type="password"
+                        autocomplete="off"
                         :placeholder="
                           t(
-                            'settings.agents.customTools.action.httpWebhook.headerValue'
+                            isSavedHeader(header.name)
+                              ? 'settings.agents.customTools.action.httpWebhook.headerValueSaved'
+                              : 'settings.agents.customTools.action.httpWebhook.headerValue'
                           )
                         "
                         :maxlength="bounds.httpHeaderValue.max"

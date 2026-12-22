@@ -37,6 +37,7 @@
 import { HttpsError } from "firebase-functions/v2/https"
 import { z } from "genkit/beta"
 import { loadTeamAgentConfig } from "./botAgentConfig.js"
+import type { BotActionContext } from "./botBuiltinTools.js"
 import { NODE_SCOPES } from "./domain.js"
 import { db } from "./firebase.js"
 import { ai } from "./genkitClient.js"
@@ -270,6 +271,7 @@ function buildComparePromptBody(
 interface CompareToolContext {
   teamId?: string
   workspaceId?: string
+  meterUsage?: BotActionContext["meterUsage"]
 }
 
 function makeErrorResult(message: string): CompareToolOutput {
@@ -383,6 +385,7 @@ export const compareNodesTool = ai.defineTool(
           temperature: 0.3,
           maxOutputTokens: agentConfig.maxOutputTokens,
         },
+        onUsage: (u) => ctx.meterUsage?.(agentConfig.model, u),
       })
 
       if (!output) {

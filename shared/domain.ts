@@ -907,6 +907,26 @@ export const BILLING_PLAN_KEYS = [
 ] as const
 export type BillingPlanKey = (typeof BILLING_PLAN_KEYS)[number]
 
+/**
+ * The plan whose limits apply: the stored `planKey` only while the
+ * subscription is active or trialing (same rule as the client's
+ * `isTeamBillingEntitled`). A cancelled or unpaid team keeps its last
+ * `planKey` on the doc for display, but gets no plan limits.
+ */
+export function effectivePlanKey(
+  billing:
+    | { planKey?: unknown; status?: unknown; isEntitled?: unknown }
+    | null
+    | undefined
+): BillingPlanKey | null {
+  if (!billing || typeof billing.planKey !== "string") return null
+  const entitled =
+    typeof billing.status === "string"
+      ? billing.status === "active" || billing.status === "trialing"
+      : billing.isEntitled === true
+  return entitled ? (billing.planKey as BillingPlanKey) : null
+}
+
 export const BILLING_INTERVALS = ["month", "year"] as const
 export type BillingInterval = (typeof BILLING_INTERVALS)[number]
 

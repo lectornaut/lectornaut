@@ -10,6 +10,7 @@ import { createHash } from "node:crypto"
 import { resolveTxt } from "node:dns/promises"
 import { logEvent } from "./audit.js"
 import { assertAuthenticated } from "./auth.js"
+import { effectivePlanKey } from "./domain.js"
 import { auth, db } from "./firebase.js"
 import { can } from "./permissions.js"
 import { CALLABLE_OPTS } from "./runtimeConfig.js"
@@ -99,8 +100,7 @@ async function requireEnterprisePlan(teamId: string) {
   if (!teamSnap.exists) {
     throw new HttpsError("not-found", "Team not found.")
   }
-  const billing = teamSnap.data()?.billing
-  if (billing?.planKey !== "enterprise") {
+  if (effectivePlanKey(teamSnap.data()?.billing) !== "enterprise") {
     throw new HttpsError(
       "failed-precondition",
       "SSO is only available on the Enterprise plan."

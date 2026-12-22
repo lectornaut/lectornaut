@@ -239,6 +239,7 @@ async function revokeTokenBestEffort(
       method: "POST",
       headers: { "Content-Type": "application/x-www-form-urlencoded" },
       body: new URLSearchParams({ token }).toString(),
+      signal: AbortSignal.timeout(10_000),
     })
   } catch (error) {
     logger.warn("[connections] token revocation failed (ignored)", error)
@@ -937,6 +938,38 @@ export async function cleanupMemberConnectionBindings(
         uid,
         error,
       })
+    }
+  }
+  return removed
+}
+
+/**
+ * Revoke every stored grant of a team at its provider before the team is
+ * deleted: `recursiveDelete` would drop the tokens while they stay valid at
+ * Google/GitHub. Best-effort per binding; never throws.
+ */
+export async function revokeTeamConnectionBindings(
+  teamId: string
+): Promise<number> {
+  let removed = 0
+  for (const provider of CONNECTION_PROVIDERS) {
+    const secrets = await db
+      .collection(`${connectionDocPath(teamId, provider)}/bindingSecrets`)
+      .listDocuments()
+      .catch(() => [])
+    for (const secret of secrets) {
+      try {
+        if (await revokeAndDeleteBinding(teamId, provider, secret.id)) {
+          removed += 1
+        }
+      } catch (error) {
+        logger.warn("[connections] team binding revoke failed (ignored)", {
+          teamId,
+          provider,
+          uid: secret.id,
+          error,
+        })
+      }
     }
   }
   return removed

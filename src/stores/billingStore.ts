@@ -12,6 +12,7 @@ import {
   normalizeTeamBilling,
 } from "@/helpers/billing"
 import { useTeamStore } from "@/stores/teamStore"
+import { effectivePlanKey } from "@lectornaut/shared/domain"
 import { defineStore, storeToRefs } from "pinia"
 import { useCurrentUser } from "vuefire"
 
@@ -90,6 +91,8 @@ export const useBillingStore = defineStore("billing", () => {
   })
 
   const planKey = computed(() => billing.value?.planKey ?? null)
+  /** Plan whose limits apply (null once cancelled/unpaid); mirrors the server. */
+  const effectivePlan = computed(() => effectivePlanKey(billing.value))
   const interval = computed(() => billing.value?.interval ?? null)
   const status = computed(() => billing.value?.status ?? null)
   const isEntitled = computed(() => {
@@ -298,6 +301,7 @@ export const useBillingStore = defineStore("billing", () => {
     lastBillingLoadedAt,
     isEntitled,
     planKey,
+    effectivePlan,
     interval,
     status,
     planRank,

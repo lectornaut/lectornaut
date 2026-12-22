@@ -5,7 +5,7 @@ import {
   onDocumentUpdated,
 } from "firebase-functions/v2/firestore"
 import { HttpsError, onCall } from "firebase-functions/v2/https"
-import { buildContext, logEvent } from "./audit.js"
+import { buildContext, deleteStoragePrefix, logEvent } from "./audit.js"
 import { assertAuthenticated } from "./auth.js"
 import { COST_BUDGET } from "./costBudget.js"
 import { auth, db } from "./firebase.js"
@@ -940,6 +940,16 @@ export const deleteCurrentUserAccountData = onCall(
 
       return userSnap.exists
     })
+
+    // The doc delete above leaves its subcollections (notifications, sync
+    // ops, settings) and the profile photo; sweep both. Best-effort.
+    await db.recursiveDelete(userRef).catch((error: unknown) =>
+      logger.warn("[deleteAccount] user subcollection cleanup failed", {
+        uid,
+        error,
+      })
+    )
+    await deleteStoragePrefix(`images/users/${uid}/`)
 
     return { deleted }
   }

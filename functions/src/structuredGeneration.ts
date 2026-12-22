@@ -40,6 +40,7 @@ import type { Part, z } from "genkit/beta"
 import { buildTurnConfig, type TurnSampling } from "./botTurn.js"
 import { ai, getModelProvider, resolveModel } from "./genkitClient.js"
 import { aiMiddlewares, type TurnUsage } from "./genkitMiddleware.js"
+import { flushUsageWrites } from "./usageMetering.js"
 
 /** The resolved per-call invocation context shared by both shapes. */
 interface ResolvedGeneration {
@@ -114,6 +115,17 @@ export async function runStructuredGeneration(
   spec: StructuredGenDotprompt
 ): Promise<unknown>
 export async function runStructuredGeneration(
+  spec: StructuredGenInline<z.ZodTypeAny> | StructuredGenDotprompt
+): Promise<unknown> {
+  try {
+    return await generateStructured(spec)
+  } finally {
+    // Land this call's usage write before the handler can respond.
+    if (spec.onUsage) await flushUsageWrites()
+  }
+}
+
+async function generateStructured(
   spec: StructuredGenInline<z.ZodTypeAny> | StructuredGenDotprompt
 ): Promise<unknown> {
   const resolved = resolveGeneration(spec)

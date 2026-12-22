@@ -153,12 +153,26 @@ const delegation = computed<{ name: string; seed: string | null } | null>(
 
 // Remote MCP tool (`mcp__<server wire-name>__<tool>`, functions/src/mcpTools.ts):
 // the server's display name comes from its custom-tool integration.
+// Calls to outside systems (MCP tools and webhook tools) share one confirm card.
 const mcpCall = computed<{ server: string; tool: string } | null>(() => {
   const match = /^mcp__([a-z][a-zA-Z0-9_]*?)__(.+)$/.exec(props.tool.name)
-  if (!match) return null
-  const [, wire, tool] = match
-  const server = customTools.value.find((entry) => entry.name === wire)
-  return { server: server?.displayName || server?.name || wire, tool }
+  if (match) {
+    const [, wire, tool] = match
+    const server = customTools.value.find((entry) => entry.name === wire)
+    return { server: server?.displayName || server?.name || wire, tool }
+  }
+  const webhook = customTools.value.find(
+    (entry) =>
+      entry.name === props.tool.name && entry.action.kind === "httpWebhook"
+  )
+  if (webhook?.action.kind !== "httpWebhook") return null
+  let host = webhook.action.url
+  try {
+    host = new URL(webhook.action.url).host
+  } catch {
+    // Keep the raw URL.
+  }
+  return { server: host, tool: webhook.displayName || webhook.name }
 })
 
 const displayName = computed<string>(() => {

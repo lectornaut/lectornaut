@@ -43,6 +43,7 @@ import {
   MONTHLY_COST_CAP_MIN_CENTS,
   MONTHLY_TOKEN_CAP_MIN,
   PLAN_FLOOR_MODEL,
+  effectivePlanKey,
   isModelAllowedOnPlan,
   type BillingPlanKey,
   type BotAgentModel,
@@ -480,13 +481,10 @@ function applyPlanToModelToggles(
   return out
 }
 
-/** `teams/{teamId}.billing.planKey`, or null when the team has no plan. */
+/** The team's paid plan while entitled, or null (see `effectivePlanKey`). */
 async function loadTeamPlanKey(teamId: string): Promise<BillingPlanKey | null> {
   const snap = await db.doc(`teams/${teamId}`).get()
-  const billing = (snap.data()?.billing ?? {}) as { planKey?: unknown }
-  return typeof billing.planKey === "string"
-    ? (billing.planKey as BillingPlanKey)
-    : null
+  return effectivePlanKey(snap.data()?.billing)
 }
 
 function hasEnabledModel(

@@ -366,6 +366,9 @@ export const signInWithGoogle = async () => {
     try {
       const nonce = generateRandomString()
       const response = await invokeLoopbackOAuth<OAuthResponse>("login_oauth", {
+        state: generateRandomString(),
+        // PKCE verifier needs 43-128 chars; one UUID is 36.
+        code_verifier: generateRandomString() + generateRandomString(),
         auth_url: import.meta.env.VITE_GOOGLE_AUTH_URL,
         token_url: import.meta.env.VITE_GOOGLE_TOKEN_URL,
         client_id: import.meta.env.VITE_GOOGLE_CLIENT_ID,
@@ -411,6 +414,9 @@ export const signInWithMicrosoft = async () => {
     try {
       const nonce = generateRandomString()
       const response = await invokeLoopbackOAuth<OAuthResponse>("login_oauth", {
+        state: generateRandomString(),
+        // PKCE verifier needs 43-128 chars; one UUID is 36.
+        code_verifier: generateRandomString() + generateRandomString(),
         auth_url: import.meta.env.VITE_MICROSOFT_AUTH_URL,
         token_url: import.meta.env.VITE_MICROSOFT_TOKEN_URL,
         client_id: import.meta.env.VITE_MICROSOFT_CLIENT_ID,
@@ -459,6 +465,9 @@ export const signInWithApple = async () => {
     try {
       const nonce = generateRandomString()
       const response = await invokeLoopbackOAuth<OAuthResponse>("login_oauth", {
+        state: generateRandomString(),
+        // PKCE verifier needs 43-128 chars; one UUID is 36.
+        code_verifier: generateRandomString() + generateRandomString(),
         auth_url: import.meta.env.VITE_APPLE_AUTH_URL,
         token_url: import.meta.env.VITE_APPLE_TOKEN_URL,
         client_id: import.meta.env.VITE_APPLE_CLIENT_ID,

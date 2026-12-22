@@ -1780,14 +1780,30 @@ export const dispatchScheduledWorkflows = onSchedule(
     for (const doc of due.docs) {
       const wf = doc.data() as WorkflowDoc
       const teamId = wf.teamId
-      if (!teamId) continue
-      if (wf.enabled === false || wf.archivedAt) continue
-      if (wf.trigger?.type !== "schedule") continue
-      if (!(await workflowConnectionActive(teamId, wf))) {
-        // Paused connections must not permanently fill the due-work batch.
-        await doc.ref.update({
-          nextRunAt: nextRunAtField(true, wf.trigger, nowMs),
+      // Every skip moves `nextRunAt` on (or clears it), so skipped docs can't
+      // stay due forever and fill every tick's batch for all other teams.
+      const skip = () =>
+        doc.ref.update({
+          nextRunAt:
+            teamId &&
+            wf.enabled !== false &&
+            !wf.archivedAt &&
+            wf.trigger?.type === "schedule"
+              ? nextRunAtField(true, wf.trigger, nowMs)
+              : FieldValue.delete(),
         })
+      if (
+        !teamId ||
+        wf.enabled === false ||
+        wf.archivedAt ||
+        wf.trigger?.type !== "schedule"
+      ) {
+        await skip()
+        continue
+      }
+      // Paused connections skip this slot.
+      if (!(await workflowConnectionActive(teamId, wf))) {
+        await skip()
         continue
       }
       // Usage gate: skip CUSTOM workflows when the team toggle is off.
@@ -1797,7 +1813,10 @@ export const dispatchScheduledWorkflows = onSchedule(
           ok = await customWorkflowsEnabled(teamId)
           gateByTeam.set(teamId, ok)
         }
-        if (!ok) continue
+        if (!ok) {
+          await skip()
+          continue
+        }
       }
       try {
         await enqueueRunsForAudience(
@@ -1825,6 +1844,8 @@ export const dispatchScheduledWorkflows = onSchedule(
           workflowId: doc.id,
           errorMessage: err instanceof Error ? err.message : String(err),
         })
+        // A workflow that keeps failing gives up this slot, not the batch.
+        await skip().catch(() => undefined)
       }
     }
     logger.info("[workflows] dispatch tick complete", {

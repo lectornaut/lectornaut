@@ -96,7 +96,7 @@
     "openInNewWindow": "Open in new window",
     "openFullscreen": "Open fullscreen",
     "agentUnavailable": "This agent is no longer available.",
-    "chatLoadFailed": "Couldn't open chat. Please try again.",
+    "chatLoadFailed": "Couldn't open chat. Try again.",
     "renameChat": "Rename chat",
     "renameChatHint": "Pick a name that helps you find this chat later.",
     "chatTitle": "Title",
@@ -198,7 +198,7 @@
       "availableTools": "Available tools",
       "toolsEnabledHint": "The assistant can call these on its own when relevant. Try one of the example prompts below.",
       "noTools": "No tools enabled for this agent.",
-      "humanInTheLoop": "Human-in-the-Loop",
+      "humanInTheLoop": "Human in the loop",
       "humanInTheLoopHint": "The assistant can pause and ask you a clarifying question instead of guessing. These interrupts are available in every mode, including {manual}.",
       "manageChat": "Manage chat",
       "copyChat": "Copy chat",
@@ -242,7 +242,7 @@
       "usedAccount": "with {name}'s account",
       "askAgent": "Ask {name}",
       "askingAgent": "Asking {name}...",
-      "defaultAgent": "Default Assistant",
+      "defaultAgent": "Default agent",
       "needsInput": "Needs your input",
       "running": "Running...",
       "done": "Done",
@@ -280,7 +280,7 @@
         "contentChars": "{count} character | {count} characters",
         "folder": "Folder",
         "file": "File",
-        "unconfirmed": "Not confirmed - the conversation moved on. Nothing was written.",
+        "unconfirmed": "Not confirmed. The conversation moved on. Nothing was written.",
         "executing": "Applying your decision...",
         "written": "Saved to your Google Drive.",
         "declined": "Permission was declined. Nothing was written.",
@@ -296,9 +296,9 @@
         "cancel": "Cancel",
         "state": "State",
         "labels": "Labels",
-        "unconfirmed": "Not confirmed - the conversation moved on. Nothing was written.",
+        "unconfirmed": "Not confirmed. The conversation moved on. Nothing was written.",
         "executing": "Applying your decision...",
-        "written": "Done on GitHub.",
+        "written": "Changes made on GitHub.",
         "declined": "Permission was declined. Nothing was written.",
         "failed": "Couldn't complete the GitHub action.",
         "openItem": "Open on GitHub"
@@ -313,7 +313,7 @@
         "cc": "Cc",
         "derivedSubject": "Re: (original subject)",
         "bodyChars": "{count} character | {count} characters",
-        "unconfirmed": "Not confirmed - the conversation moved on. Nothing was sent.",
+        "unconfirmed": "Not confirmed. The conversation moved on. Nothing was sent.",
         "executing": "Applying your decision...",
         "written": "Email sent.",
         "declined": "Permission was declined. Nothing was sent.",
@@ -322,14 +322,14 @@
       },
       "mcpCall": {
         "title": "Run {tool}",
-        "confirmHint": "Nothing is sent to this MCP server until you approve.",
+        "confirmHint": "Nothing is sent until you approve.",
         "approve": "Approve",
         "cancel": "Cancel",
-        "unconfirmed": "Not confirmed - the conversation moved on. Nothing was sent.",
+        "unconfirmed": "Not confirmed. The conversation moved on. Nothing was sent.",
         "executing": "Applying your decision...",
-        "written": "Done.",
+        "written": "Tool call completed.",
         "declined": "Permission was declined. Nothing was sent.",
-        "failed": "The MCP call failed."
+        "failed": "Couldn't complete the call."
       },
       "labels": {
         "request": "Request",
@@ -351,7 +351,7 @@
         "scopeWrite": "Write",
         "resultCount": "{count} match | {count} matches",
         "truncated": "(more available)",
-        "empty": "No matching nodes."
+        "empty": "No matching items."
       },
       "summarize": {
         "keyPoints": "Key points",
@@ -373,7 +373,7 @@
       "related": {
         "resultCount": "{count} match | {count} matches",
         "truncated": "(more available)",
-        "empty": "No related nodes found."
+        "empty": "No related items found."
       },
       "node": {
         "untitled": "Untitled",
@@ -443,26 +443,26 @@
     "renameTitle": "Rename",
     "renameHint": "Update the name of this item.",
     "archiveTitle": "Archive",
-    "archiveConfirm": "This will archive {name}. You can unarchive it later.",
-    "archiveManyConfirm": "This will archive {count} items. You can unarchive them later.",
+    "archiveConfirm": "{name} will be archived. You can unarchive it later.",
+    "archiveManyConfirm": "{count} items will be archived. You can unarchive them later.",
     "deleteTitle": "Delete",
-    "deleteConfirm": "This will permanently delete {name}. This action cannot be undone.",
-    "deleteManyConfirm": "This will permanently delete {count} items. This action cannot be undone.",
+    "deleteConfirm": "{name} will be permanently deleted. This action cannot be undone.",
+    "deleteManyConfirm": "{count} items will be permanently deleted. This action cannot be undone.",
     "untitledPlaceholder": "Untitled",
     "toast": {
-      "moved": "Moved",
-      "moveFailed": "Couldn't move",
+      "moved": "Item moved",
+      "moveFailed": "Couldn't move item",
       "folderCreated": "Folder created",
       "fileCreated": "File created",
-      "createFailed": "Couldn't create",
-      "renamed": "Renamed",
-      "renameFailed": "Couldn't rename",
-      "unarchived": "Unarchived",
-      "unarchiveFailed": "Couldn't unarchive",
-      "archived": "Archived",
-      "archiveFailed": "Couldn't archive",
-      "deleted": "Deleted",
-      "deleteFailed": "Couldn't delete"
+      "createFailed": "Couldn't create item",
+      "renamed": "Item renamed",
+      "renameFailed": "Couldn't rename item",
+      "unarchived": "Item unarchived",
+      "unarchiveFailed": "Couldn't unarchive item",
+      "archived": "Item archived",
+      "archiveFailed": "Couldn't archive item",
+      "deleted": "Item deleted",
+      "deleteFailed": "Couldn't delete item"
     }
   },
   "inspector": {
@@ -488,24 +488,24 @@
     },
     "related": {
       "title": "Related",
-      "empty": "No related nodes yet.",
+      "empty": "No related items yet.",
       "emptyHint": "Add or edit content and we'll surface connections from across the workspace.",
-      "loading": "Finding related nodes...",
-      "errorFallback": "Something went wrong while looking up related nodes.",
-      "truncated": "More matches available. Refine the source to narrow."
+      "loading": "Finding related items...",
+      "errorFallback": "Couldn't load related items. Try again.",
+      "truncated": "More matches available. Narrow the source to see them."
     },
     "summary": {
       "title": "AI summary",
       "generate": "Generate",
       "regenerate": "Regenerate",
       "loading": "Summarizing...",
-      "empty": "Get an AI-generated summary, key points, and topic tags for this node.",
-      "archivedHint": "Restore this node to generate a summary.",
+      "empty": "Get an AI summary, key points, and topic tags for this item.",
+      "archivedHint": "Restore this item to generate a summary.",
       "keyPoints": "Key points",
       "tags": "Tags",
       "modelFooter": "Generated with {model}",
-      "errorArchived": "This node is archived. Restore it before summarizing.",
-      "errorNotFound": "Node not found.",
+      "errorArchived": "This item is archived. Restore it to generate a summary.",
+      "errorNotFound": "This item no longer exists. It may have been moved or deleted.",
       "errorGeneric": "Couldn't generate a summary. Try again."
     }
   },
@@ -563,7 +563,7 @@
   },
   "tooltips": {
     "closePanel": "Close panel",
-    "doubleClickToggle": "Double click to toggle",
+    "doubleClickToggle": "Double-click to toggle",
     "dragToResize": "Drag to resize",
     "dragToToggle": "Drag to expand or collapse",
     "leftArrowCollapse": "← Collapse",
@@ -576,7 +576,7 @@
   },
   "empty": {
     "noResults": "No matches found.",
-    "noData": "No data",
+    "noData": "Nothing here yet",
     "noFilteredData": "No matches",
     "resetFilters": "Reset filters"
   },
@@ -617,7 +617,7 @@
     "tooltips": {
       "strongPassword": "Use a strong password"
     },
-    "uhoh": "Something went wrong",
+    "uhoh": "Couldn't continue",
     "cancel": "Cancel",
     "google": "Google",
     "microsoft": "Microsoft",
@@ -638,7 +638,7 @@
     "loading": "Loading...",
     "reset": "Reset",
     "reorder": "Reorder",
-    "backToHome": "Back to Home",
+    "backToHome": "Back to home",
     "select": "Select",
     "unsavedChanges": "Unsaved changes",
     "discard": "Discard",
@@ -655,9 +655,9 @@
       "iconsAndText": "Icons and text"
     },
     "connectionResources": {
-      "agentTitle": "Connection Agents",
-      "toolTitle": "Connection Tools",
-      "workflowTitle": "Connection Workflows",
+      "agentTitle": "Connection agents",
+      "toolTitle": "Connection tools",
+      "workflowTitle": "Connection workflows",
       "description": "Resources provided by installed connections. Manage installation and availability through the owning connection.",
       "manage": "Manage connections",
       "agentEmpty": "No connection agents installed",
@@ -672,12 +672,12 @@
       "updateSuccess": "App updates installed.",
       "updateError": "Couldn't install app updates. Try again.",
       "account": {
-        "not_connected": "Your account is not connected",
+        "not_connected": "Your account isn't connected",
         "needs_reauth": "Reconnect your account",
-        "error": "Account status unavailable"
+        "error": "Couldn't check account status"
       },
       "accountHint": "Manage your account under Connections. Workflows that run for each member use your own account.",
-      "updateDescription": "Install the latest app configuration. Keeps resource enable settings, connected accounts, and workspace workflow customizations. New account permissions may require reconnecting separately."
+      "updateDescription": "Install the latest app configuration. Keeps enabled resources, connected accounts, and workspace workflow customizations. New account permissions may need you to reconnect."
     },
     "integrations": {
       "permissionRequired": "Only team owners and admins can manage integrations.",
@@ -744,7 +744,7 @@
       "disconnectSuccess": "Account disconnected.",
       "disconnectError": "Couldn't disconnect the account.",
       "disconnectConfirmTitle": "Disconnect account?",
-      "disconnectConfirmBody": "Your {name} account will be unlinked and its access revoked. Agents, tools, and workflows cannot use {name} on your behalf until you connect again. Installed resources remain available to other connected members.",
+      "disconnectConfirmBody": "Your {name} account will be unlinked and its access revoked. Agents, tools, and workflows can't use {name} on your behalf until you connect again. Installed resources stay available to other connected members.",
       "notConfigured": "Sign-in for this app isn't configured in this build.",
       "connected": "Account connected",
       "connectedAs": "Connected as {email}",
@@ -752,8 +752,8 @@
       "notConnected": "Your account isn't connected.",
       "connecting": "Waiting for you to sign in...",
       "connectingAction": "Connecting...",
-      "needsReauth": "Your connection needs re-authorization.",
-      "needsReauthBadge": "Reauthorize",
+      "needsReauth": "Reconnect your account to keep using this app.",
+      "needsReauthBadge": "Needs reconnecting",
       "membersConnected": "{count} member connected | {count} members connected",
       "infoButton": "App details",
       "filterByCategory": "Filter by category",
@@ -802,7 +802,7 @@
         "accountsEmpty": "No members have connected an account yet.",
         "you": "(you)",
         "statusConnected": "Connected",
-        "statusNeedsReauth": "Needs re-authorization",
+        "statusNeedsReauth": "Needs reconnecting",
         "installedByLabel": "Installed by",
         "installedOnLabel": "Installed on",
         "enabledLabel": "Enabled for the team",
@@ -848,12 +848,12 @@
     "descriptions": {
       "preferences": "Language, theme, font, and display.",
       "account": "Profile, sign-in, and account details.",
-      "privacy": "Personal data controls: wipe or archive every chat you own in this workspace.",
+      "privacy": "Archive or delete every chat and private memory you own in this workspace.",
       "notifications": "Choose what to receive and how often.",
       "appearance": "Theme, colors, and typography.",
       "security": "Password, MFA, and domain controls.",
       "models": "Provider keys, default model, system prompts, and generation parameters.",
-      "tools": "Built-in tools and admin-authored custom tools the bot can call.",
+      "tools": "Built-in tools and admin-authored custom tools that agents can call.",
       "agents": "Built-in presets and custom agent personas the team can pick from.",
       "workflows": "Automations that run an agent on a schedule, on content changes, or on demand.",
       "members": "Members, roles, and access.",
@@ -863,10 +863,10 @@
       "teams": "Create and manage teams.",
       "workspaces": "Create and switch workspaces.",
       "runs": "Run history and current status.",
-      "sessions": "Admin view of every bot chat session in the team's selected workspace. Filter, audit, and bulk-manage across all members.",
+      "sessions": "Every chat in this workspace, across all members. Filter, audit, and manage them in bulk.",
       "memory": "Durable notes agents recall before replying and save after. Yours are private until you share them with the workspace.",
-      "data": "Team-wide chat data controls: archive or permanently delete every member's bot chats in this workspace.",
-      "storage": "Bulk-wipe workspace files: delete every code or write document at once.",
+      "data": "Archive or permanently delete every member's chats in this workspace.",
+      "storage": "Archive or delete every code or write document in this workspace at once.",
       "integrations": "Add or remove pre-built agents, tools, and workflows for your team.",
       "logs": "Activity and system history.",
       "billing": "Plans, invoices, and billing status.",
@@ -874,25 +874,25 @@
       "plans": "Compare plans and update subscription."
     },
     "viewRestricted": {
-      "title": "Restricted",
+      "title": "No access",
       "description": "You don't have access to this section. Ask a team owner or admin to update your role."
     },
     "account": {
       "messages": {
         "settingsSaved": "Settings saved",
-        "settingsSavedDesc": "Your changes have been saved successfully.",
+        "settingsSavedDesc": "Your changes are now in effect.",
         "noChangesToSave": "No changes to save.",
-        "someErrors": "Some changes could not be saved",
-        "reauthRequired": "Re-authentication required",
-        "reauthRequiredDesc": "For security reasons, you need to sign in again before performing this action.",
+        "someErrors": "Some changes couldn't be saved. Try again.",
+        "reauthRequired": "Sign in again to continue",
+        "reauthRequiredDesc": "For your security, sign in again before doing this.",
         "reauthLogoutAction": "Log out",
         "verificationSent": "Verification email sent",
-        "verificationSentDesc": "Please check your inbox for the verification email.",
+        "verificationSentDesc": "Check your inbox for the verification link.",
         "verificationFailed": "Couldn't send verification email",
         "passwordUpdated": "Password updated",
-        "passwordUpdatedDesc": "Your password has been successfully updated.",
+        "passwordUpdatedDesc": "Use your new password next time you sign in.",
         "passwordUpdateFailed": "Couldn't update password",
-        "cannotDelete": "Cannot delete account",
+        "cannotDelete": "Can't delete account",
         "accountDeleted": "Account deleted"
       },
       "profile": {
@@ -909,17 +909,17 @@
       },
       "profilePicture": {
         "label": "Profile picture",
-        "description": "Upload or remove your profile photo.",
+        "description": "Upload or remove your profile picture.",
         "removed": "Profile picture removed",
         "removeFailed": "Couldn't remove profile picture",
-        "uploadStartFailed": "Couldn't start profile photo upload.",
-        "resolveUrlFailed": "Couldn't resolve uploaded profile picture URL."
+        "uploadStartFailed": "Couldn't upload profile picture. Try again.",
+        "resolveUrlFailed": "Couldn't load your new profile picture. Try uploading it again."
       },
       "preferredName": {
         "label": "Preferred name",
         "description": "Name shown throughout the app.",
         "inputLabel": "Name",
-        "placeholder": "Name",
+        "placeholder": "Ada Lovelace",
         "editPrompt": "This name appears throughout the app"
       },
       "publicProfile": {
@@ -928,8 +928,8 @@
         "requiresUsername": "Add a username to enable",
         "turnOnToEnable": "Turn on to make profile public",
         "availableAt": "Available at {url}",
-        "cannotEnable": "Cannot enable public profile",
-        "cannotEnableDescription": "Please set a username first before making your profile public.",
+        "cannotEnable": "Username required",
+        "cannotEnableDescription": "Set a username before making your profile public.",
         "visibilityUpdated": "Profile visibility updated",
         "visibilityUpdateFailed": "Couldn't update profile visibility"
       },
@@ -950,7 +950,7 @@
         "changeTitle": "Change email address",
         "changeDesc": "Enter the email used for sign-in and notifications.",
         "newLabel": "New email address",
-        "newPlaceholder": "New email address",
+        "newPlaceholder": "name{'@'}company.com",
         "sendVerification": "Send link"
       },
       "password": {
@@ -968,12 +968,12 @@
         "label": "Identity providers",
         "description": "Sign-in methods connected to this account.",
         "noAccounts": "No sign-in methods",
-        "unlinked": "Provider unlinked",
-        "unlinkedDesc": "This sign-in method was removed.",
-        "failed": "Couldn't unlink sign-in method",
+        "unlinked": "Sign-in method removed",
+        "unlinkedDesc": "You can no longer sign in with it.",
+        "failed": "Couldn't remove sign-in method",
         "removeConfirmTitle": "Remove sign-in method?",
         "removeConfirmDescription": "Remove {name}? You'll no longer be able to sign in with it.",
-        "google": "Google.com",
+        "google": "Google",
         "password": "Password"
       },
       "devices": {
@@ -990,9 +990,9 @@
         "logoutDeviceConfirmTitle": "Revoke this device?",
         "logoutDeviceConfirmDescription": "Ends the session on {device}.",
         "loggedOutAll": "Revoked all devices",
-        "loggedOutAllDesc": "Revoked {count} device(s).",
+        "loggedOutAllDesc": "Signed out of {count} device. | Signed out of {count} devices.",
         "loggedOutDevice": "Device revoked",
-        "loggedOutDeviceDesc": "The session has been ended.",
+        "loggedOutDeviceDesc": "That device is now signed out.",
         "failedLogoutAll": "Couldn't revoke all devices",
         "failedLogoutDevice": "Couldn't revoke device",
         "revokedTitle": "Session ended",
@@ -1022,7 +1022,7 @@
         "sendingCode": "Sending verification code...",
         "enterTotpCode": "Enter the 6-digit code from your authenticator app.",
         "enterSmsCode": "Enter the 6-digit code sent to {phone}.",
-        "removeConfirmTitle": "Remove factor?",
+        "removeConfirmTitle": "Remove verification method?",
         "removeConfirmDescription": "Remove {name}? You won't be able to use it for two-factor sign-in.",
         "totpEnrolled": "Authenticator app added",
         "smsEnrolled": "Phone number added",
@@ -1030,8 +1030,8 @@
         "failedTotpEnroll": "Couldn't add authenticator app",
         "failedSmsEnroll": "Couldn't add phone number",
         "failedSmsSend": "Couldn't send verification code",
-        "invalidPhoneNumber": "Use international format (e.g. +1234567890)",
-        "failedUnenroll": "Couldn't remove factor",
+        "invalidPhoneNumber": "Use international format, like +1 234 567 8900",
+        "failedUnenroll": "Couldn't remove verification method",
         "mfaDialogTitle": "Multi-factor authentication required",
         "mfaDialogDescription": "Enter your verification code to continue.",
         "chooseMethod": "Choose a verification method",
@@ -1040,8 +1040,8 @@
         "disabled": "Multi-factor authentication disabled",
         "failedDisable": "Couldn't disable MFA",
         "disableConfirmTitle": "Disable multi-factor authentication?",
-        "disableConfirmDescription": "This removes all factors. You won't need a second step to sign in.",
-        "unsupportedFactorType": "Unsupported factor type"
+        "disableConfirmDescription": "This removes all verification methods. You won't need a second step to sign in.",
+        "unsupportedFactorType": "This verification method isn't supported"
       },
       "deleteAccount": {
         "label": "Delete account",
@@ -1088,13 +1088,13 @@
         "placeholder": "Select a font"
       },
       "text": {
-        "label": "Text",
+        "label": "Text size",
         "description": "Adjust text size for readability.",
         "placeholder": "Select text size"
       },
       "base": {
         "label": "Base",
-        "description": "Select the base color for the application.",
+        "description": "Choose the base color used across the app.",
         "placeholder": "Select a base color"
       },
       "system": {
@@ -1112,7 +1112,7 @@
       "dictation": {
         "label": "Dictation",
         "description": "Use your microphone to dictate messages by voice.",
-        "micDenied": "Microphone access is blocked."
+        "micDenied": "Microphone access is blocked. Allow it in your system settings to dictate."
       },
       "updates": {
         "label": "Updates",
@@ -1209,14 +1209,14 @@
           "description": "Choose which updates appear in the app."
         },
         "native": {
-          "label": "App notifications",
-          "description": "Native notifications (desktop app only)."
+          "label": "Desktop notifications",
+          "description": "System notifications from the desktop app."
         },
         "test": "Send test {channel}"
       }
     },
     "usage": {
-      "noPermissionTitle": "Admins only",
+      "noPermissionTitle": "Admin access required",
       "noPermissionDescription": "Only team owners and admins can view usage and set spending limits.",
       "thisMonth": {
         "label": "This month",
@@ -1237,11 +1237,11 @@
         "remainingUnlimited": "No limit",
         "limitReached": "Limit reached",
         "memberExhausted": "Your team has used this month's AI allowance.",
-        "requestAdmin": "Request admin for usage",
+        "requestAdmin": "Ask admin for more usage",
         "requested": "Request sent",
         "requestSent": "Your admins have been notified.",
-        "requestFailed": "Couldn't send the request. Please try again.",
-        "exhausted": "Limit reached. Agents will refuse new turns until next month, until the team limit is raised, or until the plan is upgraded."
+        "requestFailed": "Couldn't send the request. Try again.",
+        "exhausted": "Limit reached. Agents won't start new turns until next month, until an admin raises the team limit, or until the plan is upgraded."
       },
       "costUsage": {
         "label": "Estimated cost this month",
@@ -1252,7 +1252,7 @@
         "description": "Input tokens are what agents read (prompts, context, tool results). Output tokens are what they wrote.",
         "input": "Input",
         "output": "Output",
-        "empty": "No usage recorded in the last twelve months."
+        "empty": "No usage recorded in the last 12 months."
       },
       "planAllowance": {
         "label": "Plan allowance",
@@ -1322,7 +1322,7 @@
       },
       "noPermission": "Billing access required",
       "noPermissionTitle": "Admin access required",
-      "noPermissionDescription": "You do not have permission to manage billing.",
+      "noPermissionDescription": "You don't have permission to manage billing.",
       "noActivePlan": "No active plan",
       "noActivePlanDescription": "Subscribe to a plan to get started.",
       "noActiveSubscription": "No active subscription",
@@ -1345,7 +1345,7 @@
       "actionDescriptionScheduledPeriodEnd": "This subscription is scheduled to cancel at period end. Restore plan to continue service.",
       "actionDescriptionActive": "Cancel this subscription at the end of the current billing period.",
       "actionDescriptionNone": "No active subscription to cancel.",
-      "cancelConfirmTitle": "Cancel subscription",
+      "cancelConfirmTitle": "Cancel Subscription?",
       "cancelConfirmKeep": "Keep subscription",
       "cancelConfirmCancel": "Cancel subscription",
       "cancelConfirmSubjectTeam": "{teamName}'s subscription",
@@ -1356,13 +1356,13 @@
         "selectTeamBeforeOpening": "Select a team before opening billing.",
         "selectTeamBeforeCancelling": "Select a team before cancelling.",
         "selectTeamBeforeRestoring": "Select a team before restoring.",
-        "noPermission": "You do not have permission to manage billing for this team.",
+        "noPermission": "You don't have permission to manage billing for this team.",
         "noActiveSubscription": "No active subscription found for this team.",
-        "portalFailed": "Couldn't open billing portal.",
+        "portalFailed": "Couldn't open the billing portal. Try again.",
         "cancelSuccess": "Subscription will cancel at period end.",
-        "cancelFailed": "Couldn't cancel subscription.",
+        "cancelFailed": "Couldn't cancel subscription. Try again.",
         "restoreSuccess": "Subscription restored. Auto-renewal is active.",
-        "restoreFailed": "Couldn't restore subscription."
+        "restoreFailed": "Couldn't restore subscription. Try again."
       }
     },
     "plans": {
@@ -1403,14 +1403,14 @@
       },
       "blockers": {
         "workspaces": "Delete {excess} workspace first: this plan includes {allowance} and the team has {count}. | Delete {excess} workspaces first: this plan includes {allowance} and the team has {count}.",
-        "sso": "Turn off single sign-on first: it is only available on Enterprise."
+        "sso": "Turn off single sign-on first: it's only available on Enterprise."
       },
       "auditLogsShorter": "This plan keeps audit logs for {days} days. Older entries will be removed within a day of the change.",
       "seatCount": "{count} seat | {count} seats",
       "perSeatMonthly": "{price} per seat per month",
       "totalForSeats": "{total} total for {seats}",
       "toasts": {
-        "planUpdated": "Plan updated successfully."
+        "planUpdated": "Plan updated."
       }
     },
     "logs": {
@@ -1419,7 +1419,7 @@
         "description": "View system and activity logs for your team."
       },
       "noPermissionTitle": "Admin access required",
-      "noPermissionDescription": "You do not have permission to view audit logs.",
+      "noPermissionDescription": "Only team owners and admins can view audit logs.",
       "unknownActor": "Unknown",
       "agentActor": "Agent",
       "columnTimestamp": "Timestamp",
@@ -1458,10 +1458,10 @@
       "error": "Couldn't start admin view"
     },
     "sessions": {
-      "sessionsLabel": "Workspace chat sessions",
-      "sessionsDescription": "Bot chats in the selected workspace. Rename, archive, restore, and permanently delete in bulk. Other members' private chats appear only after the recorded admin view step.",
+      "sessionsLabel": "Workspace chats",
+      "sessionsDescription": "Chats in the selected workspace. Rename, archive, restore, or permanently delete them in bulk. Other members' private chats appear only after you turn on the recorded admin view.",
       "noPermissionTitle": "Admin access required",
-      "noPermissionDescription": "Only team owners and admins can manage workspace bot sessions.",
+      "noPermissionDescription": "Only team owners and admins can manage workspace chats.",
       "columnTitle": "Title",
       "columnPreview": "Preview",
       "columnOwner": "Owner",
@@ -1489,8 +1489,8 @@
       "bulkClear": "Clear selection",
       "bulkDeleteTitle": "Delete selected chats?",
       "bulkDeleteConfirm": "All selected chats across every member will be permanently deleted, including every message. This action cannot be undone.",
-      "emptyTitle": "No bot sessions yet",
-      "emptyDescription": "Once a member starts a chat from the bot page, it will appear here."
+      "emptyTitle": "No chats yet",
+      "emptyDescription": "When a member starts a chat in this workspace, it appears here."
     },
     "memory": {
       "memoriesLabel": "Workspace memories",
@@ -1545,7 +1545,7 @@
       "bulkDeleteConfirm": "The selected memories will be permanently deleted. This action cannot be undone.",
       "createTitle": "New memory",
       "editTitle": "Edit memory",
-      "formHint": "Memories are embedded so agents can recall the relevant ones. New memories are private until you share them.",
+      "formHint": "Agents recall the relevant memories when they reply. New memories are private until you share them.",
       "fieldContent": "Memory",
       "fieldContentPlaceholder": "Something worth remembering about this workspace...",
       "fieldSummary": "Summary",
@@ -1567,22 +1567,22 @@
     },
     "privacy": {
       "label": "Your chats",
-      "description": "Bulk actions on bot sessions you personally own in the current workspace. Doesn't affect chats other members started.",
+      "description": "Archive or delete the chats you own in this workspace. Chats other members started aren't affected.",
       "ownedCount": "No chats owned yet | {count} chat owned | {count} chats owned",
       "archiveAll": {
         "label": "Archive all my chats",
         "description": "Move every active chat you own out of the sidebar. They stay readable in the Archived group; you can restore them anytime.",
         "action": "Archive all",
-        "confirmTitle": "Archive All My Chats",
-        "confirmBody": "{count} active chat will be archived. | {count} active chat will be archived. | {count} active chats will be archived.",
+        "confirmTitle": "Archive All My Chats?",
+        "confirmBody": "No active chats to archive. | {count} active chat will be archived. | {count} active chats will be archived.",
         "error": "Couldn't archive all your chats."
       },
       "deleteAll": {
         "label": "Delete all my chats",
-        "description": "Permanently remove every chat you own, active and archived, along with all their messages. This action cannot be undone.",
+        "description": "Permanently delete every chat you own, active and archived, with all their messages. This action cannot be undone.",
         "action": "Delete all",
-        "confirmTitle": "Delete All My Chats",
-        "confirmBody": "{count} chat will be permanently deleted, including every message. This action cannot be undone. | {count} chat will be permanently deleted, including every message. This action cannot be undone. | {count} chats will be permanently deleted, including every message. This action cannot be undone.",
+        "confirmTitle": "Delete All My Chats?",
+        "confirmBody": "No chats to delete. | {count} chat will be permanently deleted, including every message. This action cannot be undone. | {count} chats will be permanently deleted, including every message. This action cannot be undone.",
         "error": "Couldn't delete all your chats."
       },
       "memoriesLabel": "Your memories",
@@ -1590,86 +1590,86 @@
       "memoryCount": "No private memories yet | {count} private memory | {count} private memories",
       "archiveMemories": {
         "label": "Archive all my private memories",
-        "description": "Mark every active private memory you own as archived so agents stop recalling it. You can restore each one anytime from Memory settings.",
+        "description": "Archive every active private memory you own so agents stop recalling it. You can restore each one later from Memory settings.",
         "action": "Archive all",
-        "confirmTitle": "Archive All My Private Memories",
-        "confirmBody": "{count} active private memory will be archived and pulled from agent recall. | {count} active private memory will be archived and pulled from agent recall. | {count} active private memories will be archived and pulled from agent recall.",
+        "confirmTitle": "Archive All My Private Memories?",
+        "confirmBody": "No active private memories to archive. | {count} active private memory will be archived, and agents will stop recalling it. | {count} active private memories will be archived, and agents will stop recalling them.",
         "success": "No private memories to archive. | Archived {count} private memory. | Archived {count} private memories.",
         "error": "Couldn't archive your private memories."
       },
       "deleteMemories": {
         "label": "Delete all my private memories",
-        "description": "Permanently remove every private memory you own, active and archived. Shared memories are not affected. This action cannot be undone.",
+        "description": "Permanently delete every private memory you own, active and archived. Shared memories aren't affected. This action cannot be undone.",
         "action": "Delete all",
-        "confirmTitle": "Delete All My Private Memories",
-        "confirmBody": "{count} private memory will be permanently deleted. This action cannot be undone. | {count} private memory will be permanently deleted. This action cannot be undone. | {count} private memories will be permanently deleted. This action cannot be undone.",
+        "confirmTitle": "Delete All My Private Memories?",
+        "confirmBody": "No private memories to delete. | {count} private memory will be permanently deleted. This action cannot be undone. | {count} private memories will be permanently deleted. This action cannot be undone.",
         "success": "No private memories to delete. | Deleted {count} private memory. | Deleted {count} private memories.",
         "error": "Couldn't delete your private memories."
       }
     },
     "data": {
       "label": "Workspace chat data",
-      "description": "Team-wide bulk actions on every bot chat in this workspace. Admin-only.",
+      "description": "Archive or delete every chat in this workspace, across all members.",
       "totalCount": "No chats in this workspace yet | {count} chat across the workspace | {count} chats across the workspace",
       "noPermissionTitle": "Admin access required",
       "noPermissionDescription": "Only team owners and admins can manage workspace chat data.",
       "archiveAll": {
         "label": "Archive all team chats",
-        "description": "Move every active chat across all members into their owners' Archived groups. Owners can restore individually.",
+        "description": "Archive every active chat across all members. Each owner can restore their own chats later.",
         "action": "Archive all",
-        "confirmTitle": "Archive All Team Chats",
-        "confirmBody": "{count} active chat will be archived for every member of this workspace. | {count} active chat will be archived for every member of this workspace. | {count} active chats will be archived for every member of this workspace.",
+        "confirmTitle": "Archive All Team Chats?",
+        "confirmBody": "No active chats to archive. | {count} active chat will be archived for every member of this workspace. | {count} active chats will be archived for every member of this workspace.",
         "error": "Couldn't archive all team chats."
       },
       "deleteAll": {
         "label": "Delete all team chats",
-        "description": "Permanently remove every chat in this workspace, active and archived, across every member. This action cannot be undone.",
+        "description": "Permanently delete every chat in this workspace, active and archived, across all members. This action cannot be undone.",
         "action": "Delete all",
-        "confirmTitle": "Delete All Team Chats",
-        "confirmBody": "{count} chat will be permanently deleted across every member, including every message. This action cannot be undone. | {count} chat will be permanently deleted across every member, including every message. This action cannot be undone. | {count} chats will be permanently deleted across every member, including every message. This action cannot be undone.",
+        "confirmTitle": "Delete All Team Chats?",
+        "confirmBody": "No chats to delete. | {count} chat will be permanently deleted for every member, including every message. This action cannot be undone. | {count} chats will be permanently deleted for every member, including every message. This action cannot be undone.",
         "error": "Couldn't delete all team chats."
       }
     },
     "storage": {
       "label": "Workspace files",
-      "description": "Delete cascades to every descendant; archive marks the top-level node only and can be restored later.",
+      "description": "Deleting removes everything inside each item. Archiving hides only the top-level item, and you can restore it later.",
       "noPermissionTitle": "Admin access required",
       "noPermissionDescription": "Only team owners and admins can manage workspace storage.",
       "rootCount": "No top-level items | {count} top-level item | {count} top-level items",
       "activeRootCount": "No active top-level items | {count} active top-level item | {count} active top-level items",
       "archiveCodes": {
         "label": "Archive all code documents",
-        "description": "Mark every active top-level file and folder under the Code workspace as archived. Children stay where they are and individual items can be restored later.",
+        "description": "Archive every active top-level file and folder in Code. Items inside stay where they are, and you can restore each one later.",
         "action": "Archive all code",
-        "confirmTitle": "Archive All Code",
-        "confirmBody": "{count} active top-level item will be archived. You can restore each one later from its workspace view. | {count} active top-level item will be archived. You can restore each one later from its workspace view. | {count} active top-level items will be archived. You can restore each one later from their workspace view.",
+        "confirmTitle": "Archive All Code?",
+        "confirmBody": "No active top-level items to archive. | {count} active top-level item will be archived. You can restore it later from its workspace view. | {count} active top-level items will be archived. You can restore each one later from its workspace view.",
         "success": "All code documents archived.",
         "error": "Couldn't archive all code documents."
       },
       "deleteCodes": {
         "label": "Delete all code documents",
-        "description": "Permanently remove every file and folder under the Code workspace. Cascade delete reaches every descendant.",
+        "description": "Permanently delete every file and folder in Code, including everything inside them.",
         "action": "Delete all code",
-        "confirmTitle": "Delete All Code",
-        "confirmBody": "{count} top-level item will be permanently deleted along with every descendant file, folder, and attachment. This action cannot be undone. | {count} top-level item will be permanently deleted along with every descendant file, folder, and attachment. This action cannot be undone. | {count} top-level items will be permanently deleted along with every descendant file, folder, and attachment. This action cannot be undone.",
+        "confirmTitle": "Delete All Code?",
+        "confirmBody": "No items to delete. | {count} top-level item will be permanently deleted with every file, folder, and attachment inside it. This action cannot be undone. | {count} top-level items will be permanently deleted with every file, folder, and attachment inside them. This action cannot be undone.",
         "success": "All code documents deleted.",
         "error": "Couldn't delete all code documents."
       },
       "archiveWrites": {
         "label": "Archive all write documents",
-        "description": "Mark every active top-level file and folder under the Write workspace as archived. Children stay where they are and individual items can be restored later.",
+        "description": "Archive every active top-level file and folder in Write. Items inside stay where they are, and you can restore each one later.",
         "action": "Archive all writes",
-        "confirmTitle": "Archive All Writes",
-        "confirmBody": "{count} active top-level item will be archived. You can restore each one later from its workspace view. | {count} active top-level item will be archived. You can restore each one later from its workspace view. | {count} active top-level items will be archived. You can restore each one later from their workspace view.",
+        "confirmTitle": "Archive All Writes?",
+        "confirmBody": "No active top-level items to archive. | {count} active top-level item will be archived. You can restore it later from its workspace view. | {count} active top-level items will be archived. You can restore each one later from its workspace view.",
         "success": "All write documents archived.",
         "error": "Couldn't archive all write documents."
       },
       "deleteWrites": {
         "label": "Delete all write documents",
-        "description": "Permanently remove every file and folder under the Write workspace. Cascade delete reaches every descendant.",
+        "description": "Permanently delete every file and folder in Write, including everything inside them.",
         "action": "Delete all writes",
-        "confirmTitle": "Delete All Writes",
-        "confirmBody": "{count} top-level item will be permanently deleted along with every descendant file, folder, and attachment. This action cannot be undone. | {count} top-level item will be permanently deleted along with every descendant file, folder, and attachment. This action cannot be undone. | {count} top-level items will be permanently deleted along with every descendant file, folder, and attachment. This action cannot be undone.",
+        "confirmTitle": "Delete All Writes?",
+        "confirmBody": "No items to delete. | {count} top-level item will be permanently deleted with every file, folder, and attachment inside it. This action cannot be undone. | {count} top-level items will be permanently deleted with every file, folder, and attachment inside them. This action cannot be undone.",
         "success": "All write documents deleted.",
         "error": "Couldn't delete all write documents."
       },
@@ -1677,23 +1677,23 @@
       "activeMemoryCount": "No active memories | {count} active memory | {count} active memories",
       "archiveMemories": {
         "label": "Archive all memories",
-        "description": "Mark every active memory in this workspace (all members, private and shared) as archived so agents stop recalling them. Individually restorable.",
+        "description": "Archive every active memory in this workspace, private and shared, across all members, so agents stop recalling them. You can restore each one later.",
         "action": "Archive all memories",
-        "confirmTitle": "Archive All Memories",
-        "confirmBody": "{count} active memory will be archived for every member of this workspace. | {count} active memory will be archived for every member of this workspace. | {count} active memories will be archived for every member of this workspace.",
+        "confirmTitle": "Archive All Memories?",
+        "confirmBody": "No active memories to archive. | {count} active memory will be archived for every member of this workspace. | {count} active memories will be archived for every member of this workspace.",
         "success": "No memories to archive. | Archived {count} memory. | Archived {count} memories.",
         "error": "Couldn't archive memories."
       },
       "deleteMemories": {
         "label": "Delete all memories",
-        "description": "Permanently remove every memory in this workspace across all members, private and shared. This action cannot be undone.",
+        "description": "Permanently delete every memory in this workspace, private and shared, across all members. This action cannot be undone.",
         "action": "Delete all memories",
-        "confirmTitle": "Delete All Memories",
-        "confirmBody": "{count} memory will be permanently deleted across every member. This action cannot be undone. | {count} memory will be permanently deleted across every member. This action cannot be undone. | {count} memories will be permanently deleted across every member. This action cannot be undone.",
+        "confirmTitle": "Delete All Memories?",
+        "confirmBody": "No memories to delete. | {count} memory will be permanently deleted for every member. This action cannot be undone. | {count} memories will be permanently deleted for every member. This action cannot be undone.",
         "success": "No memories to delete. | Deleted {count} memory. | Deleted {count} memories.",
         "error": "Couldn't delete memories."
       },
-      "refreshError": "Couldn't read workspace contents."
+      "refreshError": "Couldn't load workspace contents. Try again."
     },
     "security": {
       "noPermissionTitle": "Admin access required",
@@ -1713,44 +1713,44 @@
         "description": "Control which authentication methods are available for your team members."
       },
       "emailPassword": {
-        "label": "Email & password",
-        "description": "Traditional email and password sign-in."
+        "label": "Email and password",
+        "description": "Sign in with email and password."
       },
       "magicLink": {
         "label": "Magic link",
-        "description": "Passwordless sign-in via email link."
+        "description": "Sign in without a password, using a link sent by email."
       },
       "google": {
         "label": "Google",
-        "description": "Sign in with Google account."
+        "description": "Sign in with a Google account."
       },
       "microsoft": {
         "label": "Microsoft",
-        "description": "Sign in with Microsoft account."
+        "description": "Sign in with a Microsoft account."
       },
       "apple": {
         "label": "Apple",
-        "description": "Sign in with Apple account."
+        "description": "Sign in with an Apple account."
       },
       "sso": {
         "label": "SSO",
-        "description": "Enable Single Sign-On with SAML or OIDC identity providers.",
+        "description": "Enable single sign-on with SAML or OIDC identity providers.",
         "configure": "Configure SSO",
         "configuration": "SSO configuration",
         "configurationDescription": "Configure SAML or OIDC single sign-on for your organization.",
         "active": "Active",
         "onlyEnabledTitle": "SSO-only access",
-        "onlyEnabledDescription": "Only SSO is enabled. Users whose email domain is not configured for SSO will not be able to sign in. Enable at least one additional method to ensure all users retain access.",
+        "onlyEnabledDescription": "Only SSO is on, so people whose email domain isn't set up for SSO can't sign in. Turn on at least one other method to keep everyone's access.",
         "emailDomainsLabel": "Email domains",
-        "emailDomainsDescription": "Add email domains that should use SSO (e.g., acme.com).",
+        "emailDomainsDescription": "Add the email domains that should use SSO, like acme.com.",
         "enforceLabel": "Enforce SSO",
-        "enforceDescription": "When enabled, users with matching email domains must use SSO. Password and social sign-ins will be blocked for these users.",
+        "enforceDescription": "When on, people with matching email domains must use SSO. Password and social sign-in are blocked for them.",
         "autoProvisionLabel": "Auto-provision members",
-        "autoProvisionDescription": "Automatically create a team membership when a user signs in via SSO for the first time.",
+        "autoProvisionDescription": "Add people to the team automatically the first time they sign in with SSO.",
         "defaultRoleLabel": "Default role",
         "defaultRoleDescription": "The role assigned to auto-provisioned members.",
         "removeLabel": "Remove SSO",
-        "removeDescription": "Remove SSO configuration. Users will fall back to other sign-in methods.",
+        "removeDescription": "Remove the SSO configuration. People will use other sign-in methods instead.",
         "protocolLabel": "Protocol",
         "protocolDescription": "Choose your identity provider protocol.",
         "samlIdpEntityIdLabel": "IdP Entity ID",
@@ -1763,19 +1763,19 @@
         "oidcIssuerDescription": "The OIDC issuer URL (must support /.well-known/openid-configuration).",
         "oidcClientIdLabel": "Client ID",
         "oidcClientIdDescription": "The OIDC client ID registered with your identity provider.",
-        "oidcClientSecretLabel": "Client Secret",
-        "oidcClientSecretDescription": "The OIDC client secret. This is stored securely and never exposed to the client.",
+        "oidcClientSecretLabel": "Client secret",
+        "oidcClientSecretDescription": "The OIDC client secret. Stored securely and never sent to the browser.",
         "oidcClientIdPlaceholder": "client-id",
         "oidcClientSecretPlaceholder": "client-secret",
         "testConnection": "Test connection",
         "updateSso": "Update SSO",
         "enableSso": "Enable SSO",
-        "removeConfirmTitle": "Remove SSO configuration",
-        "removeConfirmDescription": "Are you sure you want to remove SSO? Users with SSO-enforced domains will need to use other sign-in methods. This action cannot be undone.",
-        "invalidDomainFormat": "Invalid domain format",
-        "invalidDomainExample": "Use e.g. acme.com",
+        "removeConfirmTitle": "Remove SSO Configuration?",
+        "removeConfirmDescription": "People on SSO-enforced domains will need another sign-in method. This action cannot be undone.",
+        "invalidDomainFormat": "Enter a valid domain",
+        "invalidDomainExample": "Use a domain like acme.com, without https://.",
         "verificationLabel": "Domain verification",
-        "verificationDescription": "Add this TXT record to each domain's DNS, then verify. SSO enforcement and login routing only apply to verified domains.",
+        "verificationDescription": "Add this TXT record to each domain's DNS, then verify. SSO enforcement and sign-in routing only apply to verified domains.",
         "verified": "Verified",
         "verify": "Verify",
         "txtRecord": "TXT record"
@@ -1797,15 +1797,15 @@
       },
       "pointerCursors": {
         "label": "Use pointer cursors",
-        "description": "Change the cursor to a pointer when hovering over interactive elements"
+        "description": "Change the cursor to a pointer when hovering over interactive elements."
       },
       "fontSmoothing": {
         "label": "Font smoothing",
-        "description": "Use native macOS font anti-aliasing"
+        "description": "Use native macOS font anti-aliasing."
       },
       "dockIcon": {
         "label": "Dock icon",
-        "description": "Choose the icon the app will use in the dock"
+        "description": "Choose the icon the app uses in the Dock."
       },
       "notificationsMode": {
         "label": "Notifications mode",
@@ -1857,7 +1857,7 @@
       "loadError": "Couldn't load workflows. Check your permissions and try again.",
       "newTitle": "New workflow",
       "editTitle": "Edit workflow",
-      "dialogHint": "The agent follows the prompt each run, with access to your team content per its role.",
+      "dialogHint": "The agent follows the prompt on every run, with access to team content based on its role.",
       "disabled": "Disabled",
       "triggerManual": "Manual",
       "triggerEvent": "On {scope} change",
@@ -1868,7 +1868,7 @@
       "edit": "Edit",
       "reset": "Reset to default",
       "resetConfirmTitle": "Reset to Default?",
-      "resetConfirmBody": "This overwrites your team's edits to {name} with the predefined workflow's instructions, trigger, and settings. This action cannot be undone.",
+      "resetConfirmBody": "This replaces your team's edits to {name} with the built-in workflow's instructions, trigger, and settings. This action cannot be undone.",
       "archive": "Archive",
       "delete": "Delete",
       "restore": "Restore",
@@ -1889,7 +1889,7 @@
       "runAsAgentHint": "Runs as the Default agent. It completes the task itself and hands off to a specialist agent when one is better suited.",
       "defaultAgentDescription": "Completes the task itself; hands off to a specialist when needed.",
       "trigger": "Trigger",
-      "triggerManualOpt": "Manual / on demand",
+      "triggerManualOpt": "Manually, on demand",
       "triggerScheduleOpt": "On a schedule",
       "triggerEventOpt": "When content changes",
       "schedInterval": "Every N hours",
@@ -1898,7 +1898,7 @@
       "every": "Every",
       "hours": "hours",
       "atUTC": "At (UTC)",
-      "eventScope": "Watch which content",
+      "eventScope": "Content to watch",
       "scopeWrite": "Write documents",
       "scopeCode": "Code files",
       "save": "Save",
@@ -1915,7 +1915,7 @@
       "deleteError": "Couldn't delete workflow.",
       "runQueued": "Run queued.",
       "runError": "Couldn't start the run.",
-      "catalogTitle": "Built-in Workflows",
+      "catalogTitle": "Built-in workflows",
       "predefinedDescription": "Ready-made automations you can switch on for this workspace.",
       "noAvailablePresets": "No built-in workflows are available yet. Add them from the Features tab.",
       "predefinedBadge": "Built-in",
@@ -1928,17 +1928,17 @@
       "additionalPromptPlaceholder": "Extra context or exceptions, e.g. never change product names.",
       "debounce": "Wait",
       "minutes": "minutes",
-      "targetScope": "Edits which tree",
-      "contextNodes": "Context nodes (read-only reference)",
-      "contextNodesHint": "Optional nodes the agent reads for grounding, e.g. read the source code while updating the docs. Context never triggers the workflow.",
-      "contextNodeIdPlaceholder": "Node id",
+      "targetScope": "Content to edit",
+      "contextNodes": "Reference items (read-only)",
+      "contextNodesHint": "Optional items the agent reads for context, like source code while it updates the docs. Changes to them never trigger the workflow.",
+      "contextNodeIdPlaceholder": "Item ID",
       "remove": "Remove",
       "add": "Add",
       "updateMode": "When the agent edits",
       "modeReviewOpt": "Require review before applying (recommended)",
       "modeAutomaticOpt": "Apply automatically",
-      "modeReviewHint": "Edits are captured as a changeset an admin approves before they land. Cost-bounded by a human.",
-      "modeAutomaticHint": "The agent writes edits directly each run. Bounded by per-run metering and your team's budget.",
+      "modeReviewHint": "Edits are saved as proposed changes that an admin approves before they're applied.",
+      "modeAutomaticHint": "The agent applies edits directly on every run, within your team's usage limits.",
       "audienceLabel": "Runs for",
       "audienceShared": "The team",
       "audiencePersonal": "Each member",
@@ -1946,7 +1946,7 @@
       "audiencePersonalHint": "Runs once for each member who turns on Run for me, using their own connected apps. Each result is that member's private chat. These runs can't edit workspace documents.",
       "audienceNoEvent": "A workflow that runs for each member can't be triggered by content changes, so it won't run until you pick a schedule or manual trigger.",
       "audienceSharedNoApps": "A workflow that runs for the team can't read anyone's connected apps, so these tools will report that they're not connected: {tools}. Choose Each member to use them.",
-      "audienceDropTitle": "Stop Running For Members?",
+      "audienceDropTitle": "Stop Running for Members?",
       "audienceDropDescription": "{count} member turned on Run for me. Switching to The team removes that opt-in for good, and the member is told it stopped. | {count} members turned on Run for me. Switching to The team removes those opt-ins for good, and the members are told it stopped.",
       "audienceDropAction": "Switch and save",
       "audienceOptedIn": "Currently runs for: {names}.",
@@ -1967,7 +1967,7 @@
       "reviewRejected": "Changes rejected.",
       "reviewError": "Couldn't record your decision.",
       "reviewStaleConfirm": "This workflow's instructions changed after this run, so these changes came from the old instructions. Apply them anyway?",
-      "presetEnabled": "Predefined workflow enabled.",
+      "presetEnabled": "Built-in workflow enabled.",
       "adminOnly": "Only team owners and admins can view workflow runs.",
       "needsReview": "Needs review",
       "citedFrom": "Derived from {id}",
@@ -1998,12 +1998,12 @@
       "runStatus": {
         "queued": "Queued",
         "running": "Running",
-        "success": "Applied (auto)",
+        "success": "Applied automatically",
         "awaiting_review": "Awaiting review",
         "applied": "Applied",
         "partially_applied": "Partially applied",
         "cancelled": "Rejected",
-        "error": "Error",
+        "error": "Failed",
         "blocked": "Blocked",
         "skipped": "Skipped"
       },
@@ -2019,7 +2019,7 @@
       "availableDescription": "Create custom automations that run on a schedule, when content changes, or on demand.",
       "emptyCustom": "No custom workflows yet. Create one to automate a task.",
       "customWorkflows": {
-        "label": "Custom Workflows",
+        "label": "Custom workflows",
         "description": "Lets admins create team-authored workflows. Off keeps only built-in workflows."
       },
       "customWorkflowsOff": "Custom workflows are turned off for this team. Enable them above to create one.",
@@ -2043,14 +2043,14 @@
       "saveError": "Couldn't save agent settings.",
       "loadError": "Couldn't load agent settings.",
       "resetDefaults": "Restore defaults",
-      "resetDefaultsDescription": "Restore providers, model, generation parameters, prompts, and display limits to their default values. Tool toggles and custom agents are not affected.",
+      "resetDefaultsDescription": "Restore providers, model, generation parameters, prompts, and display limits to their defaults. Tool toggles and custom agents aren't affected.",
       "providers": {
         "label": "Providers",
         "description": "Choose which AI providers are available to this team. At least one provider must stay enabled.",
-        "minimumRequired": "At least one provider must stay enabled.",
+        "minimumRequired": "Keep at least one provider enabled.",
         "configureModels": "Configure models",
         "modelsLabel": "Models",
-        "modelsMinimum": "At least one model must stay enabled.",
+        "modelsMinimum": "Keep at least one model enabled.",
         "modelsEnabledCount": "{enabled} of {total} enabled",
         "planNotice": "{included} of {total} models are included in the {plan} plan.",
         "requiresPlan": "Requires {plan}",
@@ -2078,23 +2078,23 @@
       },
       "maxOutputTokens": {
         "label": "Max output tokens",
-        "description": "Hard cap on the model's reply length."
+        "description": "Maximum length of the model's reply."
       },
       "thinking": {
         "label": "Reasoning",
-        "description": "Let reasoning-capable models (Gemini 2.5+/3, Claude 3.7/4) think step by step before answering, shown as collapsible thinking in chat. Improves quality on hard tasks at some added latency and token cost; models without reasoning ignore this."
+        "description": "Let models that support reasoning think step by step before answering, shown as collapsible thinking in chat. Improves quality on hard tasks but adds latency and token cost. Models without reasoning ignore this."
       },
       "autoContext": {
         "label": "Automatic context",
-        "description": "Before each reply, automatically search the workspace for nodes relevant to the user's message and add short snippets to the prompt. Grounds answers without waiting for the agent to search, at the cost of one embedding lookup per message. Off by default."
+        "description": "Before each reply, search the workspace for items relevant to the message and add short snippets to the prompt. Grounds answers without waiting for the agent to search, at the cost of one extra lookup per message. Off by default."
       },
       "memory": {
         "label": "Memory",
-        "description": "Let agents recall relevant memories before replying and save new ones after. Turns on the whole Memory subsystem: recall, automatic extraction, and the save/recall tools. New memories are private to their author until shared. On by default."
+        "description": "Let agents recall relevant memories before replying and save new ones after. Turns on recall, automatic extraction, and the memory tools. New memories are private to their author until shared. On by default."
       },
       "defaultMode": {
         "label": "Default mode",
-        "description": "Pre-selected mode for new chats. Users can still override per-turn."
+        "description": "Mode selected for new chats. Members can still change it on any turn."
       },
       "systemPrompt": {
         "label": "System prompt",
@@ -2111,8 +2111,8 @@
         "manual": "Manual suffix"
       },
       "tools": {
-        "label": "Built-in Tools",
-        "description": "Enable or disable each installed built-in tool. To remove a tool entirely, uninstall it on the Integrations page.",
+        "label": "Built-in tools",
+        "description": "Enable or disable each installed built-in tool. To remove a tool entirely, uninstall it on the Features page.",
         "rollDice": {
           "label": "Roll dice",
           "description": "Demo tool that rolls a six-sided die."
@@ -2126,7 +2126,7 @@
           "description": "Shows interactive cards in the chat (stats, tables, charts, pickers) and takes input from them."
         },
         "askQuestion": {
-          "label": "Ask user (clarify)",
+          "label": "Ask clarifying questions",
           "description": "Pauses the chat to ask a clarifying question with choices."
         },
         "searchWorkspaceNodes": {
@@ -2134,67 +2134,67 @@
           "description": "Searches the team's workspace for relevant content."
         },
         "summarizeNode": {
-          "label": "Summarize node (chat)",
+          "label": "Summarize item",
           "description": "Generates a structured summary (overview, key points, tags) from the chat message menu."
         },
         "connectionTools": {
           "label": "Connection tools",
-          "description": "Enable or disable tools added by installed connection apps. Apps install on the Integrations page; members link their accounts under Connections."
+          "description": "Enable or disable tools added by installed apps. Admins install apps and members link their accounts under Connections."
         },
         "disabledForTeam": "Disabled for the team",
         "googleCalendar": {
           "label": "Google Calendar",
-          "description": "Looks up and, with per-write confirmation, schedules events on the chatting member's connected Google Calendar."
+          "description": "Looks up events on the member's connected Google Calendar and, after they confirm each write, schedules events."
         },
         "googleDrive": {
           "label": "Google Drive",
-          "description": "Searches and reads files on the chatting member's connected Google Drive - Docs come back as markdown - and, with per-write confirmation, saves files back to Drive."
+          "description": "Searches and reads files in the member's connected Google Drive, returning Docs as Markdown. After they confirm each write, saves files back to Drive."
         },
         "googleGmail": {
           "label": "Gmail",
-          "description": "Searches and reads email on the chatting member's connected Gmail inbox - and, with per-send confirmation, sends email from it."
+          "description": "Searches and reads email in the member's connected Gmail inbox. After they confirm each send, sends email from it."
         },
         "gitHub": {
           "label": "GitHub",
-          "description": "Searches and reads issues, pull requests, repositories and file contents on the chatting member's connected GitHub - and, with per-write confirmation, files issues and posts comments."
+          "description": "Searches and reads issues, pull requests, repositories, and files on the member's connected GitHub. After they confirm each write, files issues and posts comments."
         },
         "manageContent": {
           "label": "Manage content",
-          "description": "Lets member-agents create, edit, rename, move, and archive workspace files and folders. Only applies to agents added as content-capable team members."
+          "description": "Lets agents that are team members create, edit, rename, move, and archive workspace files and folders. Only applies to agents added as content-capable team members."
         },
         "readContent": {
           "label": "Read content",
-          "description": "Lets member-agents read the full contents of a workspace file (beyond search snippets) so they can edit accurately or answer from a whole document. Read-only: no edit rights required."
+          "description": "Lets agents that are team members read a whole workspace file, not just search snippets, so they can edit accurately or answer from the full document. Read-only."
         },
         "customAgents": {
-          "label": "Custom Agents",
-          "description": "Lets members pick team-scoped agent personas in chats; off forces the team default.",
+          "label": "Custom agents",
+          "description": "Lets members pick a custom agent in chats. When off, every chat uses the team default.",
           "configure": "Configure custom agents"
         },
         "customTools": {
-          "label": "Custom Tools",
-          "description": "Lets admins ship custom model-callable tools (webhooks, prompt templates, canned searches)."
+          "label": "Custom tools",
+          "description": "Lets admins create tools that agents can call, like webhooks, prompt templates, and saved searches."
         },
         "empty": "No built-in tools installed. Add them from the Features tab.",
         "listWorkspaceNodes": {
-          "label": "List nodes",
-          "description": "Browse the workspace's content tree."
+          "label": "List items",
+          "description": "Browses the workspace's files and folders."
         },
         "compareNodes": {
-          "label": "Compare nodes",
-          "description": "Contrast two workspace nodes side by side."
+          "label": "Compare items",
+          "description": "Compares 2 workspace items side by side."
         },
         "findRelatedNodes": {
-          "label": "Find related nodes",
-          "description": "Surface content related to a workspace node."
+          "label": "Find related items",
+          "description": "Finds content related to a workspace item."
         },
         "suggestFollowUps": {
           "label": "Suggest follow-ups",
-          "description": "Offers two or three next steps under the latest reply."
+          "description": "Offers 2 or 3 next steps under the latest reply."
         }
       },
       "custom": {
-        "sectionDescription": "Build team-scoped agents with their own personas and tool subsets. Members pick one to focus a chat on it, and the bot can transfer between agents mid-conversation.",
+        "sectionDescription": "Build custom agents with their own personas and tools. Members pick one to focus a chat, and agents can hand off to each other mid-chat.",
         "ai": {
           "tabPrompt": "Prompt",
           "tabConfigure": "Configure",
@@ -2218,7 +2218,7 @@
         "editorTitleEdit": "Edit agent: {name}",
         "newAgent": "New agent",
         "available": "Available agents",
-        "availableDescription": "Personas your team can pick from in chat. Use the row menu to edit, archive, or hard-delete.",
+        "availableDescription": "Agents your team can pick from in chat. Use the row menu to edit, archive, or delete them.",
         "untitledAgent": "Untitled agent",
         "archivedBadge": "Archived",
         "disabledBadge": "Disabled",
@@ -2231,8 +2231,8 @@
         "deleteForever": "Delete forever",
         "deleteConfirmTitle": "Delete this agent forever?",
         "deleteConfirmBody": "Deleting \"{name}\" removes it permanently. Existing chats that reference it will fall back to the team default and show a \"Deleted\" badge. This action cannot be undone.",
-        "enabledTooltip": "Agent is enabled. Click to disable. Chats will fall back to the team default.",
-        "disabledTooltip": "Agent is disabled. Click to re-enable.",
+        "enabledTooltip": "Agent enabled. Select to disable it. Chats then use the team default.",
+        "disabledTooltip": "Agent disabled. Select to enable it.",
         "empty": "No custom agents yet.",
         "emptyHint": "Create one to give your team a focused persona.",
         "activeSection": "Active ({count})",
@@ -2259,7 +2259,7 @@
         "description": {
           "label": "Description",
           "description": "Short blurb explaining what this agent specializes in.",
-          "placeholder": "Helps the team know when to pick this agent."
+          "placeholder": "e.g. Answers research questions with cited sources"
         },
         "avatarSeed": {
           "label": "Avatar seed",
@@ -2282,14 +2282,14 @@
           "disabledAtTeamTooltip": "Enable this tool in the team's tool settings above before assigning it to an agent."
         },
         "customToolsHeader": "Custom tools",
-        "customToolsHeaderDesc": "Admin-authored tools the agent can call. New tools default to enabled for every agent. Disable any you don't want this persona to use.",
+        "customToolsHeaderDesc": "Admin-authored tools the agent can call. New tools are enabled for every agent by default. Disable any you don't want this agent to use.",
         "isPublic": {
           "label": "Public profile",
           "description": "Anyone with the link can view this agent's profile page while the team is public. Team members can always view it."
         }
       },
       "builtInAgents": {
-        "label": "Built-in Agents",
+        "label": "Built-in agents",
         "sectionDescription": "Pre-built personas with curated tool access and system prompts for common use cases. Customize any of them to fit your team. Edits apply to your team only.",
         "empty": "No built-in agents installed. Add them from the Features tab.",
         "configure": "Configure",
@@ -2317,7 +2317,7 @@
         }
       },
       "customTools": {
-        "sectionDescription": "Build admin-authored Genkit tools: HTTP webhooks, prompt templates, canned searches, or constant stubs. The model invokes them by the names you define.",
+        "sectionDescription": "Build tools that agents can call: HTTP webhooks, prompt templates, saved searches, or fixed responses. The model calls them by the names you define.",
         "ai": {
           "tabPrompt": "Prompt",
           "tabConfigure": "Configure",
@@ -2341,7 +2341,7 @@
         "editorTitleEdit": "Edit tool: {name}",
         "newTool": "New tool",
         "available": "Available tools",
-        "availableDescription": "Tools the model can call in chats. Use the row menu to edit, archive, or hard-delete.",
+        "availableDescription": "Tools the model can call in chats. Use the row menu to edit, archive, or delete them.",
         "archivedBadge": "Archived",
         "disabledBadge": "Disabled",
         "archive": "Archive",
@@ -2352,10 +2352,10 @@
         "deleteForever": "Delete forever",
         "deleteConfirmTitle": "Delete this tool forever?",
         "deleteConfirmBody": "Deleting \"{name}\" removes it permanently. Existing chats that reference it will lose access on their next turn. This action cannot be undone.",
-        "enabledTooltip": "Tool is enabled. Click to disable. The model will stop seeing it in its catalog.",
-        "disabledTooltip": "Tool is disabled. Click to re-enable.",
+        "enabledTooltip": "Tool enabled. Select to disable it. The model will stop seeing it.",
+        "disabledTooltip": "Tool disabled. Select to enable it.",
         "empty": "No custom tools yet.",
-        "emptyHint": "Create one to extend the model with your own callable tool.",
+        "emptyHint": "Create one to give agents your own callable tool.",
         "activeSection": "Active ({count})",
         "archivedSection": "Archived ({count})",
         "disabledSection": "Disabled ({count})",
@@ -2373,18 +2373,18 @@
         "deleteSuccess": "Tool deleted.",
         "deleteError": "Couldn't delete tool.",
         "name": {
-          "label": "Wire name",
-          "description": "How the model calls this tool. Must start with a lowercase letter and contain only letters, digits, or underscores.",
+          "label": "Tool ID",
+          "description": "How the model calls this tool. Start with a lowercase letter and use only letters, digits, or underscores.",
           "placeholder": "e.g. lookupCustomer"
         },
         "displayName": {
           "label": "Display name",
-          "description": "Optional human-friendly label shown in lists. Defaults to the wire name when blank.",
+          "description": "Optional friendly label shown in lists. Uses the tool ID when blank.",
           "placeholder": "e.g. Look up customer"
         },
         "description": {
           "label": "Description",
-          "description": "What the model sees in its tool catalog. The clearer you make this, the better the model decides when to invoke.",
+          "description": "What the model sees in its tool list. A clear description helps the model decide when to use this tool.",
           "placeholder": "Use this tool when..."
         },
         "avatarSeed": {
@@ -2394,13 +2394,13 @@
         },
         "input": {
           "label": "Input schema",
-          "description": "Fields the model passes when invoking. Add up to 10; required fields the model must always include, optional ones it may omit.",
+          "description": "Fields the model passes when it calls this tool, up to 10. The model always includes required fields and may leave out optional ones.",
           "addField": "Add input field",
-          "emptyHint": "No input fields. The model will call this tool with no arguments."
+          "emptyHint": "No input fields. The model calls this tool with no arguments."
         },
         "output": {
           "label": "Output schema",
-          "description": "Documentation for the model on what fields come back. The tool's actual return is sent verbatim. This list shapes the model's expectations.",
+          "description": "Tells the model which fields come back. The tool's actual response is sent as is; this list only shapes what the model expects.",
           "addField": "Add output field",
           "emptyHint": "No output fields documented yet."
         },
@@ -2411,20 +2411,20 @@
         },
         "action": {
           "label": "Action",
-          "description": "What happens when the model invokes this tool.",
+          "description": "What happens when the model calls this tool.",
           "kind": "Kind",
           "kinds": {
             "httpWebhook": "HTTP webhook",
             "constant": "Constant response",
             "promptTemplate": "Prompt template",
-            "workspaceSearch": "Workspace search filter",
+            "workspaceSearch": "Saved workspace search",
             "mcp": "MCP server"
           },
           "kindDescriptions": {
             "httpWebhook": "Call an external URL with templated method, headers, and body.",
             "constant": "Return a fixed JSON value. Useful for stubs and testing.",
-            "promptTemplate": "Sub-call the model with a templated prompt; return the text.",
-            "workspaceSearch": "A pre-canned workspace search with a fixed scope and filter.",
+            "promptTemplate": "Call the model with a templated prompt and return the text.",
+            "workspaceSearch": "Run a saved workspace search with a fixed scope and filter.",
             "mcp": "Use every tool a remote MCP server offers."
           },
           "httpWebhook": {
@@ -2434,6 +2434,7 @@
             "headers": "Headers",
             "headerName": "Header name",
             "headerValue": "Value",
+            "headerValueSaved": "Saved. Leave blank to keep it.",
             "bodyTemplate": "Body template",
             "bodyTemplateHint": "Use {syntax} to interpolate tool inputs.",
             "maxResponseBytes": "Max response bytes",
@@ -2447,11 +2448,11 @@
             "prompt": "Prompt",
             "promptHint": "Use {syntax} to interpolate tool inputs.",
             "model": "Model override",
-            "modelNone": "Follow chat's current model"
+            "modelNone": "Use the chat's current model"
           },
           "workspaceSearch": {
             "scope": "Scope",
-            "scopeAny": "Both (code + write)",
+            "scopeAny": "Code and write",
             "scopeCode": "Code only",
             "scopeWrite": "Write only",
             "defaultLimit": "Result limit",
@@ -2485,7 +2486,7 @@
       "teamName": {
         "label": "Team name",
         "description": "Update your team's display name.",
-        "placeholder": "Team name",
+        "placeholder": "Acme",
         "editPrompt": "Edit team name"
       },
       "publicIdentity": {
@@ -2493,7 +2494,7 @@
         "description": "Control team handle and public visibility."
       },
       "username": {
-        "label": "Username",
+        "label": "Handle",
         "description": "Public handle for your team.",
         "checkingAvailability": "Checking availability...",
         "available": "Available",
@@ -2504,7 +2505,7 @@
         "description": "Let anyone with the link view this team.",
         "publicAt": "Public at /{path}",
         "enabled": "Public team is enabled",
-        "requiresUsername": "Set a username to enable",
+        "requiresUsername": "Set a handle to enable",
         "turnOnToEnable": "Turn on to make team public"
       }
     },
@@ -2513,10 +2514,10 @@
       "members": {
         "noPermissionToChangeRole": "You don't have permission to change roles",
         "onlyOwnersCanManageOwners": "Only team owners can manage owner roles",
-        "lastOwnerCannotChangeRole": "Cannot change role of the last owner",
+        "lastOwnerCannotChangeRole": "Can't change the last owner's role",
         "noPermissionToRemove": "You don't have permission to remove members",
-        "lastMemberCannotBeRemoved": "Cannot remove the last member",
-        "lastOwnerCannotBeRemoved": "Cannot remove the last owner"
+        "lastMemberCannotBeRemoved": "Can't remove the last member",
+        "lastOwnerCannotBeRemoved": "Can't remove the last owner"
       }
     },
     "teamsList": {
@@ -2529,10 +2530,10 @@
       "current": "Current",
       "actionsTooltip": "Actions",
       "noTeams": "No teams found.",
-      "exitTitle": "Exit Team",
-      "exitConfirm": "Are you sure you want to leave {name}? You will lose access to all team resources.",
-      "deleteTitle": "Delete Team",
-      "deleteConfirm": "Are you sure you want to delete {name}? This action cannot be undone and will permanently delete the team and all its workspaces."
+      "exitTitle": "Leave Team?",
+      "exitConfirm": "You'll lose access to {name} and all its workspaces until you're invited again.",
+      "deleteTitle": "Delete Team?",
+      "deleteConfirm": "{name} and all its workspaces will be permanently deleted for every member. This action cannot be undone."
     },
     "workspacesList": {
       "label": "Workspaces",
@@ -2547,8 +2548,8 @@
       "actionsTooltip": "Actions",
       "noWorkspaces": "No workspaces found.",
       "noDescription": "No description",
-      "deleteTitle": "Delete Workspace",
-      "deleteConfirm": "Are you sure you want to delete {name}? This action cannot be undone and will permanently delete the workspace and all its content."
+      "deleteTitle": "Delete Workspace?",
+      "deleteConfirm": "{name} and all its content will be permanently deleted for every member. This action cannot be undone."
     },
     "members": {
       "title": "Members",
@@ -2558,12 +2559,12 @@
       "role": "Role",
       "joined": "Joined",
       "actions": "Actions",
-      "exit": "Exit",
+      "exit": "Leave team",
       "remove": "Remove",
-      "exitTeam": "Exit Team",
-      "removeMember": "Remove Member",
-      "exitConfirm": "Are you sure you want to leave this team? You will lose access to all team resources.",
-      "removeConfirm": "Are you sure you want to remove {name} from this team?",
+      "exitTeam": "Leave Team?",
+      "removeMember": "Remove Member?",
+      "exitConfirm": "You'll lose access to this team and all its workspaces until you're invited again.",
+      "removeConfirm": "{name} will lose access to this team and all its workspaces.",
       "deletePrivateContent": "Also delete their private chats and memories",
       "deletePrivateContentSelf": "Also delete my private chats and memories",
       "deletePrivateContentDescription": "Deleted chats and memories are gone permanently and can't be recovered. Shared ones are kept.",
@@ -2593,8 +2594,8 @@
       "actions": "Actions",
       "edit": "Edit",
       "delete": "Delete",
-      "deleteGroup": "Delete Group",
-      "deleteConfirm": "Delete the group {name}? It is removed from every workspace that grants it a role, and members lose any access it conferred. Members keep their team and direct roles.",
+      "deleteGroup": "Delete Group?",
+      "deleteConfirm": "{name} will be removed from every workspace that grants it a role, and its members lose any access it gave them. Members keep their team and direct roles.",
       "empty": "No groups yet. Create one to grant a role to several members at once.",
       "createError": "Couldn't create group",
       "updateError": "Couldn't update group",
@@ -2941,7 +2942,7 @@
       "searchPlaceholder": "Search agents...",
       "builtInSection": "Built-in agents",
       "customSection": "Custom agents",
-      "loadError": "Couldn't load agents.",
+      "loadError": "Couldn't load agents. Try again.",
       "noAgents": "No agents yet.",
       "noAgentsHint": "Create a custom agent to get started.",
       "noMatches": "No agents match your search.",
@@ -2973,10 +2974,10 @@
       },
       "errors": {
         "selectTeam": "Select a team before managing billing.",
-        "noPermission": "You do not have permission to manage billing for this team."
+        "noPermission": "You don't have permission to manage billing for this team."
       },
       "toasts": {
-        "planUpdated": "Plan updated successfully."
+        "planUpdated": "Plan updated."
       },
       "plans": {
         "personal": {
@@ -2992,7 +2993,7 @@
           "title": "Enterprise"
         },
         "cta": {
-          "getStarted": "Get Started"
+          "getStarted": "Get started"
         }
       },
       "features": {
@@ -3062,7 +3063,7 @@
       "sidebar": {
         "favorites": "Favorites",
         "teams": "Teams",
-        "tableOfContents": "Table of Contents"
+        "tableOfContents": "Table of contents"
       },
       "dropdown": {
         "addToFavorites": "Favorite",
@@ -3074,9 +3075,9 @@
       },
       "features": {
         "personal": {
-          "notes": "Unlimited notes, upto 10MB per note.",
+          "notes": "Unlimited notes, up to 10 MB per note.",
           "ai": "Basic AI model and features.",
-          "storage": "100MB storage."
+          "storage": "100 MB storage."
         },
         "professional": {
           "notes": "Unlimited notes.",
@@ -3084,9 +3085,9 @@
           "storage": "Limitless storage for images and files."
         },
         "business": {
-          "notes": "Unlimited notes, upto 100MB per note.",
+          "notes": "Unlimited notes, up to 100 MB per note.",
           "ai": "Smarter AI with more features.",
-          "storage": "1GB storage.",
+          "storage": "1 GB storage.",
           "team": "Team collaboration features."
         },
         "enterprise": {
@@ -3108,8 +3109,8 @@
       "title": "Profile",
       "privateTitle": "Private profile",
       "privateDescription": "This profile isn't public.",
-      "invalidUsername": "Invalid profile URL.",
-      "fetchError": "Couldn't load this profile.",
+      "invalidUsername": "This profile link isn't valid. Check the URL and try again.",
+      "fetchError": "Couldn't load this profile. Try again.",
       "retry": "Retry",
       "public": "Public",
       "private": "Private",
@@ -3151,12 +3152,12 @@
         }
       },
       "content": {
-        "allSet": "All Set!",
+        "allSet": "All set!",
         "allSetDescription": "You're ready to start."
       },
       "actions": {
         "continue": "Finish",
-        "continueToCheckout": "Checkout",
+        "continueToCheckout": "Continue to checkout",
         "back": "Back"
       },
       "plans": {
@@ -3179,7 +3180,7 @@
         "appFlow": {
           "header": "Try all 3 demos to celebrate",
           "progress": "{count} / 3",
-          "commandLabel": "Command and Search",
+          "commandLabel": "Command and search",
           "commandDescription": "Use {keys} to open commands and search.",
           "trySample": "Try sample",
           "commandPlaceholder": "Type a command or search",
@@ -3188,7 +3189,7 @@
           "commandToggleSettings": "Go to settings",
           "commandAskAi": "Ask AI",
           "commandDemoLabel": "Command demo: {label}",
-          "workspaceLabel": "Workspace Switcher",
+          "workspaceLabel": "Workspace switcher",
           "workspaceDescription": "Use {keys} to move between workspaces.",
           "workspaceFallback": "Workspace",
           "workspaceDemoLabel": "Workspace demo: switched to {name}",
@@ -3196,35 +3197,35 @@
           "workspaceProduct": "Product",
           "workspaceDesign": "Design",
           "workspaceEngineering": "Engineering",
-          "shortcutsLabel": "Full Keyboard Shortcuts",
+          "shortcutsLabel": "Keyboard shortcuts",
           "shortcutsDescription": "Use {keys} to open keyboard shortcuts.",
           "openSample": "Open sample",
           "shortcutsDemoLabel": "Shortcuts demo: opened keyboard shortcuts",
           "shortcutsDialogTitle": "Keyboard shortcuts",
           "shortcutsDialogDescription": "Sample shortcuts panel used during onboarding.",
           "shortcutCommands": "Commands",
-          "shortcutWorkspacePrevious": "Workspace previous",
-          "shortcutWorkspaceNext": "Workspace next"
+          "shortcutWorkspacePrevious": "Previous workspace",
+          "shortcutWorkspaceNext": "Next workspace"
         },
         "appearanceFlow": {
           "baseLabel": "Base",
-          "baseDescription": "Select the base color for the application.",
+          "baseDescription": "Choose the base color used across the app.",
           "basePlaceholder": "Select a base color"
         },
         "teamWorkspaceFlow": {
           "createTeam": "Create team",
           "createTeamDescription": "Create a team to organize members and workspaces.",
-          "teamNamePlaceholder": "My Team",
+          "teamNamePlaceholder": "Acme",
           "create": "Create",
           "switchTeam": "Switch team",
-          "switchTeamDescription": "Use this to continue in the correct team context.",
+          "switchTeamDescription": "Pick the team you want to continue in.",
           "switch": "Switch",
           "current": "Current",
           "untitledTeam": "Untitled team",
           "noTeams": "No teams yet. Create one to continue.",
           "createWorkspace": "Create workspace",
           "createWorkspaceDescription": "Create a workspace inside the current team.",
-          "workspaceNamePlaceholder": "My Workspace",
+          "workspaceNamePlaceholder": "Product",
           "workspaceDescriptionPlaceholder": "Optional description",
           "switchWorkspace": "Switch workspace",
           "switchWorkspaceDescription": "Pick the workspace you want to start with.",
@@ -3268,9 +3269,10 @@
         "error": "Couldn't load invitation"
       },
       "errors": {
-        "notFoundOrExpired": "Invitation not found or expired.",
-        "emailMismatch": "Invitation was sent to a different email. You're signed in as {email}.",
-        "loadFailed": "Couldn't load this invitation.",
+        "notFoundOrExpired": "This invitation doesn't exist or has expired. Ask the team for a new one.",
+        "emailMismatch": "This invitation was sent to a different email. You're signed in as {email}. Sign in with the invited email to accept it.",
+        "emailUnverified": "Verify your email to accept this invitation. Check your inbox for the link, or resend it from Settings > Account.",
+        "loadFailed": "Couldn't load this invitation. Try again.",
         "onlyPending": "Only pending invitations can be accepted.",
         "joinFailed": "Couldn't join team",
         "declineFailed": "Couldn't decline invitation",
@@ -3423,27 +3425,27 @@
         "guest": "Guest"
       },
       "errors": {
-        "invalidEmail": "Please enter a valid email address",
+        "invalidEmail": "Enter a valid email, like name{'@'}company.com",
         "emailAlreadyAdded": "This email has already been added",
-        "cannotInviteSelf": "You cannot invite yourself",
+        "cannotInviteSelf": "You can't invite yourself",
         "noTeam": "Create a team before inviting people",
-        "usernameTaken": "This handle is already taken",
-        "invalidUsername": "Please enter a valid handle",
+        "usernameTaken": "This handle is already taken. Try another.",
+        "invalidUsername": "Enter a valid handle",
         "ownerRoleRequiresOwner": "Only team owners can manage owner roles",
         "publicTeamRequiresUsername": "Add a valid handle to enable public profile",
         "failedToCreate": "Couldn't create team",
         "failedToUpdate": "Couldn't update team",
         "failedToInvite": "Couldn't send invitations",
-        "invalidInvitationRole": "Invalid invitation role."
+        "invalidInvitationRole": "Choose a valid role for this invitation."
       },
       "toasts": {
         "invitedAll": "Sent {count} invitation | Sent {count} invitations",
         "inviteFailed": "Couldn't send invitations",
-        "invitePartial": "Sent {succeeded} invitation(s), {failed} failed",
+        "invitePartial": "Invitations: {succeeded} sent, {failed} failed",
         "inviteResent": "Invitation resent",
         "resendFailed": "Couldn't resend invitation",
         "agentsAdded": "Added {count} agent | Added {count} agents",
-        "agentsPartial": "{failed} agent(s) couldn't be added"
+        "agentsPartial": "Couldn't add {failed} agent | Couldn't add {failed} agents"
       },
       "actions": {
         "create": "Create",
@@ -3466,15 +3468,15 @@
         "offlineReady": {
           "title": "Ready to work offline",
           "description": "Cached and ready without internet.",
-          "action": "Okay"
+          "action": "Got it"
         },
         "needRefresh": {
           "title": "New version available",
           "description": "Reload to apply the update.",
           "action": "Reload"
         },
-        "online": "You are online",
-        "offline": "You are offline"
+        "online": "You're back online",
+        "offline": "You're offline"
       }
     },
     "closeConfirm": {
@@ -3530,7 +3532,7 @@
         "readOnly": "Only members, admins, and owners can move attachments.",
         "noSelection": "Select a destination.",
         "selectedTarget": "Destination: {path}",
-        "archivedTarget": "Archived nodes are read-only.",
+        "archivedTarget": "Archived items are read-only.",
         "folderNotSupported": "{name} is a folder. Only files can be attached.",
         "unavailableFile": "{name} is no longer available.",
         "desktopOnly": "{name} can only be attached from desktop.",
@@ -3540,7 +3542,7 @@
           "multiple": "{count} attachments added"
         },
         "partialFailure": {
-          "single": "Move failed",
+          "single": "Couldn't move file",
           "multiple": "{count} files couldn't be moved"
         }
       }
@@ -3571,7 +3573,7 @@
       "typeHelp": "Type \"help\" to see available commands.",
       "helpHeader": "Lectornaut CLI",
       "helpIntro": "is a command line interface (CLI) to interact with Lectornaut.",
-      "helpDescription": "A lightweight, open-source playload transformer and manager built with web technologies.",
+      "helpDescription": "A lightweight, open-source payload transformer and manager built with web technologies.",
       "website": "Website",
       "documentation": "Documentation",
       "helpCmd": "show this help menu",
@@ -3585,7 +3587,7 @@
       "saved": "Saved",
       "done": "Done",
       "emptyTitle": "No notifications",
-      "emptyDescription": "You have no notifications at this time.",
+      "emptyDescription": "You're all caught up. New notifications appear here.",
       "moveAllTo": "Move all to",
       "markAllAs": "Mark all as",
       "read": "Read",
@@ -3596,13 +3598,13 @@
     "workspaceDialog": {
       "createTitle": "Create Workspace",
       "editTitle": "Edit Workspace",
-      "createDescription": "Create a new workspace to organize your content within this team.",
+      "createDescription": "Keep a separate set of content within this team.",
       "editDescription": "Update workspace details.",
       "photoLabel": "Photo",
       "nameLabel": "Name",
-      "namePlaceholder": "My Workspace",
+      "namePlaceholder": "Product",
       "descriptionLabel": "Description",
-      "descriptionPlaceholder": "A brief description of this workspace...",
+      "descriptionPlaceholder": "What this workspace is for",
       "saveChanges": "Save changes",
       "roles": {
         "label": "Members",
@@ -3636,7 +3638,7 @@
       "nameLabel": "Name",
       "namePlaceholder": "Engineering",
       "descriptionLabel": "Description",
-      "descriptionPlaceholder": "A brief description of this group...",
+      "descriptionPlaceholder": "What this group is for",
       "membersLabel": "Members",
       "membersHint": "Agents can't be added. They work within the access of whoever is using them.",
       "searchPlaceholder": "Search members...",
@@ -3649,43 +3651,43 @@
     "nodeAttachments": {
       "upload": "Upload",
       "addFromDrive": "Add from Google Drive",
-      "readOnlyArchived": "Archived nodes are read-only. You can still open existing attachments.",
+      "readOnlyArchived": "Archived items are read-only. You can still open existing attachments.",
       "readOnlyPermission": "You can view and download attachments, but only members, admins, and owners can edit them.",
       "clear": "Clear",
       "uploading": "Uploading...",
       "loadingAttachments": "Loading attachments...",
       "retry": "Retry",
       "emptyTitle": "No attachments",
-      "emptyReadOnly": "No attachments are available for this node.",
-      "emptyWritable": "No attachments yet. Upload files to keep node-specific assets here.",
+      "emptyReadOnly": "This item has no attachments.",
+      "emptyWritable": "No attachments yet. Upload files to keep them with this item.",
       "syncing": "Syncing",
       "unknownType": "Unknown type",
       "editTitle": "Edit attachment",
-      "editDescription": "Rename the attachment or replace the stored file while keeping it linked to the same node.",
+      "editDescription": "Rename the attachment or replace its file. It stays linked to the same item.",
       "fileNameLabel": "File name",
-      "fileNamePlaceholder": "Enter a display name",
+      "fileNamePlaceholder": "report.pdf",
       "replaceFileLabel": "Replace file",
-      "deleteTitle": "Delete attachment",
+      "deleteTitle": "Delete attachment?",
       "toasts": {
-        "archived": "Archived nodes are read-only.",
-        "noPermission": "You do not have permission to edit attachments.",
+        "archived": "Archived items are read-only.",
+        "noPermission": "You don't have permission to edit attachments.",
         "uploadFailedTitle": "Couldn't upload attachment",
         "downloadFailedTitle": "Couldn't download attachment",
         "updateFailedTitle": "Couldn't update attachment",
         "deleteFailedTitle": "Couldn't delete attachment",
         "uploadedSingle": "Attachment uploaded",
         "uploadedMultiple": "{count} attachments uploaded",
-        "uploadFailedSingle": "Attachment upload failed",
-        "uploadFailedMultiple": "Some uploads failed",
+        "uploadFailedSingle": "Couldn't upload attachment",
+        "uploadFailedMultiple": "Couldn't upload some files",
         "uploadFailedSingleDescription": "Check the failed upload below and try again.",
-        "uploadFailedMultipleDescription": "{count} files could not be uploaded.",
+        "uploadFailedMultipleDescription": "{count} files couldn't be uploaded. Check them below and try again.",
         "downloaded": "Attachment downloaded",
         "updated": "Attachment updated",
         "renamed": "Attachment renamed",
         "deleted": "Attachment deleted",
         "driveImported": "Imported \"{name}\" from Google Drive."
       },
-      "deleteDescription": "Remove {name} from this node. The stored file will be deleted as well."
+      "deleteDescription": "{name} will be removed from this item and its file permanently deleted."
     },
     "textEditor": {
       "typeForCommands": "Type '/' for commands",
@@ -3720,9 +3722,9 @@
       "widthLabel": "Width",
       "textColorTitle": "Text color",
       "highlightTitle": "Highlight",
-      "slashCommands": "Slash Commands",
-      "invalidUrl": "Invalid URL",
-      "invalidUrlDescription": "Please enter a valid URL.",
+      "slashCommands": "Slash commands",
+      "invalidUrl": "Check the link",
+      "invalidUrlDescription": "Enter a full URL, like https://example.com.",
       "ai": {
         "label": "Ask AI",
         "group": "AI",
@@ -3756,16 +3758,16 @@
         "heading2Description": "Medium section title",
         "heading3Title": "Heading 3",
         "heading3Description": "Small section title",
-        "bulletListTitle": "Bullet List",
+        "bulletListTitle": "Bullet list",
         "bulletListDescription": "Start an unordered list",
-        "orderedListTitle": "Numbered List",
+        "orderedListTitle": "Numbered list",
         "orderedListDescription": "Start an ordered list",
-        "taskListTitle": "Task List",
+        "taskListTitle": "Task list",
         "taskListDescription": "Start a checklist",
         "listsGroup": "Lists",
         "blockquoteTitle": "Blockquote",
         "blockquoteDescription": "Add a quote block",
-        "codeBlockTitle": "Code Block",
+        "codeBlockTitle": "Code block",
         "codeBlockDescription": "Insert syntax-highlighted code",
         "blocksGroup": "Blocks",
         "embedTitle": "Embed",
@@ -3773,11 +3775,11 @@
         "tableTitle": "Table",
         "tableDescription": "Insert a 3x3 table",
         "insertGroup": "Insert",
-        "alignLeftTitle": "Align Left",
+        "alignLeftTitle": "Align left",
         "alignLeftDescription": "Align text to the left",
-        "alignCenterTitle": "Align Center",
+        "alignCenterTitle": "Align center",
         "alignCenterDescription": "Center the text",
-        "alignRightTitle": "Align Right",
+        "alignRightTitle": "Align right",
         "alignRightDescription": "Align text to the right",
         "formattingGroup": "Formatting",
         "textTitle": "Text",
@@ -3786,9 +3788,9 @@
         "detailsDescription": "Collapsible section",
         "calloutTitle": "Callout",
         "calloutDescription": "Set-off note",
-        "mathBlockTitle": "Math Block",
+        "mathBlockTitle": "Math block",
         "mathBlockDescription": "Display equation",
-        "mathInlineTitle": "Inline Math",
+        "mathInlineTitle": "Inline math",
         "mathInlineDescription": "Equation within text",
         "dividerTitle": "Divider",
         "dividerDescription": "Horizontal rule",
@@ -3819,7 +3821,7 @@
         "altPlaceholder": "What it shows",
         "altDescription": "Read aloud to people who can't see it. Optional.",
         "insertButton": "Embed",
-        "invalidUrl": "Enter a valid link (http/https)."
+        "invalidUrl": "Enter a link that starts with http:// or https://."
       },
       "linkDialog": {
         "title": "Insert Link",
@@ -3871,7 +3873,7 @@
       "untitledHeading": "Untitled heading"
     },
     "support": {
-      "tooltip": "Help and Support",
+      "tooltip": "Help and support",
       "help": "Help",
       "getSupport": "Get support",
       "contactSales": "Contact sales",
@@ -3937,7 +3939,7 @@
             "description": "Search, jump, and run commands."
           },
           "aiAssistant": {
-            "title": "AI Assistant",
+            "title": "AI assistant",
             "description": "Ask, search, or chat with the assistant."
           },
           "teamSwitcher": {
@@ -3969,7 +3971,7 @@
     },
     "landing": {
       "qrCode": {
-        "alt": "QR Code",
+        "alt": "QR code",
         "title": "Get the app",
         "description": "Scan the QR code to download the app",
         "scan": "Scan to get the app"
@@ -4045,7 +4047,7 @@
         "light": "Light",
         "dark": "Dark",
         "auto": "Auto",
-        "logout": "Logout"
+        "logout": "Log out"
       },
       "commandK": {
         "placeholder": "Search or run a command",
@@ -4106,8 +4108,8 @@
       "renameTitle": "Rename Attachment",
       "renameDescription": "Update the display name for this file.",
       "fileNameLabel": "File name",
-      "deleteTitle": "Delete Attachment",
-      "deleteDescription": "Delete {name}? This can't be undone.",
+      "deleteTitle": "Delete Attachment?",
+      "deleteDescription": "{name} will be permanently deleted. This action cannot be undone.",
       "errors": {
         "noSession": "Send a message to start this chat first."
       },
@@ -4120,15 +4122,15 @@
         "uploadFailedTitle": "Couldn't upload file | Couldn't upload some files",
         "uploadFailedDescription": "The file couldn't be uploaded. See the list above for details. | {count} files couldn't be uploaded. See the list above for details.",
         "downloadFailedTitle": "Couldn't download attachment",
-        "renamed": "Renamed.",
+        "renamed": "Attachment renamed.",
         "renameFailedTitle": "Couldn't rename attachment",
-        "deleted": "Deleted.",
+        "deleted": "Attachment deleted.",
         "deleteFailedTitle": "Couldn't delete attachment"
       }
     },
     "driveFilePicker": {
       "title": "Add from Google Drive",
-      "description": "Pick files from your connected Drive. Docs are imported as markdown, Sheets as CSV.",
+      "description": "Pick files from your connected Drive. Docs are imported as Markdown, Sheets as CSV.",
       "searchPlaceholder": "Search your Drive...",
       "allFiles": "All files",
       "connectTitle": "Connect Google Drive",
@@ -4156,8 +4158,8 @@
   "layouts": {
     "app": {
       "status": {
-        "offline": "You are offline",
-        "failed": "Cloud sync failed",
+        "offline": "You're offline",
+        "failed": "Couldn't sync to cloud",
         "syncing": "Syncing...",
         "synced": "Synced to cloud",
         "hovercard": {
@@ -4168,7 +4170,7 @@
           "syncedTitle": "Cloud sync is up to date",
           "syncedDescription": "Recent changes are synced.",
           "errorTitle": "Cloud sync needs attention",
-          "errorDescription": "Some changes couldn't be synced.",
+          "errorDescription": "Some changes couldn't be synced. Check the details below.",
           "pendingChanges": "Pending changes",
           "lastSynced": "Last synced",
           "lastError": "Last error",
@@ -4205,7 +4207,7 @@
         "console": {
           "title": "Console",
           "description": "No active sessions. Open a new terminal to start.",
-          "action": "New Terminal"
+          "action": "New terminal"
         }
       },
       "statusBar": {
@@ -4226,7 +4228,7 @@
       "workspace": "Workspace",
       "newDocumentName": "Untitled document",
       "newCodeName": "Untitled file",
-      "createError": "Couldn't create that. Please try again.",
+      "createError": "Couldn't create that. Try again.",
       "disabledAdminOnly": "Only team owners and admins can create this",
       "disabledFeatureOff": "This feature is turned off for your team"
     }
@@ -4241,7 +4243,7 @@
   },
   "updater": {
     "downloading": "Downloading update...",
-    "downloadingProgress": "{percent}% downloading update...",
+    "downloadingProgress": "Downloading update... {percent}%",
     "downloadingPercent": "Downloading {percent}%",
     "startedDownloading": "Started downloading {total} MB",
     "downloadProgress": "{downloaded} MB / {total} MB",
@@ -4260,13 +4262,13 @@
     "later": "Later",
     "ready": "v{version} is ready",
     "restartToFinish": "Restart the app to finish updating.",
-    "failedDescription": "Something went wrong. Try again from the toolbar."
+    "failedDescription": "Couldn't install the update. Try again from the toolbar."
   },
   "browserAuth": {
     "waiting": "Continue in your browser",
     "open": "Open",
     "cancel": "Cancel",
-    "timedOut": "Browser step timed out",
-    "timedOutDescription": "The browser tab was closed or left unfinished. Try again."
+    "timedOut": "Browser sign-in timed out",
+    "timedOutDescription": "The browser tab was closed before you finished. Try again."
   }
 }

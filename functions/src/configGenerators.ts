@@ -38,6 +38,7 @@ import { GENKIT_OPTS } from "./runtimeConfig.js"
 import { aiProviderSecrets } from "./secrets.js"
 import { runStructuredGeneration } from "./structuredGeneration.js"
 import type { WorkspaceNodeScope } from "./types.js"
+import { assertWithinBudget, meterTeamUsage } from "./usageMetering.js"
 
 // ===========================================================================
 // Shared helpers
@@ -326,6 +327,7 @@ export const generateTeamAgentConfig = onCall<GenerateConfigRequest>(
     const prompt = readPrompt(request.data?.prompt)
 
     await assertAdminRole(teamId, auth.uid)
+    await assertWithinBudget(teamId)
 
     const { modelWireName, sampling } = await resolveGenerationContext(teamId)
 
@@ -335,6 +337,7 @@ export const generateTeamAgentConfig = onCall<GenerateConfigRequest>(
       prompt,
       output: generatedAgentZod,
       sampling,
+      onUsage: meterTeamUsage(teamId, modelWireName),
     })
 
     if (!output) {
@@ -624,6 +627,7 @@ export const generateTeamCustomToolConfig = onCall<GenerateConfigRequest>(
     const prompt = readPrompt(request.data?.prompt)
 
     await assertAdminRole(teamId, auth.uid)
+    await assertWithinBudget(teamId)
 
     const { modelWireName, sampling } = await resolveGenerationContext(teamId)
 
@@ -633,6 +637,7 @@ export const generateTeamCustomToolConfig = onCall<GenerateConfigRequest>(
       prompt,
       output: generatedToolZod,
       sampling,
+      onUsage: meterTeamUsage(teamId, modelWireName),
     })
 
     if (!output) {
@@ -905,6 +910,7 @@ export const generateTeamWorkflowConfig = onCall<GenerateConfigRequest>(
     const prompt = readPrompt(request.data?.prompt)
 
     await assertAdminRole(teamId, auth.uid)
+    await assertWithinBudget(teamId)
 
     const { modelWireName, sampling } = await resolveGenerationContext(teamId)
 
@@ -914,6 +920,7 @@ export const generateTeamWorkflowConfig = onCall<GenerateConfigRequest>(
       prompt,
       output: generatedWorkflowZod,
       sampling,
+      onUsage: meterTeamUsage(teamId, modelWireName),
     })
 
     if (!output) {

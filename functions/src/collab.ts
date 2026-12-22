@@ -15,7 +15,7 @@ import {
   WorkspaceNodeScope,
 } from "./types.js"
 import { generateRandomString } from "./utilities.js"
-import { resolveParticipation } from "./workspaceRoles.js"
+import { assertNotExcluded, resolveParticipation } from "./workspaceRoles.js"
 
 const JOIN_TOKEN_TTL_MS = 10 * 60 * 1000
 const STALE_SIGNAL_MAX_AGE_MS = 30 * 60 * 1000 // 30 minutes - signals are cleaned by clients, this is fallback
@@ -576,6 +576,7 @@ export const deleteSignal = onCall(CALLABLE_OPTS, async (request) => {
   const room = await getRoomContext(contentId)
   const membershipRole = await resolveRole(request.auth.uid, room.teamId)
   assertCanViewWorkspace(request.auth.uid, membershipRole)
+  await assertNotExcluded(room.teamId, room.workspaceId, request.auth.uid)
 
   await room.roomRef.collection("signals").doc(signalId).delete()
   return { ok: true }
@@ -596,6 +597,7 @@ export const deleteSignals = onCall(CALLABLE_OPTS, async (request) => {
   const room = await getRoomContext(contentId)
   const membershipRole = await resolveRole(request.auth.uid, room.teamId)
   assertCanViewWorkspace(request.auth.uid, membershipRole)
+  await assertNotExcluded(room.teamId, room.workspaceId, request.auth.uid)
 
   const batch = db.batch()
   signalIds.forEach((signalId) => {

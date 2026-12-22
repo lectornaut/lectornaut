@@ -834,9 +834,13 @@ const handleSubmit = async () => {
         const agentFailures = await commitAgentAdditions(newTeamId)
         if (agentFailures > 0) {
           toast.warning(
-            t("components.teamDialog.toasts.agentsPartial", {
-              failed: agentFailures,
-            })
+            t(
+              "components.teamDialog.toasts.agentsPartial",
+              {
+                failed: agentFailures,
+              },
+              agentFailures
+            )
           )
         }
       }
@@ -970,9 +974,13 @@ const handleSubmit = async () => {
       const editAgentFailures = await commitAgentAdditions(props.team.id)
       if (editAgentFailures > 0) {
         toast.warning(
-          t("components.teamDialog.toasts.agentsPartial", {
-            failed: editAgentFailures,
-          })
+          t(
+            "components.teamDialog.toasts.agentsPartial",
+            {
+              failed: editAgentFailures,
+            },
+            editAgentFailures
+          )
         )
       }
     } else if (props.mode === "invite") {
@@ -1006,9 +1014,13 @@ const handleSubmit = async () => {
       const inviteAgentFailures = await commitAgentAdditions(targetTeam.id)
       if (inviteAgentFailures > 0) {
         toast.warning(
-          t("components.teamDialog.toasts.agentsPartial", {
-            failed: inviteAgentFailures,
-          })
+          t(
+            "components.teamDialog.toasts.agentsPartial",
+            {
+              failed: inviteAgentFailures,
+            },
+            inviteAgentFailures
+          )
         )
       } else if (stagedAgentCount > 0) {
         toast.success(

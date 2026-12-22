@@ -119,17 +119,24 @@ async function requireMemoryInTx(
   tx: Transaction,
   teamId: string,
   workspaceId: string,
-  memoryId: string
+  memoryId: string,
+  actorId: string
 ): Promise<{
   ref: FirebaseFirestore.DocumentReference
   data: Record<string, unknown>
 }> {
   const ref = db.doc(memoryDocPath(teamId, workspaceId, memoryId))
   const snap = await tx.get(ref)
-  if (!snap.exists) {
+  const data = snap.data() ?? {}
+  // A private memory is its owner's alone (rules hide it from everyone else),
+  // so "not found" rather than leaking that it exists.
+  if (
+    !snap.exists ||
+    (data.visibility !== "shared" && data.ownerUid !== actorId)
+  ) {
     throw new HttpsError("not-found", "Memory not found.")
   }
-  return { ref, data: snap.data() ?? {} }
+  return { ref, data }
 }
 
 // ===========================================================================
@@ -226,9 +233,15 @@ export const updateMemory = defineMutation({
   context: memoryScope,
   denyMessage: MANAGE_MEMORY_DENY,
   action: "memory.update",
-  handler: async ({ input, tx }) => {
+  handler: async ({ input, tx, actorId }) => {
     const { teamId, workspaceId, memoryId } = input
-    const { ref } = await requireMemoryInTx(tx, teamId, workspaceId, memoryId)
+    const { ref } = await requireMemoryInTx(
+      tx,
+      teamId,
+      workspaceId,
+      memoryId,
+      actorId
+    )
 
     const updates: Record<string, unknown> = {}
     const fields: string[] = []
@@ -286,9 +299,15 @@ export const deleteMemory = defineMutation({
   context: memoryScope,
   denyMessage: MANAGE_MEMORY_DENY,
   action: "memory.delete",
-  handler: async ({ input, tx }) => {
+  handler: async ({ input, tx, actorId }) => {
     const { teamId, workspaceId, memoryId } = input
-    const { ref } = await requireMemoryInTx(tx, teamId, workspaceId, memoryId)
+    const { ref } = await requireMemoryInTx(
+      tx,
+      teamId,
+      workspaceId,
+      memoryId,
+      actorId
+    )
 
     tx.delete(ref)
 
@@ -312,13 +331,14 @@ export const archiveMemory = defineMutation({
   context: memoryScope,
   denyMessage: MANAGE_MEMORY_DENY,
   action: "memory.archive",
-  handler: async ({ input, tx }) => {
+  handler: async ({ input, tx, actorId }) => {
     const { teamId, workspaceId, memoryId } = input
     const { ref, data } = await requireMemoryInTx(
       tx,
       teamId,
       workspaceId,
-      memoryId
+      memoryId,
+      actorId
     )
     if (data.archived === true) {
       return { result: { memoryId, archived: true }, audit: null }
@@ -347,13 +367,14 @@ export const unarchiveMemory = defineMutation({
   context: memoryScope,
   denyMessage: MANAGE_MEMORY_DENY,
   action: "memory.unarchive",
-  handler: async ({ input, tx }) => {
+  handler: async ({ input, tx, actorId }) => {
     const { teamId, workspaceId, memoryId } = input
     const { ref, data } = await requireMemoryInTx(
       tx,
       teamId,
       workspaceId,
-      memoryId
+      memoryId,
+      actorId
     )
     if (data.archived !== true) {
       return { result: { memoryId, archived: false }, audit: null }
@@ -386,13 +407,14 @@ export const pinMemory = defineMutation({
   context: memoryScope,
   denyMessage: MANAGE_MEMORY_DENY,
   action: "memory.update",
-  handler: async ({ input, tx }) => {
+  handler: async ({ input, tx, actorId }) => {
     const { teamId, workspaceId, memoryId } = input
     const { ref, data } = await requireMemoryInTx(
       tx,
       teamId,
       workspaceId,
-      memoryId
+      memoryId,
+      actorId
     )
     if (data.pinned === true) {
       return { result: { memoryId, pinned: true }, audit: null }
@@ -417,13 +439,14 @@ export const unpinMemory = defineMutation({
   context: memoryScope,
   denyMessage: MANAGE_MEMORY_DENY,
   action: "memory.update",
-  handler: async ({ input, tx }) => {
+  handler: async ({ input, tx, actorId }) => {
     const { teamId, workspaceId, memoryId } = input
     const { ref, data } = await requireMemoryInTx(
       tx,
       teamId,
       workspaceId,
-      memoryId
+      memoryId,
+      actorId
     )
     if (data.pinned !== true) {
       return { result: { memoryId, pinned: false }, audit: null }
@@ -458,7 +481,8 @@ export const shareMemory = defineMutation({
       tx,
       teamId,
       workspaceId,
-      memoryId
+      memoryId,
+      actorId
     )
     // Owner-only beyond the capability: broadening who can see a memory is the
     // author's call alone — a member with MANAGE_WORKSPACE_CONTENT still can't
@@ -501,7 +525,8 @@ export const unshareMemory = defineMutation({
       tx,
       teamId,
       workspaceId,
-      memoryId
+      memoryId,
+      actorId
     )
     if (data.ownerUid !== actorId) {
       throw new HttpsError(

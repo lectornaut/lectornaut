@@ -72,6 +72,11 @@ const loadInvitation = async (invitationCode: string) => {
   error.value = null
   isEmailMismatch.value = false
   try {
+    // Invitations are readable only with a verified email (firestore.rules).
+    if (authStore.currentUser && !authStore.currentUser.emailVerified) {
+      error.value = t("pages.join.errors.emailUnverified")
+      return
+    }
     const invite = await invitationStore.getInvitationByCode(invitationCode)
     if (!invite) {
       error.value = t("pages.join.errors.notFoundOrExpired")

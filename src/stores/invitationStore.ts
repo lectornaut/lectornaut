@@ -151,8 +151,15 @@ export const useInvitationStore = defineStore("invitations", () => {
   })
 
   // 2. Invitations for the current user (Visible on Join Page / Dashboard)
+  // Rules only let a verified email read its invitations.
+  const verifiedEmail = computed(() =>
+    currentUser.value?.emailVerified
+      ? currentUser.value.email?.toLowerCase()
+      : undefined
+  )
+
   const userInvitationsQuery = computed(() => {
-    const email = currentUser.value?.email?.toLowerCase()
+    const email = verifiedEmail.value
     if (!email) return null
     return query(
       collection(firestore, "invitations").withConverter(invitationConverter),
@@ -165,7 +172,7 @@ export const useInvitationStore = defineStore("invitations", () => {
     isLoading: isUserInvitationsLoading,
   } = useCollectionQuery<IInvitation>(() => {
     const activeQuery = userInvitationsQuery.value
-    const email = currentUser.value?.email?.toLowerCase()
+    const email = verifiedEmail.value
     return activeQuery && email
       ? { query: activeQuery, path: "invitations", params: { email } }
       : null
@@ -497,7 +504,7 @@ export const useInvitationStore = defineStore("invitations", () => {
   async function getInvitationByCode(
     code: string
   ): Promise<IInvitation | null> {
-    const userEmail = currentUser.value?.email?.toLowerCase()
+    const userEmail = verifiedEmail.value
     if (!userEmail) return null
 
     const q = query(

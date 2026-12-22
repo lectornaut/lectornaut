@@ -33,6 +33,7 @@ import type { TeamCustomToolDoc } from "./teamCustomTools.js"
 
 export const MCP_TOOL_PREFIX = "mcp__"
 /** `metadata.interrupt.confirm` value on a paused MCP call. */
+/** Confirm kind for calls to outside systems: MCP tools and webhook tools. */
 export const MCP_CONFIRM_KIND = "mcpCall"
 
 export const isMcpToolName = (name: string) => name.startsWith(MCP_TOOL_PREFIX)

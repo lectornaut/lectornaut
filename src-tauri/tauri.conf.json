@@ -32,10 +32,37 @@
       }
     ],
     "security": {
-      "csp": null,
+      "csp": "default-src 'self' ipc: http://ipc.localhost; script-src 'self' 'wasm-unsafe-eval' https://apis.google.com https://www.google.com https://www.gstatic.com https://www.recaptcha.net; style-src 'self' 'unsafe-inline'; style-src-attr 'unsafe-inline'; img-src 'self' data: blob: asset: http://asset.localhost https:; media-src 'self' blob: data: asset: http://asset.localhost https:; font-src 'self' data: https:; connect-src 'self' ipc: http://ipc.localhost asset: http://asset.localhost blob: data: https: wss:; frame-src https: blob: data:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'",
       "assetProtocol": {
         "enable": true,
-        "scope": ["**"]
+        "scope": [
+          "**/*.png",
+          "**/*.jpg",
+          "**/*.jpeg",
+          "**/*.gif",
+          "**/*.webp",
+          "**/*.svg",
+          "**/*.bmp",
+          "**/*.ico",
+          "**/*.tif",
+          "**/*.tiff",
+          "**/*.avif",
+          "**/*.heic",
+          "**/*.heif",
+          "**/*.PNG",
+          "**/*.JPG",
+          "**/*.JPEG",
+          "**/*.GIF",
+          "**/*.WEBP",
+          "**/*.SVG",
+          "**/*.BMP",
+          "**/*.ICO",
+          "**/*.TIF",
+          "**/*.TIFF",
+          "**/*.AVIF",
+          "**/*.HEIC",
+          "**/*.HEIF"
+        ]
       }
     }
   },

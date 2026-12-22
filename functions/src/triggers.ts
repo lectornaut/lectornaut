@@ -698,11 +698,41 @@ export const onUserSignedIn = beforeUserSignedIn(
       )
     }
 
+    // Enforce the team's allowed login methods (Settings → Security) for
+    // users of its verified domain. Unknown providers are left alone.
+    const securitySnap = await db.doc(`teams/${teamId}/settings/security`).get()
+    const loginMethods = securitySnap.get("loginMethods") as
+      Record<string, unknown> | undefined
+    // A "password" sign-in may be email+password or a magic link, and the
+    // event doesn't always say which: then only block if both are off.
+    const signInMethod = event.credential?.signInMethod
+    const methods: string[] =
+      signInProvider === expectedProviderId
+        ? ["sso"]
+        : signInProvider === "password" || signInProvider === "emailLink"
+          ? signInMethod === "emailLink" || signInProvider === "emailLink"
+            ? ["magicLink"]
+            : signInMethod === "password"
+              ? ["emailPassword"]
+              : ["emailPassword", "magicLink"]
+          : signInProvider === "google.com"
+            ? ["google"]
+            : signInProvider === "microsoft.com"
+              ? ["microsoft"]
+              : signInProvider === "apple.com"
+                ? ["apple"]
+                : []
+    if (
+      methods.length > 0 &&
+      methods.every((m) => loginMethods?.[m] === false)
+    ) {
+      throw new Error(
+        "Your organization doesn't allow this sign-in method. Use another way to sign in."
+      )
+    }
+
     // Auto-provisioning: create membership for first-time SSO users
     if (signInProvider === expectedProviderId) {
-      const securitySnap = await db
-        .doc(`teams/${teamId}/settings/security`)
-        .get()
       const ssoConfig = securitySnap.data()?.sso
 
       if (ssoConfig?.autoProvision && user.uid) {

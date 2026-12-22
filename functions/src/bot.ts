@@ -240,7 +240,13 @@ import {
   type TeamCustomToolDoc,
 } from "./teamCustomTools.js"
 import type { IMembershipRole, WorkspaceNodeScope } from "./types.js"
-import { assertWithinBudget, incrementTeamTokenUsage } from "./usageMetering.js"
+import {
+  assertWithinBudget,
+  flushUsageWrites,
+  getTeamUsageAndBudget,
+  incrementTeamTokenUsage,
+  isBudgetExhausted,
+} from "./usageMetering.js"
 import { generateId } from "./utilities.js"
 import { resolveParticipation } from "./workspaceRoles.js"
 
@@ -4126,7 +4132,7 @@ async function prepareChatTurn(opts: {
     }
     const doc = customToolIntegrationToDoc(teamId, ti)
     if (isMcpDoc(doc)) mcpDocs.push(doc)
-    else chatTools.push(buildCustomToolForChat(doc))
+    else chatTools.push(buildCustomToolForChat(doc, { allowInterrupts }))
   }
   // MCP servers list their tools live, all servers in parallel. Each is
   // best-effort (an unreachable one contributes nothing).
@@ -4261,6 +4267,8 @@ async function prepareChatTurn(opts: {
     use: [
       ...aiMiddlewares({
         onUsage: (u) => meterUsage(effectiveModel, u),
+        budgetExhausted: async () =>
+          isBudgetExhausted(await getTeamUsageAndBudget(teamId)),
         fallback:
           fallbackModel && fallbackName
             ? {
@@ -4672,6 +4680,7 @@ async function runAgentTurn(
     }
   } finally {
     await lock?.release()
+    await flushUsageWrites()
   }
 }
 
@@ -5159,10 +5168,9 @@ const respondToBotInterruptFlow = ai.defineFlow(
         CONFIRM_RESTART_TOOLS[
           interruptName as keyof typeof CONFIRM_RESTART_TOOLS
         ]
-      // MCP calls are named per server, so they're recognized by prefix plus
-      // the confirm kind Genkit stored on the paused part.
+      // MCP and webhook tools have admin-chosen names, so they're recognized
+      // by the confirm kind the server stored on the paused part.
       const mcpConfirm =
-        isMcpToolName(interruptName) &&
         (interruptPart.metadata?.interrupt as { confirm?: unknown } | undefined)
           ?.confirm === MCP_CONFIRM_KIND
       const isConfirm = !!confirmTool || mcpConfirm
@@ -5388,6 +5396,7 @@ const respondToBotInterruptFlow = ai.defineFlow(
       }
     } finally {
       await lock.release()
+      await flushUsageWrites()
     }
   }
 )

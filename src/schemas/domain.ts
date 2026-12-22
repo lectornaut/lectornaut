@@ -46,9 +46,6 @@ export const billingPlanKeySchema = z.enum(BILLING_PLAN_KEYS)
 export const billingIntervalSchema = z.enum(BILLING_INTERVALS)
 
 export const teamBillingSchema = z.object({
-  stripeCustomerId: z.string().nullable(),
-  stripeSubscriptionId: z.string().nullable(),
-  stripeScheduleId: z.string().nullable(),
   planKey: billingPlanKeySchema.nullable(),
   interval: billingIntervalSchema.nullable(),
   priceId: z.string().nullable(),
@@ -56,8 +53,6 @@ export const teamBillingSchema = z.object({
   status: z.string().nullable(),
   currentPeriodEnd: z.number().nullable(),
   cancelAtPeriodEnd: z.boolean(),
-  lastInvoiceId: z.string().nullable(),
-  lastInvoiceStatus: z.string().nullable(),
   lastStripeEventId: z.string().nullable(),
   lastStripeEventCreated: z.number().nullable(),
   isEntitled: z.boolean(),

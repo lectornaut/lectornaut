@@ -16,7 +16,7 @@ import { onSchedule } from "firebase-functions/v2/scheduler"
 import { createHash } from "node:crypto"
 import Stripe from "stripe"
 import { z } from "zod"
-import { buildContext, logEvent } from "./audit.js"
+import { buildContext, logEvent, teamBillingRefsDoc } from "./audit.js"
 import { assertAuthenticated } from "./auth.js"
 import {
   BillingInterval,
@@ -300,6 +300,59 @@ function getTeamBillingData(
   return billingRaw as TeamBillingData
 }
 
+/**
+ * Stripe identifiers live in a server-only doc, `teamBilling/{teamId}` (no
+ * rules match, so the catch-all deny hides it from every client): the team
+ * doc is member-readable, and public for public teams. Plan and status stay
+ * on `teams/{id}.billing`, where the client reads them.
+ */
+const STRIPE_REF_FIELDS: readonly string[] = [
+  "stripeCustomerId",
+  "stripeSubscriptionId",
+  "stripeScheduleId",
+  "lastInvoiceId",
+  "lastInvoiceStatus",
+]
+
+/** Split a billing patch into team-doc fields and server-only Stripe refs. */
+function splitBillingPatch(patch: Record<string, unknown>): {
+  team: Record<string, unknown>
+  refs: Record<string, unknown>
+} {
+  const team: Record<string, unknown> = {}
+  const refs: Record<string, unknown> = {}
+  for (const [field, value] of Object.entries(patch)) {
+    ;(STRIPE_REF_FIELDS.includes(field) ? refs : team)[field] = value
+  }
+  return { team, refs }
+}
+
+/** Merge a billing patch into the team doc and the server-only refs doc. */
+async function setTeamBilling(
+  context: TeamBillingContext,
+  patch: Record<string, unknown>
+): Promise<void> {
+  const { team, refs } = splitBillingPatch(patch)
+  const batch = db.batch()
+  batch.set(context.teamRef, { billing: team }, { merge: true })
+  if (Object.keys(refs).length > 0) {
+    batch.set(
+      teamBillingRefsDoc(context.teamId),
+      { ...refs, updatedAt: FieldValue.serverTimestamp() },
+      { merge: true }
+    )
+  }
+  await batch.commit()
+}
+
+/** Team data with the server-only Stripe refs merged into `billing`. */
+function withBillingRefs(
+  teamData: Record<string, unknown>,
+  refs: Record<string, unknown> | undefined
+): Record<string, unknown> {
+  return { ...teamData, billing: { ...getTeamBillingData(teamData), ...refs } }
+}
+
 function getSubscriptionQuantity(subscription: Stripe.Subscription): number {
   const item =
     subscription.items.data.find((candidate) => !!candidate.price) ??
@@ -360,8 +413,19 @@ async function patchTeamBillingIfExists(args: {
   context?: Record<string, unknown>
 }): Promise<boolean> {
   const { teamRef, teamId, source, billingPatch, context = {} } = args
+  const { team, refs } = splitBillingPatch(billingPatch)
   try {
-    await teamRef.update(toBillingFieldUpdates(billingPatch))
+    // Always touches the team doc, so a missing team still skips the refs.
+    await teamRef.update({
+      ...toBillingFieldUpdates(team),
+      "billing.updatedAt": FieldValue.serverTimestamp(),
+    })
+    if (Object.keys(refs).length > 0) {
+      await teamBillingRefsDoc(teamId).set(
+        { ...refs, updatedAt: FieldValue.serverTimestamp() },
+        { merge: true }
+      )
+    }
     return true
   } catch (error) {
     if (isFirestoreNotFoundError(error)) {
@@ -482,7 +546,10 @@ async function getTeamBillingContext(
   }
 
   const teamRef = db.doc(`teams/${teamId}`)
-  const teamSnap = await teamRef.get()
+  const [teamSnap, refsSnap] = await Promise.all([
+    teamRef.get(),
+    teamBillingRefsDoc(teamId).get(),
+  ])
   if (!teamSnap.exists) {
     throw new HttpsError("not-found", "Team not found.")
   }
@@ -492,7 +559,10 @@ async function getTeamBillingContext(
     uid,
     teamRole,
     teamRef,
-    teamData: teamSnap.data() as Record<string, unknown>,
+    teamData: withBillingRefs(
+      teamSnap.data() as Record<string, unknown>,
+      refsSnap.data()
+    ),
   }
 }
 
@@ -501,12 +571,17 @@ async function ensureStripeCustomer(
   context: TeamBillingContext,
   userEmail: string | null
 ): Promise<string> {
-  const latestTeamSnap = await context.teamRef.get()
+  const refsRef = teamBillingRefsDoc(context.teamId)
+  const [latestTeamSnap, latestRefsSnap] = await Promise.all([
+    context.teamRef.get(),
+    refsRef.get(),
+  ])
   const latestTeamData = (latestTeamSnap.data() ?? context.teamData) as Record<
     string,
     unknown
   >
-  const existingCustomerId = getTeamBillingData(latestTeamData).stripeCustomerId
+  const existingCustomerId = latestRefsSnap.get("stripeCustomerId") as
+    string | undefined
   if (existingCustomerId) {
     return existingCustomerId
   }
@@ -532,25 +607,25 @@ async function ensureStripeCustomer(
   )
 
   const persistedCustomerId = await db.runTransaction(async (transaction) => {
-    const teamSnap = await transaction.get(context.teamRef)
+    const [teamSnap, refsSnap] = await Promise.all([
+      transaction.get(context.teamRef),
+      transaction.get(refsRef),
+    ])
     if (!teamSnap.exists) {
       throw new HttpsError("not-found", "Team not found.")
     }
 
-    const currentTeamData = teamSnap.data() as Record<string, unknown>
     const currentCustomerId =
-      getTeamBillingData(currentTeamData).stripeCustomerId ?? null
+      (refsSnap.get("stripeCustomerId") as string | undefined) ?? null
     if (currentCustomerId) {
       return currentCustomerId
     }
 
     transaction.set(
-      context.teamRef,
+      refsRef,
       {
-        billing: {
-          stripeCustomerId: customer.id,
-          updatedAt: FieldValue.serverTimestamp(),
-        },
+        stripeCustomerId: customer.id,
+        updatedAt: FieldValue.serverTimestamp(),
       },
       { merge: true }
     )
@@ -1030,8 +1105,12 @@ async function syncSubscriptionQuantityToSeats(args: {
     prorationBehavior = "create_prorations",
   } = args
   const teamRef = db.doc(`teams/${teamId}`)
-  const teamData =
-    args.teamData ?? ((await teamRef.get()).data() as Record<string, unknown>)
+  const [rawTeamData, refsSnap] = await Promise.all([
+    args.teamData ??
+      teamRef.get().then((snap) => snap.data() as Record<string, unknown>),
+    teamBillingRefsDoc(teamId).get(),
+  ])
+  const teamData = rawTeamData && withBillingRefs(rawTeamData, refsSnap.data())
 
   if (!teamData) {
     logger.warn("[billing.quantity.sync] Team not found for quantity sync", {
@@ -1172,17 +1251,18 @@ function getTeamIdFromSubscription(
 }
 
 async function findTeamIdByBillingField(
-  field: "billing.stripeCustomerId" | "billing.stripeSubscriptionId",
+  field: "stripeCustomerId" | "stripeSubscriptionId",
   value: string
 ): Promise<string | null> {
-  const teamsSnap = await db
-    .collection("teams")
+  // `teamBilling/{teamId}`: the doc id is the team id.
+  const refsSnap = await db
+    .collection("teamBilling")
     .where(field, "==", value)
     .limit(1)
     .get()
 
-  if (teamsSnap.empty) return null
-  return teamsSnap.docs[0].id
+  if (refsSnap.empty) return null
+  return refsSnap.docs[0].id
 }
 
 async function resolveTeamIdForInvoice(
@@ -1195,7 +1275,7 @@ async function resolveTeamIdForInvoice(
 
   if (subscriptionId) {
     const teamIdBySubscription = await findTeamIdByBillingField(
-      "billing.stripeSubscriptionId",
+      "stripeSubscriptionId",
       subscriptionId
     )
     if (teamIdBySubscription) return teamIdBySubscription
@@ -1203,7 +1283,7 @@ async function resolveTeamIdForInvoice(
 
   if (customerId) {
     const teamIdByCustomer = await findTeamIdByBillingField(
-      "billing.stripeCustomerId",
+      "stripeCustomerId",
       customerId
     )
     if (teamIdByCustomer) return teamIdByCustomer
@@ -1400,11 +1480,12 @@ async function patchTeamBillingFromWebhookEventIfFresh(args: {
         return false
       }
 
+      const { team, refs } = splitBillingPatch(billingPatch)
       transaction.set(
         teamRef,
         {
           billing: {
-            ...billingPatch,
+            ...team,
             lastStripeEventId: event.id,
             lastStripeEventCreated: eventCreated,
             updatedAt: FieldValue.serverTimestamp(),
@@ -1412,6 +1493,13 @@ async function patchTeamBillingFromWebhookEventIfFresh(args: {
         },
         { merge: true }
       )
+      if (Object.keys(refs).length > 0) {
+        transaction.set(
+          teamBillingRefsDoc(teamId),
+          { ...refs, updatedAt: FieldValue.serverTimestamp() },
+          { merge: true }
+        )
+      }
       return true
     })
   } catch (error) {
@@ -1465,7 +1553,7 @@ async function applySubscriptionEvent(
   const teamId =
     teamIdFromMetadata ??
     (customerId
-      ? await findTeamIdByBillingField("billing.stripeCustomerId", customerId)
+      ? await findTeamIdByBillingField("stripeCustomerId", customerId)
       : null)
 
   if (!teamId) {
@@ -1724,7 +1812,7 @@ async function applyCheckoutSessionCompletedEvent(
   const teamId =
     teamIdFromMetadata ??
     (customerId
-      ? await findTeamIdByBillingField("billing.stripeCustomerId", customerId)
+      ? await findTeamIdByBillingField("stripeCustomerId", customerId)
       : null)
 
   if (!teamId) {
@@ -1778,10 +1866,8 @@ async function applyCheckoutSessionCompletedEvent(
 function normalizeBillingStatusPayload(
   billingData: TeamBillingData | undefined
 ): TeamBillingData {
+  // Stripe refs stay server-side: any member may call getBillingStatus.
   return {
-    stripeCustomerId: billingData?.stripeCustomerId ?? null,
-    stripeSubscriptionId: billingData?.stripeSubscriptionId ?? null,
-    stripeScheduleId: billingData?.stripeScheduleId ?? null,
     planKey: billingData?.planKey ?? null,
     interval: billingData?.interval ?? null,
     priceId: billingData?.priceId ?? null,
@@ -1789,8 +1875,6 @@ function normalizeBillingStatusPayload(
     status: billingData?.status ?? null,
     currentPeriodEnd: billingData?.currentPeriodEnd ?? null,
     cancelAtPeriodEnd: billingData?.cancelAtPeriodEnd ?? false,
-    lastInvoiceId: billingData?.lastInvoiceId ?? null,
-    lastInvoiceStatus: billingData?.lastInvoiceStatus ?? null,
     lastStripeEventId: billingData?.lastStripeEventId ?? null,
     lastStripeEventCreated:
       normalizeEventCreatedSeconds(billingData?.lastStripeEventCreated) ?? null,
@@ -1901,15 +1985,10 @@ export const createCheckoutSession = onCall(
       after: { planKey, interval, seatCount },
     })
 
-    await context.teamRef.set(
-      {
-        billing: {
-          quantity: seatCount,
-          updatedAt: FieldValue.serverTimestamp(),
-        },
-      },
-      { merge: true }
-    )
+    await setTeamBilling(context, {
+      quantity: seatCount,
+      updatedAt: FieldValue.serverTimestamp(),
+    })
 
     return { url: session.url }
   }
@@ -2113,25 +2192,20 @@ export const changeSubscriptionPlan = onCall(
           status: summary.status,
         },
       })
-      await context.teamRef.set(
-        {
-          billing: {
-            stripeCustomerId: customerId,
-            stripeSubscriptionId: updated.id,
-            stripeScheduleId: normalizeScheduleId(updated.schedule),
-            planKey: targetPlanKey,
-            interval: targetInterval,
-            priceId: summary.priceId,
-            quantity: summary.quantity,
-            status: summary.status,
-            currentPeriodEnd: summary.currentPeriodEnd,
-            cancelAtPeriodEnd: summary.cancelAtPeriodEnd,
-            isEntitled: isEntitledStatus(summary.status),
-            updatedAt: FieldValue.serverTimestamp(),
-          },
-        },
-        { merge: true }
-      )
+      await setTeamBilling(context, {
+        stripeCustomerId: customerId,
+        stripeSubscriptionId: updated.id,
+        stripeScheduleId: normalizeScheduleId(updated.schedule),
+        planKey: targetPlanKey,
+        interval: targetInterval,
+        priceId: summary.priceId,
+        quantity: summary.quantity,
+        status: summary.status,
+        currentPeriodEnd: summary.currentPeriodEnd,
+        cancelAtPeriodEnd: summary.cancelAtPeriodEnd,
+        isEntitled: isEntitledStatus(summary.status),
+        updatedAt: FieldValue.serverTimestamp(),
+      })
       return summary
     }
 
@@ -2157,25 +2231,20 @@ export const changeSubscriptionPlan = onCall(
         status: summary.status,
       },
     })
-    await context.teamRef.set(
-      {
-        billing: {
-          stripeCustomerId: customerId,
-          stripeSubscriptionId: subscription.id,
-          stripeScheduleId: scheduleId,
-          planKey: currentPlan.planKey,
-          interval: currentPlan.interval,
-          priceId: summary.priceId,
-          quantity: summary.quantity,
-          status: summary.status,
-          currentPeriodEnd: summary.currentPeriodEnd,
-          cancelAtPeriodEnd: summary.cancelAtPeriodEnd,
-          isEntitled: isEntitledStatus(summary.status),
-          updatedAt: FieldValue.serverTimestamp(),
-        },
-      },
-      { merge: true }
-    )
+    await setTeamBilling(context, {
+      stripeCustomerId: customerId,
+      stripeSubscriptionId: subscription.id,
+      stripeScheduleId: scheduleId,
+      planKey: currentPlan.planKey,
+      interval: currentPlan.interval,
+      priceId: summary.priceId,
+      quantity: summary.quantity,
+      status: summary.status,
+      currentPeriodEnd: summary.currentPeriodEnd,
+      cancelAtPeriodEnd: summary.cancelAtPeriodEnd,
+      isEntitled: isEntitledStatus(summary.status),
+      updatedAt: FieldValue.serverTimestamp(),
+    })
 
     return summary
   }
@@ -2272,25 +2341,20 @@ export const cancelSubscription = onCall(
         currentPeriodEnd: summary.currentPeriodEnd,
       },
     })
-    await context.teamRef.set(
-      {
-        billing: {
-          stripeCustomerId: customerId,
-          stripeSubscriptionId: updated.id,
-          stripeScheduleId: normalizeScheduleId(updated.schedule),
-          planKey: existingBilling.planKey ?? null,
-          interval: existingBilling.interval ?? null,
-          priceId: summary.priceId,
-          quantity: summary.quantity,
-          status: summary.status,
-          currentPeriodEnd: summary.currentPeriodEnd,
-          cancelAtPeriodEnd: summary.cancelAtPeriodEnd,
-          isEntitled: isEntitledStatus(summary.status),
-          updatedAt: FieldValue.serverTimestamp(),
-        },
-      },
-      { merge: true }
-    )
+    await setTeamBilling(context, {
+      stripeCustomerId: customerId,
+      stripeSubscriptionId: updated.id,
+      stripeScheduleId: normalizeScheduleId(updated.schedule),
+      planKey: existingBilling.planKey ?? null,
+      interval: existingBilling.interval ?? null,
+      priceId: summary.priceId,
+      quantity: summary.quantity,
+      status: summary.status,
+      currentPeriodEnd: summary.currentPeriodEnd,
+      cancelAtPeriodEnd: summary.cancelAtPeriodEnd,
+      isEntitled: isEntitledStatus(summary.status),
+      updatedAt: FieldValue.serverTimestamp(),
+    })
 
     return summary
   }
@@ -2364,25 +2428,20 @@ export const restoreSubscription = onCall(
         status: summary.status,
       },
     })
-    await context.teamRef.set(
-      {
-        billing: {
-          stripeCustomerId: customerId,
-          stripeSubscriptionId: updated.id,
-          stripeScheduleId: normalizeScheduleId(updated.schedule),
-          planKey: existingBilling.planKey ?? null,
-          interval: existingBilling.interval ?? null,
-          priceId: summary.priceId,
-          quantity: summary.quantity,
-          status: summary.status,
-          currentPeriodEnd: summary.currentPeriodEnd,
-          cancelAtPeriodEnd: summary.cancelAtPeriodEnd,
-          isEntitled: isEntitledStatus(summary.status),
-          updatedAt: FieldValue.serverTimestamp(),
-        },
-      },
-      { merge: true }
-    )
+    await setTeamBilling(context, {
+      stripeCustomerId: customerId,
+      stripeSubscriptionId: updated.id,
+      stripeScheduleId: normalizeScheduleId(updated.schedule),
+      planKey: existingBilling.planKey ?? null,
+      interval: existingBilling.interval ?? null,
+      priceId: summary.priceId,
+      quantity: summary.quantity,
+      status: summary.status,
+      currentPeriodEnd: summary.currentPeriodEnd,
+      cancelAtPeriodEnd: summary.cancelAtPeriodEnd,
+      isEntitled: isEntitledStatus(summary.status),
+      updatedAt: FieldValue.serverTimestamp(),
+    })
 
     return summary
   }
@@ -2474,10 +2533,11 @@ async function reconcileSeatQuantitiesBatch(
       ? state.lastTeamId
       : null
 
+  // `teamBilling/{teamId}`: doc id is the team id.
   let query = db
-    .collection("teams")
-    .where("billing.stripeSubscriptionId", "!=", null)
-    .orderBy("billing.stripeSubscriptionId")
+    .collection("teamBilling")
+    .where("stripeSubscriptionId", "!=", null)
+    .orderBy("stripeSubscriptionId")
     .orderBy(FieldPath.documentId())
     .limit(BILLING_RECONCILE_BATCH_SIZE)
 
@@ -2508,7 +2568,6 @@ async function reconcileSeatQuantitiesBatch(
         stripe,
         teamId: teamDoc.id,
         source: "scheduler.reconcile",
-        teamData: teamDoc.data() as Record<string, unknown>,
       })
       processed += 1
       if (result.updated) updated += 1
@@ -2523,9 +2582,7 @@ async function reconcileSeatQuantitiesBatch(
 
   const hasMore = teamsSnap.size === BILLING_RECONCILE_BATCH_SIZE
   const lastDoc = teamsSnap.docs[teamsSnap.docs.length - 1]
-  const lastDocBilling = getTeamBillingData(
-    lastDoc.data() as Record<string, unknown>
-  )
+  const lastDocBilling = lastDoc.data() as TeamBillingData
 
   await stateRef.set(
     {

@@ -382,6 +382,52 @@ export async function loadMcpAuthValue(
   return typeof value === "string" ? value : ""
 }
 
+/**
+ * Admin-SDK-only home of a webhook tool's header values, keyed by header
+ * name. Same no-rules model as `secrets/mcp`; the readable doc keeps names only.
+ */
+const webhookSecretRef = (teamId: string, id: string) =>
+  db.doc(`${integrationDocPath(teamId, id)}/secrets/webhook`)
+
+/** Stored webhook header values by name. Server-side callers only. */
+export async function loadWebhookHeaderValues(
+  teamId: string,
+  id: string
+): Promise<Record<string, string>> {
+  const values = (await webhookSecretRef(teamId, id).get()).get("values")
+  return isRecord(values)
+    ? Object.fromEntries(
+        Object.entries(values).filter(
+          (e): e is [string, string] => typeof e[1] === "string"
+        )
+      )
+    : {}
+}
+
+type WebhookAction = Extract<ToolAction, { kind: "httpWebhook" }>
+
+/**
+ * Split a webhook action into the doc copy (header values blanked) and the
+ * secret values. A blank submitted value keeps the stored one for that name.
+ */
+function splitWebhookHeaders(
+  action: WebhookAction,
+  stored: Record<string, string>
+): { action: WebhookAction; values: Record<string, string> } {
+  const values: Record<string, string> = {}
+  for (const h of action.headers) {
+    const value = h.value || stored[h.name] || ""
+    if (value) values[h.name] = value
+  }
+  return {
+    action: {
+      ...action,
+      headers: action.headers.map((h) => ({ name: h.name, value: "" })),
+    },
+    values,
+  }
+}
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value)
 }
@@ -926,6 +972,10 @@ export const createIntegration = onCall<CreateIntegrationRequest>(
     }
     const authValue = parsed.data.mcpAuthValue ?? ""
     const draftAction = parsed.data.spec.action
+    const webhook =
+      draftAction.kind === "httpWebhook"
+        ? splitWebhookHeaders(draftAction, {})
+        : null
     const id = await writeNewCustomDoc(teamId, auth.uid, {
       type: "tool",
       name: parsed.data.name ?? "",
@@ -936,11 +986,14 @@ export const createIntegration = onCall<CreateIntegrationRequest>(
         action:
           draftAction.kind === "mcp"
             ? { ...draftAction, hasAuth: authValue !== "" }
-            : draftAction,
+            : (webhook?.action ?? draftAction),
       } as ToolSpec,
     })
     if (draftAction.kind === "mcp" && authValue !== "") {
       await mcpSecretRef(teamId, id).set({ authValue })
+    }
+    if (webhook && Object.keys(webhook.values).length > 0) {
+      await webhookSecretRef(teamId, id).set({ values: webhook.values })
     }
     await logCreate(id, parsed.data.name ?? "")
     return { integration: await loadResolved(teamId, id) }
@@ -1145,9 +1198,32 @@ export const updateIntegration = onCall<UpdateIntegrationRequest>(
       } else if (cur?.action.kind === "mcp") {
         batch.delete(mcpSecretRef(teamId, integrationId))
       }
+      // Webhook header values: blank = keep the stored value for that name;
+      // names dropped from the form are dropped from the secret too.
+      if (nextAction?.kind === "httpWebhook" && parsed.data.spec?.action) {
+        const stored =
+          cur?.action.kind === "httpWebhook"
+            ? await loadWebhookHeaderValues(teamId, integrationId)
+            : {}
+        const { action, values } = splitWebhookHeaders(nextAction, stored)
+        updates.spec = {
+          ...((updates.spec as ToolSpec | undefined) ?? cur!),
+          action,
+        }
+        if (Object.keys(values).length > 0) {
+          batch.set(webhookSecretRef(teamId, integrationId), { values })
+        } else {
+          batch.delete(webhookSecretRef(teamId, integrationId))
+        }
+      } else if (
+        nextAction?.kind !== "httpWebhook" &&
+        cur?.action.kind === "httpWebhook"
+      ) {
+        batch.delete(webhookSecretRef(teamId, integrationId))
+      }
     }
 
-    // One batch: the secret and the doc's `hasAuth` land together or not at all.
+    // One batch: the secrets and the doc land together or not at all.
     batch.set(ref, updates, { merge: true })
     await batch.commit()
     invalidateIntegrationsCache(teamId)
@@ -1469,8 +1545,9 @@ export const deleteIntegration = onCall<DeleteIntegrationRequest>(
         "Built-in integrations can't be deleted — uninstall them instead."
       )
     }
-    // Subcollections don't cascade: drop an MCP secret with its tool.
+    // Subcollections don't cascade: drop the secrets with their tool.
     await mcpSecretRef(teamId, integrationId).delete()
+    await webhookSecretRef(teamId, integrationId).delete()
     await ref.delete()
     invalidateIntegrationsCache(teamId)
     // `before` preserves what the hard delete destroyed — the doc is gone,

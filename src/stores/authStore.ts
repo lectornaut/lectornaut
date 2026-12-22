@@ -20,15 +20,12 @@ import { queryClient } from "@/modules/queryClient"
 import { clearPersistedQueryCache } from "@/modules/queryPersister"
 import { syncCurrentUserAccountProfile } from "@/queries/userSettings"
 import { membershipPreferencesHydrationSchema } from "@/schemas/domain"
-import { useMembershipStore } from "@/stores/membershipStore"
-import { useTeamStore } from "@/stores/teamStore"
 import type {
   IMembershipPreferences,
   IUser,
   IUserPreferences,
   IUserProfile,
 } from "@/types/domain"
-import { isUserMembership } from "@/types/membership"
 import {
   getMembershipPreferencesRef,
   getUserPreferencesRef,
@@ -698,43 +695,6 @@ export const useAuthStore = defineStore("auth", () => {
     return uploadUserPhoto(currentUser.value.uid, file)
   }
 
-  async function deleteAccount(): Promise<void> {
-    if (!currentUser.value) return
-
-    const membershipStore = useMembershipStore()
-    const teamStore = useTeamStore()
-
-    try {
-      const allMemberships = await membershipStore.fetchUserMemberships()
-      for (const membership of allMemberships) {
-        const uid = currentUser.value.uid
-        if (membership.role === "owner") {
-          const members = await membershipStore.getMembersForTeam(
-            membership.teamId,
-            { fromServer: true }
-          )
-          const owners = members
-            .filter(isUserMembership)
-            .filter((m) => m.role === "owner")
-          // Sole owner → delete the team; otherwise just leave it.
-          if (owners.length === 1 && owners[0]?.userId === uid) {
-            await teamStore.deleteTeam(membership.teamId)
-          } else {
-            await membershipStore.removeMember(membership.teamId, uid)
-          }
-        } else {
-          await membershipStore.removeMember(membership.teamId, uid)
-        }
-      }
-
-      await currentUser.value.delete()
-      cleanup()
-    } catch (error) {
-      console.error("[authStore] Error deleting account:", error)
-      throw error
-    }
-  }
-
   return {
     // State
     currentUser,
@@ -761,7 +721,6 @@ export const useAuthStore = defineStore("auth", () => {
     setCurrentWorkspaceId,
     updateUserProfile,
     uploadProfilePhoto,
-    deleteAccount,
 
     // Lifecycle
     cleanup,

@@ -22,7 +22,11 @@ import { aiMiddlewares } from "./genkitMiddleware.js"
 import { Capabilities } from "./permissions.js"
 import { GENKIT_OPTS } from "./runtimeConfig.js"
 import { aiProviderSecrets } from "./secrets.js"
-import { assertWithinBudget, incrementTeamTokenUsage } from "./usageMetering.js"
+import {
+  assertWithinBudget,
+  flushUsageWrites,
+  incrementTeamTokenUsage,
+} from "./usageMetering.js"
 
 const EditWithAIInput = z.object({
   teamId: z.string().min(1),
@@ -106,9 +110,13 @@ export const editWithAI = onCall<EditWithAIRequest, Promise<string>, string>(
       abortSignal: response?.signal,
     })
 
-    for await (const chunk of stream) {
-      if (chunk.text) await response?.sendChunk(chunk.text)
+    try {
+      for await (const chunk of stream) {
+        if (chunk.text) await response?.sendChunk(chunk.text)
+      }
+      return (await final).text
+    } finally {
+      await flushUsageWrites()
     }
-    return (await final).text
   }
 )

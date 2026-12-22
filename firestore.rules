@@ -97,6 +97,7 @@ service cloud.firestore {
 
     function isInvitationRecipient(invitationEmail) {
       return isSignedIn()
+        && request.auth.token.email_verified == true
         && request.auth.token.email is string
         && invitationEmail is string
         && invitationEmail.trim().lower() == request.auth.token.email.trim().lower();

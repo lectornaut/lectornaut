@@ -39,12 +39,14 @@ import { loadTeamAgentConfig, type BotAgentConfig } from "./botAgentConfig.js"
 import { NODE_SCOPES } from "./domain.js"
 import { db } from "./firebase.js"
 import { ai } from "./genkitClient.js"
-import { redactText } from "./genkitMiddleware.js"
+import { redactText, type TurnUsage } from "./genkitMiddleware.js"
 import { GENKIT_OPTS } from "./runtimeConfig.js"
 import { aiProviderSecrets } from "./secrets.js"
 import { runStructuredGeneration } from "./structuredGeneration.js"
 import { extractPlainText } from "./tiptapText.js"
 import type { NodeType, WorkspaceNodeScope } from "./types.js"
+import { assertWithinBudget, meterTeamUsage } from "./usageMetering.js"
+import { assertNotExcluded } from "./workspaceRoles.js"
 
 // ===========================================================================
 // Schemas
@@ -329,7 +331,9 @@ async function runSummarize(
   // the inspector feature gate, so it passes the same object through to
   // avoid a second Firestore read. The chat-tool path omits it and we
   // load lazily here.
-  preloadedConfig?: BotAgentConfig
+  preloadedConfig?: BotAgentConfig,
+  // In a chat turn, the turn's meter (also feeds Workflows per-run usage).
+  meter?: (model: string, usage: TurnUsage) => void
 ): Promise<SummarizeNodeResult> {
   const node = await loadNodeForSummary(input)
   if (!node) {
@@ -377,6 +381,9 @@ async function runSummarize(
       temperature: 0.3,
       maxOutputTokens: agentConfig.maxOutputTokens,
     },
+    onUsage: meter
+      ? (u) => meter(agentConfig.model, u)
+      : meterTeamUsage(input.teamId, agentConfig.model),
   })) as SummarizeNodeOutput | undefined
 
   if (!output) {
@@ -426,6 +433,8 @@ export const summarizeNode = onCall<SummarizeNodeInput>(
     // Team membership gate — non-members shouldn't even learn whether
     // the node exists. `getMembershipRole` throws permission-denied.
     await getMembershipRole(input.teamId, auth.uid)
+    await assertNotExcluded(input.teamId, input.workspaceId, auth.uid)
+    await assertWithinBudget(input.teamId)
 
     // The inspector's summary surface is always available to members — the
     // membership gate above is the authoritative check (non-members never
@@ -456,6 +465,7 @@ export const summarizeNode = onCall<SummarizeNodeInput>(
 interface SummarizeToolContext {
   teamId?: string
   workspaceId?: string
+  meterUsage?: (model: string, usage: TurnUsage) => void
 }
 
 const summarizeToolInputSchema = z.object({
@@ -541,12 +551,16 @@ export const summarizeNodeTool = ai.defineTool(
     }
 
     try {
-      const result = await runSummarize({
-        teamId,
-        workspaceId,
-        scope: input.scope,
-        nodeId: input.nodeId,
-      })
+      const result = await runSummarize(
+        {
+          teamId,
+          workspaceId,
+          scope: input.scope,
+          nodeId: input.nodeId,
+        },
+        undefined,
+        ctx.meterUsage
+      )
       // PII scrub the model's prose output. The summary + keyPoints
       // are free-form text generated FROM the node's content, which
       // may itself have contained emails/phones the model decided to

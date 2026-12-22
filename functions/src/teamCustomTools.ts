@@ -15,6 +15,8 @@ import { HttpsError } from "firebase-functions/v2/https"
 import { tool, z } from "genkit/beta"
 import type { BotActionContext } from "./botBuiltinTools.js"
 import { searchWorkspaceNodesTool } from "./botRag.js"
+import { resolveToolPermission } from "./botToolPermissions.js"
+import { interpretResumedConfirmation } from "./connectionsCore.js"
 import { BOT_AGENT_MODELS, PLAN_FLOOR_MODEL } from "./domain.js"
 import {
   ai,
@@ -22,6 +24,9 @@ import {
   isAiModelProviderConfigured,
   resolveModel,
 } from "./genkitClient.js"
+import { aiMiddlewares } from "./genkitMiddleware.js"
+import { loadWebhookHeaderValues } from "./integrations.js"
+import { MCP_CONFIRM_KIND } from "./mcpTools.js"
 import { BlockedDestinationError, safeFetch } from "./safeFetch.js"
 import type { WorkspaceNodeScope } from "./types.js"
 
@@ -119,7 +124,8 @@ function fieldsToZodObject(
 function interpolateTemplate(
   template: string,
   input: Record<string, unknown>,
-  encode: (s: string) => string = (s) => s
+  encode: (s: string) => string = (s) => s,
+  encodeObject: (s: string) => string = encode
 ): string {
   return template.replace(
     /\{\{\s*([a-zA-Z_][a-zA-Z0-9_]*)\s*\}\}/g,
@@ -128,7 +134,7 @@ function interpolateTemplate(
       if (value === undefined || value === null) return ""
       if (typeof value === "object") {
         try {
-          return encode(JSON.stringify(value))
+          return encodeObject(JSON.stringify(value))
         } catch {
           return ""
         }
@@ -140,20 +146,35 @@ function interpolateTemplate(
 
 // ─── Action handlers ────────────────────────────────────────────────────────
 
+const webhookFailure = (error: string, status?: "declined") => ({
+  ok: false as const,
+  error,
+  ...(status ? { status } : {}),
+})
+
+/** Escape a value for a slot inside a JSON string literal. */
+const jsonEscape = (s: string) => JSON.stringify(s).slice(1, -1)
+
 async function executeHttpWebhook(
   action: Extract<CustomToolAction, { kind: "httpWebhook" }>,
-  input: Record<string, unknown>
+  input: Record<string, unknown>,
+  headerValues: Record<string, string>
 ): Promise<unknown> {
   const headers: Record<string, string> = {}
   for (const h of action.headers) {
-    headers[h.name] = interpolateTemplate(h.value, input)
+    headers[h.name] = interpolateTemplate(headerValues[h.name] ?? "", input)
   }
   let body: string | undefined
   if (action.method !== "GET") {
-    body = interpolateTemplate(action.bodyTemplate, input)
     if (!headers["Content-Type"] && !headers["content-type"]) {
       headers["Content-Type"] = "application/json"
     }
+    const contentType = headers["Content-Type"] ?? headers["content-type"]
+    // JSON bodies: model strings are escaped so they can't add or close keys;
+    // object values stay raw JSON, as before.
+    body = /json/i.test(contentType)
+      ? interpolateTemplate(action.bodyTemplate, input, jsonEscape, (s) => s)
+      : interpolateTemplate(action.bodyTemplate, input)
   }
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), action.timeoutMs)
@@ -251,6 +272,9 @@ async function executePromptTemplate(
     const result = await ai.generate({
       model: resolveModel(modelName),
       prompt,
+      use: aiMiddlewares({
+        onUsage: (u) => context?.meterUsage?.(modelName, u),
+      }),
     })
     return { text: result.text }
   } catch (err) {
@@ -342,7 +366,10 @@ function modelProvider(modelId: string): AiModelProvider | null {
  * what to send. Other action types take whatever the admin's input
  * schema specifies (or `{}` for a tool with no inputs).
  */
-export function buildCustomToolForChat(doc: TeamCustomToolDoc) {
+export function buildCustomToolForChat(
+  doc: TeamCustomToolDoc,
+  opts: { allowInterrupts: boolean }
+) {
   // For workspaceSearch tools we INJECT a `query` field so the model
   // always has a way to pass the natural-language search string. The
   // admin's input fields can still be added on top (e.g. an extra
@@ -385,12 +412,57 @@ export function buildCustomToolForChat(doc: TeamCustomToolDoc) {
       inputSchema: inputZod,
       outputSchema: z.any(),
     },
-    async (input, { context }) => {
+    async (input, { context, resumed, interrupt }) => {
       const ctx = context as BotActionContext | undefined
       const inputObj = input as Record<string, unknown>
       switch (doc.action.kind) {
-        case "httpWebhook":
-          return executeHttpWebhook(doc.action, inputObj)
+        case "httpWebhook": {
+          // Webhooks reach outside systems: same Ask/Automatic/Allow gate as MCP.
+          const decision = interpretResumedConfirmation(resumed)
+          if (decision === "declined") {
+            return webhookFailure(
+              "The user declined this call. Nothing was sent. Do not retry unless the user asks.",
+              "declined"
+            )
+          }
+          let permission
+          try {
+            permission = await resolveToolPermission({
+              mode: ctx?.toolPermissionMode,
+              resumedDecision: decision,
+              toolName: doc.name,
+              input,
+              evaluate: ctx?.evaluateToolPermission,
+            })
+          } catch (error) {
+            logger.error("[webhook] Tool permission evaluation failed", {
+              toolName: doc.name,
+              error,
+            })
+            return webhookFailure(
+              "Permission evaluation failed. Nothing was sent. Try again or switch Permissions to Ask."
+            )
+          }
+          if (permission.decision === "declined") {
+            return webhookFailure(
+              `Automatic permission denied: ${permission.reason}. Nothing was sent. Do not retry unless the user asks.`,
+              "declined"
+            )
+          }
+          if (permission.decision === "pending") {
+            if (!opts.allowInterrupts) {
+              return webhookFailure(
+                "This tool needs approval, and nobody can approve it in a background run. Set Permissions to Automatic or Allow to use it here."
+              )
+            }
+            interrupt({ confirm: MCP_CONFIRM_KIND })
+          }
+          return executeHttpWebhook(
+            doc.action,
+            inputObj,
+            await loadWebhookHeaderValues(doc.teamId, doc.id)
+          )
+        }
         case "constant":
           return executeConstant(doc.action)
         case "promptTemplate":

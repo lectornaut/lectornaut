@@ -242,6 +242,34 @@ export function meteringMiddleware(
   }
 }
 
+/**
+ * Re-checks the team budget before every model call after a turn's first
+ * (which the entry gate already checked), so turns admitted together can't
+ * each run many tool rounds past the cap. Ends the turn with a final message
+ * instead of throwing: a throw mid-turn surfaces as an opaque INTERNAL.
+ */
+export function budgetGuardMiddleware(
+  isExhausted: () => Promise<boolean>
+): ModelMiddleware {
+  let calls = 0
+  return async (req, next) => {
+    if (calls++ > 0 && (await isExhausted().catch(() => false))) {
+      return {
+        message: {
+          role: "model",
+          content: [
+            {
+              text: "Stopping here: this team just reached its monthly AI usage limit.",
+            },
+          ],
+        },
+        finishReason: "stop",
+      }
+    }
+    return next(req)
+  }
+}
+
 /** Message metadata key carrying how long the model reasoned, in seconds. */
 export const THINKING_SECONDS_METADATA_KEY = "lectornautThinkingSeconds"
 
@@ -393,6 +421,8 @@ export function aiMiddlewares(
      * surfaces that shouldn't meter.
      */
     onUsage?: (usage: TurnUsage) => void
+    /** Per-turn budget re-check between tool rounds (`budgetGuardMiddleware`). */
+    budgetExhausted?: () => Promise<boolean>
     /**
      * Model to switch to when the primary fails with a fallback-able status
      * (see `resolveFallbackModel`). `config` replaces the request's config —
@@ -402,6 +432,9 @@ export function aiMiddlewares(
   } = {}
 ): (ModelMiddlewareArgument | GenerateMiddlewareRef)[] {
   return [
+    ...(opts.budgetExhausted
+      ? [budgetGuardMiddleware(opts.budgetExhausted)]
+      : []),
     historyCompression(),
     loggingMiddleware,
     tokenBudgetMiddleware(opts.maxInputTokens ?? DEFAULT_MAX_INPUT_TOKENS),

@@ -9,9 +9,9 @@
  * usage against their active caps and throws `resource-exhausted` once either
  * cap is reached — covering interactive AND autonomous runs.
  *
- * NOTE: minor AI surfaces (summarize, compare, config generators) are not yet
- * metered — only chat turns, which dominate cost. Wire `onUsage` through their
- * `aiMiddlewares()` calls too when full-fidelity accounting is needed.
+ * One-shot surfaces (summarize, compare, config generators, prompt-template
+ * tools) pass `onUsage: meterTeamUsage(teamId, model)`; their callables gate
+ * with `assertWithinBudget` too.
  */
 
 import { FieldValue } from "firebase-admin/firestore"
@@ -24,6 +24,7 @@ import {
 } from "./billingConfig.js"
 import {
   MONTHLY_COST_CAP_MIN_CENTS,
+  effectivePlanKey,
   resolveEffectiveTokenAllowance,
 } from "./domain.js"
 import { db } from "./firebase.js"
@@ -48,7 +49,34 @@ function usageDocRef(
  * Fire-and-forget by contract: callers `void` it, and any failure is logged
  * rather than thrown — metering must never break or delay a chat turn.
  */
-export async function incrementTeamTokenUsage(
+export function incrementTeamTokenUsage(
+  teamId: string,
+  model: string | null | undefined,
+  inputTokens: number,
+  outputTokens: number
+): Promise<void> {
+  const write = recordTeamTokenUsage(teamId, model, inputTokens, outputTokens)
+  pendingUsageWrites.add(write)
+  void write.finally(() => pendingUsageWrites.delete(write))
+  return write
+}
+
+/** `onUsage` callback that meters one generation against the team's budget. */
+export const meterTeamUsage =
+  (teamId: string, model: string) =>
+  (u: { inputTokens: number; outputTokens: number }): void =>
+    void incrementTeamTokenUsage(teamId, model, u.inputTokens, u.outputTokens)
+
+/**
+ * Usage writes are fire-and-forget during a turn, but Cloud Functions may
+ * freeze the instance once the response is sent; handlers await this first.
+ */
+const pendingUsageWrites = new Set<Promise<void>>()
+export async function flushUsageWrites(): Promise<void> {
+  await Promise.allSettled([...pendingUsageWrites])
+}
+
+async function recordTeamTokenUsage(
   teamId: string,
   model: string | null | undefined,
   inputTokens: number,
@@ -112,10 +140,8 @@ export async function getTeamUsageAndBudget(
     // imports bot.ts, which imports this file) — avoids a load-order cycle.
     db.doc(`teams/${teamId}/settings/agent`).get(),
   ])
-  const billing = (teamSnap.data()?.billing ?? {}) as {
-    planKey?: PlanKey | null
-  }
-  const planKey: PlanKey = billing.planKey ?? "personal"
+  const planKey: PlanKey =
+    effectivePlanKey(teamSnap.data()?.billing) ?? "personal"
   const planAllowance = getPlanTokenAllowance(planKey)
   // Team-set soft cap (Settings → Usage). Only ever LOWERS the plan allowance.
   const teamCap = agentCfgSnap.data()?.monthlyTokenCap

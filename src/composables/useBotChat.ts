@@ -614,7 +614,7 @@ export function useBotChat(options?: BotChatOptions): BotChatContext {
   // Plan tier (shared MODEL_MIN_PLAN). The server's effective config already
   // forces locked models off; this keeps the picker honest before that
   // config has loaded and mirrors the server's per-turn clamp.
-  const { planKey } = storeToRefs(useBillingStore())
+  const { effectivePlan: planKey } = storeToRefs(useBillingStore())
   const teamDefaultMode = computed<BotChatMode>(
     () => teamAgentConfig.value.defaultMode ?? DEFAULT_BOT_CHAT_MODE
   )

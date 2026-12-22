@@ -56,7 +56,7 @@ import { isAdminRole } from "./permissions.js"
 import { adminViewExpiry } from "./privacyCore.js"
 import { SESSION_READ_CALLABLE_OPTS } from "./runtimeConfig.js"
 import { generateId } from "./utilities.js"
-import { resolveParticipation } from "./workspaceRoles.js"
+import { assertNotExcluded, resolveParticipation } from "./workspaceRoles.js"
 
 /** The three-part address every session callable needs to resolve one doc. */
 const sessionTargetSchema = z.object({
@@ -93,6 +93,7 @@ export const loadBotSession = defineCallable({
     const { teamId, workspaceId, sessionId } = input
 
     await getMembershipRole(teamId, auth.uid)
+    await assertNotExcluded(teamId, workspaceId, auth.uid)
 
     const existing = await readSessionDoc(teamId, workspaceId, sessionId)
     if (!existing) {
@@ -555,6 +556,7 @@ export const branchBotSession = defineCallable({
     const { teamId, workspaceId, sessionId, snapshotId } = input
 
     await getMembershipRole(teamId, auth.uid)
+    await assertNotExcluded(teamId, workspaceId, auth.uid)
     const sourceRef = db.doc(
       `teams/${teamId}/workspaces/${workspaceId}/botSessions/${sessionId}`
     )

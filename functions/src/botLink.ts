@@ -48,6 +48,7 @@ import { redactText } from "./genkitMiddleware.js"
 import { CALLABLE_OPTS } from "./runtimeConfig.js"
 import { extractPlainText } from "./tiptapText.js"
 import type { WorkspaceNodeScope } from "./types.js"
+import { assertNotExcluded } from "./workspaceRoles.js"
 
 // ===========================================================================
 // Shared types + constants
@@ -424,6 +425,7 @@ export const findRelatedNodes = onCall<FindRelatedNodesRequest>(
     // Membership gate — non-members shouldn't even learn whether the
     // node exists. `getMembershipRole` throws permission-denied.
     await getMembershipRole(data.teamId, auth.uid)
+    await assertNotExcluded(data.teamId, data.workspaceId, auth.uid)
 
     return runFindRelated({
       teamId: data.teamId,

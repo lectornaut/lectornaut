@@ -1,4 +1,4 @@
-use tauri::command;
+use tauri::{command, Runtime, WebviewWindow};
 use reqwest::Url;
 use tokio::io::AsyncWriteExt;
 
@@ -7,12 +7,31 @@ async fn remove_partial_download(target_path: &str) {
 }
 
 #[command]
-pub async fn download_url_to_path(url: String, target_path: String) -> Result<(), String> {
+pub async fn download_url_to_path<R: Runtime>(
+    window: WebviewWindow<R>,
+    url: String,
+    target_path: String,
+) -> Result<(), String> {
+    // Chat pop-outs render untrusted content; only the app windows may write files.
+    if !matches!(window.label(), "main" | "file") {
+        return Err("Downloads are not available from this window".into());
+    }
+
     let parsed_url = Url::parse(&url).map_err(|error| format!("Invalid download URL: {error}"))?;
 
-    match parsed_url.scheme() {
-        "https" | "http" => {}
-        scheme => return Err(format!("Unsupported download URL scheme: {scheme}")),
+    // Attachments are Firebase Storage download URLs only.
+    if parsed_url.scheme() != "https"
+        || !matches!(
+            parsed_url.host_str(),
+            Some("firebasestorage.googleapis.com" | "storage.googleapis.com")
+        )
+    {
+        return Err("Unsupported download URL".into());
+    }
+
+    // The path comes from the native save dialog, which always returns absolute paths.
+    if !std::path::Path::new(&target_path).is_absolute() {
+        return Err("Download target must be an absolute path".into());
     }
 
     let mut response = reqwest::Client::new()

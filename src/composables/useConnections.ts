@@ -84,7 +84,6 @@ const TAURI_LOOPBACK_REDIRECT_URI = "http://localhost:7878/connections-callback"
 
 interface TauriAuthorizationResult {
   code: string
-  state: string | null
 }
 
 /** Run the system-browser flow; resolve with code + the loopback redirect.
@@ -94,8 +93,8 @@ async function requestAuthorizationCodeTauri(
   app: ConnectionAppDescriptor,
   clientId: string
 ): Promise<{ code: string; redirectUri: string }> {
-  // CSRF binding: the redirect must echo our nonce or the code is discarded
-  // (a planted redirect to the loopback can't forge a code into our flow).
+  // CSRF binding: the Rust loopback only accepts a redirect echoing this
+  // `state`, so a forged request can't plant a code into our flow.
   const state = crypto.randomUUID()
   const result = await invokeLoopbackOAuth<TauriAuthorizationResult>(
     "authorize_oauth",
@@ -104,12 +103,10 @@ async function requestAuthorizationCodeTauri(
       client_id: clientId,
       redirect_uri: TAURI_LOOPBACK_REDIRECT_URI,
       scopes: app.scopes.join(" "),
-      extra_params: { ...app.authParams, state },
+      state,
+      extra_params: app.authParams,
     }
   )
-  if (result.state !== state) {
-    throw new Error("Authorization state mismatch — discarding the code.")
-  }
   return { code: result.code, redirectUri: TAURI_LOOPBACK_REDIRECT_URI }
 }
 

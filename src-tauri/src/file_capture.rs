@@ -309,9 +309,31 @@ pub fn set_file_capture_drag_enabled<R: Runtime>(
 }
 
 #[tauri::command]
-pub fn preview_file_path<R: Runtime>(app: tauri::AppHandle<R>, path: String) -> Result<(), String> {
+pub fn preview_file_path<R: Runtime>(
+    window: WebviewWindow<R>,
+    app: tauri::AppHandle<R>,
+    path: String,
+) -> Result<(), String> {
+    if !matches!(window.label(), "main" | "file") {
+        return Err("Preview is not available from this window".into());
+    }
     if !Path::new(&path).exists() {
         return Err(format!("File not found: {path}"));
+    }
+    // Never hand a launchable file to the OS handler. shortcut: extension
+    // denylist, not an allowlist of dropped paths (drops/dialog picks live in
+    // the webview); tighten if the OS handler ever becomes the weak link.
+    const LAUNCHABLE: &[&str] = &[
+        "app", "command", "sh", "bash", "zsh", "exe", "bat", "cmd", "com", "msi", "pkg", "dmg",
+        "scpt", "scptd", "terminal", "jar", "ps1", "vbs", "js", "jse", "wsf", "lnk", "scr",
+        "desktop", "workflow", "action", "appimage", "run", "py", "pl", "rb", "url", "webloc",
+    ];
+    let launchable = Path::new(&path)
+        .extension()
+        .and_then(|ext| ext.to_str())
+        .is_some_and(|ext| LAUNCHABLE.iter().any(|bad| ext.eq_ignore_ascii_case(bad)));
+    if launchable {
+        return Err("This file type can't be previewed".into());
     }
 
     app.opener()

@@ -52,7 +52,7 @@ export const getPlanTokenAllowance = (
 
 export function useTeamUsage() {
   const { currentTeamId } = storeToRefs(useAuthStore())
-  const { planKey } = storeToRefs(useBillingStore())
+  const { effectivePlan: planKey } = storeToRefs(useBillingStore())
   const { config } = storeToRefs(useAgentConfigStore())
   const { isOwner, isAdmin } = storeToRefs(useMembershipStore())
   const { workspaces } = storeToRefs(useWorkspaceStore())

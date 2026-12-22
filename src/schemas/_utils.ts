@@ -201,7 +201,7 @@ export function zodConverter<T extends DocumentData>(
  * Rules:
  *   - FieldValue sentinels (serverTimestamp, arrayUnion, increment, …)
  *     pass through without validation.
- *   - Dotted field paths like `"billing.stripeCustomerId"` pass through.
+ *   - Dotted field paths like `"billing.planKey"` pass through.
  *     Resolving nested schemas is complex and the benefit is small —
  *     Firestore security rules guard structural integrity.
  *   - Unknown keys warn (and pass).

@@ -419,6 +419,20 @@ const deleteAccount = async () => {
       return false
     }
 
+    // Deleting the auth user needs a sign-in from the last 5 minutes. Check it
+    // BEFORE leaving teams, so a stale session can't leave a half-deleted
+    // account (out of every team, but still signed up).
+    const { authTime } = await user.value!.getIdTokenResult()
+    if (Date.now() - Date.parse(authTime) > 5 * 60 * 1000) {
+      void handleAuthError(
+        Object.assign(new Error("Recent sign-in required"), {
+          code: "auth/requires-recent-login",
+        }),
+        t("settings.account.deleteAccount.failed")
+      )
+      return false
+    }
+
     // 2. Cleanup: Remove user from all teams
     for (const membership of membershipsToCheck) {
       await membershipStore.removeMember(membership.teamId, user.value!.uid)
@@ -768,9 +782,11 @@ const handleRevokeAll = async () => {
   try {
     const result = await revokeAllOtherSessions()
     toast.success(t("settings.account.devices.loggedOutAll"), {
-      description: t("settings.account.devices.loggedOutAllDesc", {
-        count: result.data.count,
-      }),
+      description: t(
+        "settings.account.devices.loggedOutAllDesc",
+        { count: result.data.count },
+        result.data.count
+      ),
     })
   } catch (error) {
     toast.error(t("settings.account.devices.failedLogoutAll"), {
