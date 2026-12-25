@@ -8,9 +8,8 @@ import {
   IconUsers,
 } from "@/data/icons"
 import { emitter } from "@/modules/mitt"
-import { getUserRef } from "@/utils/firebase/firebase-helpers"
-import { useDocumentQuery } from "@/utils/firebase/firebase-query"
-import { useCurrentUser } from "vuefire"
+import { useAuthStore } from "@/stores/authStore"
+import { storeToRefs } from "pinia"
 
 definePage({
   meta: {
@@ -23,13 +22,9 @@ definePage({
 
 const { t } = useI18n()
 
-const user = useCurrentUser()
-const userDocRef = computed(() =>
-  user.value ? getUserRef(user.value.uid) : null
-)
-const { data: userData } = useDocumentQuery(userDocRef)
-const isPublic = computed(() => userData.value?.isPublic ?? false)
-const username = computed(() => userData.value?.username ?? "")
+const { accountProfile, userProfile } = storeToRefs(useAuthStore())
+const isPublic = computed(() => userProfile.value?.isPublic ?? false)
+const username = computed(() => userProfile.value?.username ?? "")
 const {
   memberships,
   currentTeam,
@@ -48,8 +43,8 @@ const {
     <div class="bg-background mx-auto -mt-10 rounded-full border p-1">
       <AppAvatar
         class="size-20"
-        :src="user?.photoURL"
-        :name="user?.displayName"
+        :src="accountProfile?.photoURL"
+        :name="accountProfile?.displayName"
       />
     </div>
   </div>
@@ -57,7 +52,7 @@ const {
     class="mx-auto flex max-w-2xl flex-col items-center justify-center gap-2 p-4"
   >
     <h1 class="text-2xl font-bold tracking-tight">
-      {{ user?.displayName }}
+      {{ accountProfile?.displayName }}
     </h1>
     <Badge variant="secondary" as-child>
       <RouterLink

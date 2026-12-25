@@ -18,7 +18,7 @@
   },
   "functions": [
     {
-      "runtime": "nodejs22",
+      "runtime": "nodejs24",
       "source": "functions-deploy",
       "codebase": "default",
       "ignore": [

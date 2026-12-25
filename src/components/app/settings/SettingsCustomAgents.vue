@@ -4,6 +4,7 @@ import { useTeamAgents } from "@/composables/useTeamAgents"
 import { BOT_TOOL_CATALOG } from "@/data/botTools"
 import { IconAlertTriangle, IconSparkles } from "@/data/icons"
 import { useDismissGuard } from "@/composables/useDismissGuard"
+import { changedFields, hasChanges, rebaseDraft } from "@/helpers/drafts"
 import { emitter } from "@/modules/mitt"
 import { useAgentConfigStore } from "@/stores/agentConfigStore"
 import { useAuthStore } from "@/stores/authStore"
@@ -259,6 +260,8 @@ const cloneDraft = (source: ITeamAgent | null): AgentDraft => {
 }
 
 const draft = ref<AgentDraft>(cloneDraft(null))
+/** The saved agent `draft` was seeded from. */
+const baseline = ref<AgentDraft>(cloneDraft(null))
 
 /**
  * Mirrors `SettingsCustomAgentRow`'s `avatarSeedEffective` so the
@@ -278,23 +281,22 @@ const isDirty = computed(() => {
     return draft.value.name.trim().length > 0
   }
   if (!editingAgent.value) return false
-  return (
-    JSON.stringify(draft.value) !==
-    JSON.stringify(cloneDraft(editingAgent.value))
-  )
+  return hasChanges(draft.value, baseline.value)
 })
 
-// Re-seed when the selected agent changes. Deep watch so an upstream
-// Firestore update (the row's snapshot bumps while the dialog is open)
-// pulls fresh server state into the draft. Dirty-aware: when the user
-// has unsaved local edits, leave the draft alone — same guard pattern
-// used by `SettingsAi` / `SettingsAgents` against the shared config
-// store. Without this guard, a concurrent admin save (or even an echo
-// of our own pending save) would silently clobber the user's edits.
+// An upstream save (the row's snapshot bumps while the dialog is open) lands in
+// every field the user hasn't touched; their own edits stay.
 watch(
   editingAgent,
   (next) => {
-    if (!isDirty.value) draft.value = cloneDraft(next)
+    if (!next) return
+    const saved = cloneDraft(next)
+    draft.value = rebaseDraft(draft.value, baseline.value, saved, [
+      "promptSuffixes",
+      "tools",
+      "customTools",
+    ])
+    baseline.value = saved
   },
   { deep: true }
 )
@@ -531,6 +533,7 @@ const openEditor = (event: unknown): void => {
   }
   editingAgentId.value = agentId
   draft.value = cloneDraft(editingAgent.value)
+  baseline.value = cloneDraft(editingAgent.value)
   // Reset AI-mode state so a reopened dialog never shows a stale prompt,
   // preview receipt, or error from a previous session.
   activeTab.value = "prompt"
@@ -557,15 +560,14 @@ const handleEditorSave = async (): Promise<void> => {
   const payload = prepareDraftForSave()
   const target = editingAgent.value
   if (target) {
-    if (isBuiltInAgent.value) {
-      // Built-in personas have no per-team public profile (resolved from
-      // the platform registry), so the visibility flag never rides a
-      // divergence doc.
-      const { isPublic: _isPublic, ...patch } = payload
-      await update(target.id, patch)
-    } else {
-      await update(target.id, payload)
-    }
+    // Only what was edited here, so another admin's change survives.
+    const patch = changedFields(draft.value, baseline.value)
+    if (patch.customTools) patch.customTools = payload.customTools
+    // Built-in personas have no per-team public profile (resolved from
+    // the platform registry), so the visibility flag never rides a
+    // divergence doc.
+    if (isBuiltInAgent.value) delete patch.isPublic
+    await update(target.id, patch)
   } else {
     const created = await create(payload)
     if (!created) return

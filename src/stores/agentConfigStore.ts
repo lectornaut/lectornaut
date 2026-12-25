@@ -37,7 +37,7 @@ import { useAuthStore } from "@/stores/authStore"
 import type { IBotAgentConfig } from "@/types/domain"
 import { hasFirebaseErrorCode } from "@/utils/firebase/firebase-errors"
 import { defineStore, storeToRefs } from "pinia"
-import { ref, watch } from "vue"
+import { computed, ref, watch } from "vue"
 
 export const useAgentConfigStore = defineStore("agentConfig", () => {
   const authStore = useAuthStore()
@@ -73,6 +73,20 @@ export const useAgentConfigStore = defineStore("agentConfig", () => {
   const loadedTeamId = ref<string | null>(null)
 
   /**
+   * Whether `config` holds the active team's real settings. Until then it is
+   * the bundled defaults, which must never be edited or saved as the team's.
+   */
+  const isReady = computed(
+    () => !!currentTeamId.value && loadedTeamId.value === currentTeamId.value
+  )
+
+  const resetToDefaults = (): void => {
+    config.value = cloneDefaultConfig()
+    hasOverrides.value = false
+    loadedTeamId.value = null
+  }
+
+  /**
    * Fetch the active team's effective config and update state. Idempotent
    * for back-to-back calls — the in-flight fetch's `isLoading` already
    * blocks the UI, and the race guard handles late responses. Throws on
@@ -84,12 +98,11 @@ export const useAgentConfigStore = defineStore("agentConfig", () => {
     if (!teamId) {
       // No team selected — reset to bundled defaults so the form (and
       // any other consumer) doesn't show a stale team's values.
-      config.value = cloneDefaultConfig()
-      hasOverrides.value = false
-      loadedTeamId.value = null
+      resetToDefaults()
       loadError.value = null
       return
     }
+    if (loadedTeamId.value !== teamId) resetToDefaults()
     isLoading.value = true
     loadError.value = null
     try {
@@ -116,13 +129,14 @@ export const useAgentConfigStore = defineStore("agentConfig", () => {
       hasOverrides.value = data.hasOverrides
       loadedTeamId.value = teamId
     } catch (error) {
+      if (currentTeamId.value !== teamId) return
       console.error("[agentConfigStore] failed to load config:", error)
       loadError.value =
         error instanceof Error ? error.message : "Failed to load agent config."
       // Re-throw so wrappers can surface a toast with their own i18n.
       throw error
     } finally {
-      isLoading.value = false
+      if (currentTeamId.value === teamId) isLoading.value = false
     }
   }
 
@@ -139,6 +153,9 @@ export const useAgentConfigStore = defineStore("agentConfig", () => {
     const teamId = currentTeamId.value
     if (!teamId) {
       throw new Error("Cannot save agent config without an active team.")
+    }
+    if (!isReady.value) {
+      throw new Error("Cannot save agent config before it has loaded.")
     }
     if (isSaving.value) {
       throw new Error("Agent config save already in progress.")
@@ -185,6 +202,7 @@ export const useAgentConfigStore = defineStore("agentConfig", () => {
     config,
     hasOverrides,
     isLoading,
+    isReady,
     isSaving,
     loadError,
     loadedTeamId,

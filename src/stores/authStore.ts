@@ -15,6 +15,7 @@
  */
 
 import { updateOwnUserProfile as updateOwnUserProfileFn } from "@/composables/useFunctions"
+import { clearAccountStorage } from "@/helpers/accountStorage"
 import { toast } from "@/helpers/toast"
 import { queryClient } from "@/modules/queryClient"
 import { clearPersistedQueryCache } from "@/modules/queryPersister"
@@ -49,6 +50,7 @@ import { queryKeys } from "@/utils/firebase/firebase-query-keys"
 import {
   buildUpdatedAtBaseVersion,
   mutate,
+  mutateSetDocument,
 } from "@/utils/firebase/firebase-sync-engine"
 import type { User } from "firebase/auth"
 import { Timestamp } from "firebase/firestore"
@@ -211,6 +213,9 @@ export const useAuthStore = defineStore("auth", () => {
   // Profile is read straight from the realtime cache; updateUserProfile writes
   // its optimistic value into that same cache (held until the server ack).
   const userProfile = computed(() => firestoreUserProfile.value ?? null)
+  // Your own name and photo. The sign-in account's copy only refreshes on
+  // reload, so it stands in just until the saved profile has loaded.
+  const accountProfile = computed(() => userProfile.value ?? currentUser.value)
 
   // ── User preferences doc (carries currentTeamId + onboarding) ───────────────
   const userPreferencesDocRef = computed(() =>
@@ -479,6 +484,7 @@ export const useAuthStore = defineStore("auth", () => {
     confirmedMembershipPrefsTeamId.value = null
     ackedPreferencesUpdatedAtMillis = null
     clearHydrationCache()
+    clearAccountStorage()
     void clearPersistedQueryCache()
   }
 
@@ -647,6 +653,42 @@ export const useAuthStore = defineStore("auth", () => {
     )
   }
 
+  /** Your own settings in the current team, other than the open workspace. */
+  async function updateMembershipPreferences(
+    patch: Pick<IMembershipPreferences, "autoMemories" | "planPromptSkipped">
+  ): Promise<void> {
+    const preferencesRef = membershipPreferencesDocRef.value
+    if (!preferencesRef) return
+    const key = queryKeys.doc(preferencesRef.path)
+    const previous = queryClient.getQueryData<IMembershipPreferences>(key)
+    const teamId = currentTeamId.value
+    const shown = membershipPreferences.value
+    const next = { ...shown, ...patch }
+    await runWrite({
+      keys: [key],
+      apply: () => queryClient.setQueryData(key, next),
+      rollback: () => {
+        // The overlay picked up the change too, and shows when there's no doc.
+        if (currentTeamId.value === teamId) {
+          overlayMembershipPreferences.value = shown
+          persistMembershipPrefsForTeam(teamId, shown)
+        }
+        // `setQueryData` ignores undefined; read the saved settings instead.
+        if (previous === undefined) {
+          void queryClient.invalidateQueries({ queryKey: key, exact: true })
+        } else {
+          queryClient.setQueryData(key, previous)
+        }
+      },
+      fn: () =>
+        mutateSetDocument(preferencesRef, patch, {
+          source: "auth.updateMembershipPreferences",
+          merge: true,
+        }),
+      source: "auth.updateMembershipPreferences",
+    })
+  }
+
   // ── Profile editing ─────────────────────────────────────────────────────────
   async function updateUserProfile(
     updates: Partial<IUserProfile>
@@ -699,7 +741,9 @@ export const useAuthStore = defineStore("auth", () => {
     // State
     currentUser,
     userProfile,
+    accountProfile,
     userPreferences,
+    membershipPreferences,
     onboarding,
     isLoading,
 
@@ -719,6 +763,7 @@ export const useAuthStore = defineStore("auth", () => {
     setCurrentTeamIdLocal,
     setCurrentTeamId,
     setCurrentWorkspaceId,
+    updateMembershipPreferences,
     updateUserProfile,
     uploadProfilePhoto,
 

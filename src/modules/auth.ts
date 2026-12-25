@@ -20,7 +20,7 @@ import { resolveRedirect, router } from "@/modules/router"
 import { setDefaultUserData } from "@/queries/setDefaultUserData"
 import { syncCurrentUserAccountProfile } from "@/queries/userSettings"
 import { invoke } from "@tauri-apps/api/core"
-import { onOpenUrl } from "@tauri-apps/plugin-deep-link"
+import { getCurrent, onOpenUrl } from "@tauri-apps/plugin-deep-link"
 import type { FirebaseError } from "firebase/app"
 import {
   createUserWithEmailAndPassword,
@@ -160,30 +160,49 @@ export const sendAuthenticateEmail = async (email: string) => {
           id: "magic-link-wait",
           duration: Infinity,
         })
-
-        const unlisten = await onOpenUrl(async (urls) => {
-          const link = urls.find((u) => u.startsWith("lectornaut://verify"))
-          if (!link) return
-
-          unlisten()
-          toast.dismiss("magic-link-wait")
-
-          try {
-            if (isSignInWithEmailLink(auth, link)) {
-              const result = await signInWithEmailLink(auth, email, link)
-              emailForSignIn.value = null
-              finishAuthentication(result)
-            } else {
-              toast.error("Invalid sign-in link received")
-            }
-          } catch (error) {
-            console.error("Magic link verification failed:", error)
-            toast.error("Magic link verification failed. Please try again.")
-          }
-        })
       }
     })
     .catch((error) => handleAuthError(error, "sendAuthenticateEmail"))
+}
+
+/**
+ * Desktop: finish sign-in when an emailed link opens the app, whether it was
+ * already running or the link started it. Uses the email saved when the link
+ * was requested, so a restart in between doesn't lose it.
+ */
+export const listenForMagicLinks = async () => {
+  // The link that started the app is reported both ways, and again on reload.
+  let handled = ""
+
+  const signIn = async (urls: string[] | null) => {
+    const link = urls?.find((url) => url.startsWith("lectornaut://verify"))
+    const email = emailForSignIn.value
+    if (!link || link === handled || !email || auth.currentUser) return
+    handled = link
+    toast.dismiss("magic-link-wait")
+
+    if (!isSignInWithEmailLink(auth, link)) {
+      toast.error("Invalid sign-in link received")
+      return
+    }
+    try {
+      const result = await signInWithEmailLink(auth, email, link)
+      emailForSignIn.value = null
+      await finishAuthentication(result)
+    } catch (error) {
+      console.error("Magic link verification failed:", error)
+      // The link is still good: let another click try again.
+      if ((error as FirebaseError).code === "auth/network-request-failed") {
+        handled = ""
+      }
+      toast.error("Magic link verification failed. Please try again.")
+    }
+  }
+
+  // Until the saved session is restored, everyone looks signed out.
+  await auth.authStateReady()
+  await onOpenUrl(signIn)
+  await signIn(await getCurrent())
 }
 
 /**

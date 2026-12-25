@@ -204,6 +204,7 @@ watch(
             :read-only="editorReadOnly"
             :collaboration-doc="collabDoc"
             :collaboration-awareness="collabAwareness"
+            :seed-empty-doc="!collabSession?.hasSnapshot"
             :applier-status="collabSession?.isAgentApplier"
             :upload-file="uploadEditorFile"
             :stream-ai="streamEditorAI"

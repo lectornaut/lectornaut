@@ -7,6 +7,7 @@ import {
 import { useTeamActions } from "@/composables/useTeamActions"
 import { useWorkspaceActions } from "@/composables/useWorkspaceActions"
 import { emitter } from "@/modules/mitt"
+import { useAuthStore } from "@/stores/authStore"
 import { useBillingStore } from "@/stores/billingStore"
 import { useThemeStore } from "@/stores/themeStore"
 import { useUiPreferencesStore } from "@/stores/uiPreferencesStore"
@@ -46,42 +47,38 @@ const { canUseFeature } = billingStore
 
 const hasPaidPlan = computed(() => canUseFeature("paid"))
 
-const teamPlanGateSkipMap = useLocalStorage<Record<string, true>>(
-  "team-plan-gate-skip-map",
-  {}
-)
-
-const isPlanGateSkippedForCurrentTeam = computed(() => {
-  const teamId = currentTeam.value?.id
-  if (!teamId) return false
-  return Boolean(teamPlanGateSkipMap.value[teamId])
-})
+const authStore = useAuthStore()
+const { membershipPreferences, hasResolvedCurrentWorkspaceSelection } =
+  storeToRefs(authStore)
 
 const showTeamPlanSelector = computed(() => {
   if (!currentTeam.value?.id || !currentWorkspace.value?.id) return false
-  return !hasPaidPlan.value && !isPlanGateSkippedForCurrentTeam.value
+  // Until the saved choice has loaded, don't ask again.
+  if (!hasResolvedCurrentWorkspaceSelection.value) return false
+  return !hasPaidPlan.value && !membershipPreferences.value.planPromptSkipped
 })
 
-const skipTeamPlanGateForCurrentTeam = () => {
-  const teamId = currentTeam.value?.id
-  if (!teamId) return
+const setPlanPromptSkipped = (planPromptSkipped: boolean) =>
+  authStore
+    .updateMembershipPreferences({ planPromptSkipped })
+    .catch((error: unknown) => {
+      console.error("[AppShell] Failed to save the plan prompt choice:", error)
+    })
 
-  teamPlanGateSkipMap.value = {
-    ...teamPlanGateSkipMap.value,
-    [teamId]: true,
-  }
-}
+const skipTeamPlanGateForCurrentTeam = () => setPlanPromptSkipped(true)
 
+// A paid plan clears the choice, so the prompt is back if the plan ends. The
+// choice itself isn't watched: a failed write would undo and redo it forever.
 watch(
-  [() => currentTeam.value?.id, hasPaidPlan],
-  ([teamId, hasActive]) => {
-    if (!teamId || !hasActive || !teamPlanGateSkipMap.value[teamId]) {
-      return
+  [
+    () => currentTeam.value?.id,
+    hasPaidPlan,
+    hasResolvedCurrentWorkspaceSelection,
+  ],
+  ([, paid, resolved]) => {
+    if (paid && resolved && membershipPreferences.value.planPromptSkipped) {
+      void setPlanPromptSkipped(false)
     }
-
-    const nextSkippedMap = { ...teamPlanGateSkipMap.value }
-    delete nextSkippedMap[teamId]
-    teamPlanGateSkipMap.value = nextSkippedMap
   },
   { immediate: true }
 )

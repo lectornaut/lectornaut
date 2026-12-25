@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import { useWorkflowSubscription } from "@/composables/useTeamWorkflows"
+import { useWorkflowTriggerSummary } from "@/composables/useWorkflowTriggerSummary"
 import { runStatusDotClass, runStatusLabel } from "@/data/workflowRunConstants"
 import {
   IconArchive,
@@ -44,25 +45,7 @@ const last = computed(() =>
   props.workflow.audience === "personal" ? subscription.value : props.workflow
 )
 
-const dayNames = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
-const minuteToTime = (min: number): string =>
-  `${String(Math.floor(min / 60)).padStart(2, "0")}:${String(min % 60).padStart(2, "0")}`
-
-const triggerSummary = computed<string>(() => {
-  const tr = props.workflow.trigger
-  if (tr.type === "manual") return t("settings.workflows.triggerManual")
-  if (tr.type === "event")
-    return t("settings.workflows.triggerEvent", { scope: tr.scope })
-  const s = tr.schedule
-  if (s.type === "interval")
-    return t("settings.workflows.everyHours", { n: s.everyHours })
-  if (s.type === "daily")
-    return t("settings.workflows.daily", { time: minuteToTime(s.atMinuteUTC) })
-  return t("settings.workflows.weekly", {
-    day: dayNames[s.dayOfWeek],
-    time: minuteToTime(s.atMinuteUTC),
-  })
-})
+const triggerSummary = useWorkflowTriggerSummary()
 
 const lastRun = computed<string>(() => {
   const v = last.value?.lastRunAt
@@ -115,7 +98,7 @@ const toggleIcon = computed(() =>
               </Badge>
             </span>
             <span class="text-muted-foreground line-clamp-1 text-xs">
-              {{ triggerSummary }}
+              {{ triggerSummary(workflow) }}
               <template v-if="workflow.audience === 'personal'">
                 · {{ t("settings.workflows.audiencePersonal") }}
               </template>

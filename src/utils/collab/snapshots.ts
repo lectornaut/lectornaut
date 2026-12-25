@@ -86,11 +86,21 @@ interface SnapshotDoc {
   updatedAt: Timestamp
   updatedBy: string
   ydocBase64: string
+  /** The document held edits nobody had saved to the file yet. */
+  hasUnsavedEdits: boolean
+  /** The last agent edit this draft includes (see `loadAgentSeq`). */
+  agentSeq: number
+}
+
+export interface LoadedSnapshot {
+  update: Uint8Array
+  hasUnsavedEdits: boolean
+  agentSeq: number | null
 }
 
 export async function loadSnapshot(
   contentId: string
-): Promise<Uint8Array | null> {
+): Promise<LoadedSnapshot | null> {
   const snapshotRef = doc(firestore, "snapshots", contentId)
 
   // Server-authoritative read (NOT cache-first): the snapshot is mutated
@@ -109,15 +119,26 @@ export async function loadSnapshot(
     return null
   }
 
-  return base64ToBytes(data.ydocBase64)
+  return {
+    update: base64ToBytes(data.ydocBase64),
+    hasUnsavedEdits: data.hasUnsavedEdits === true,
+    agentSeq: data.agentSeq ?? null,
+  }
 }
 
+/**
+ * Saves the whole draft. The server merges it into the stored one, so a save
+ * that waited offline can't erase newer work, and refuses it if an agent has
+ * rewritten the file since `agentSeq`.
+ */
 export async function saveSnapshot(
   contentId: string,
   teamId: string,
   workspaceId: string,
   ydoc: Y.Doc,
-  userId: string
+  userId: string,
+  hasUnsavedEdits: boolean,
+  agentSeq: number
 ): Promise<void> {
   const stateUpdate = Y.encodeStateAsUpdate(ydoc)
 
@@ -139,6 +160,8 @@ export async function saveSnapshot(
       updatedAt: Timestamp.now(),
       updatedBy: userId,
       ydocBase64,
+      hasUnsavedEdits,
+      agentSeq,
     },
     { source: "collab.saveSnapshot", merge: true }
   )
@@ -152,6 +175,24 @@ export interface SnapshotManagerOptions {
   userId: string
   enabled?: boolean
   debounceMs?: number
+  /** Read at save time and stored with the snapshot. */
+  hasUnsavedEdits: () => boolean
+  /** The last agent edit in the document, read at save time. */
+  agentSeq: () => number
+  /**
+   * Whether this client persists the room's edits. Read when the debounce
+   * fires: a client that isn't the saver leaves the write to the one that is.
+   * Flush and teardown ignore it, so edits made just before a tab closes are
+   * written even if the saver hasn't got to them yet.
+   */
+  isSaver: () => boolean
+}
+
+const openManagers = new Set<SnapshotManager>()
+
+/** Persist every open document's pending edits now (used before sign-out). */
+export async function flushOpenSnapshots(): Promise<void> {
+  await Promise.all([...openManagers].map((manager) => manager.flush()))
 }
 
 export interface SnapshotManager {
@@ -232,7 +273,9 @@ export function createSnapshotManager(
           options.teamId,
           options.workspaceId,
           options.ydoc,
-          options.userId
+          options.userId,
+          options.hasUnsavedEdits(),
+          options.agentSeq()
         ),
       {
         id: `collab.snapshot.${options.contentId}`,
@@ -291,6 +334,10 @@ export function createSnapshotManager(
 
     saveTimer = setTimeout(() => {
       saveTimer = null
+      if (!options.isSaver()) {
+        dirty = false
+        return
+      }
       void runSave()
     }, debounceMs)
   }
@@ -331,6 +378,7 @@ export function createSnapshotManager(
       : undefined
 
   const destroy = async () => {
+    openManagers.delete(manager)
     stopBeforeUnload?.()
     stopPageHide?.()
     stopVisibilityChange?.()
@@ -358,9 +406,11 @@ export function createSnapshotManager(
     retryScheduler.cancel()
   }
 
-  return {
+  const manager: SnapshotManager = {
     scheduleSave,
     flush,
     destroy,
   }
+  openManagers.add(manager)
+  return manager
 }

@@ -39,8 +39,11 @@
     "effortDefault": "Default",
     "effortDefaultDescription": "Let the provider pick its standard depth",
     "effortLow": "Low",
+    "effortLowDescription": "Fastest replies, minimal reasoning",
     "effortMedium": "Medium",
+    "effortMediumDescription": "Balanced depth and speed",
     "effortHigh": "High",
+    "effortHighDescription": "Deepest reasoning, slower and pricier",
     "auto": "Auto",
     "agent": "Agent",
     "manual": "Manual",
@@ -1493,6 +1496,9 @@
       "emptyDescription": "When a member starts a chat in this workspace, it appears here."
     },
     "memory": {
+      "autoLabel": "Save memories from my chats",
+      "autoDescription": "Saves useful details after each reply, visible only to you. Applies to you in this team. Agents can still save a memory during a chat.",
+      "autoError": "Couldn't update automatic memories.",
       "memoriesLabel": "Workspace memories",
       "memoriesDescription": "Durable notes for this workspace. Yours are private until you share them; admins see other members' private memories only after a recorded admin view step. Agents recall the relevant ones before replying when Memory is on.",
       "noPermissionTitle": "Member access required",
@@ -1862,8 +1868,8 @@
       "triggerManual": "Manual",
       "triggerEvent": "On {scope} change",
       "everyHours": "Every {n}h",
-      "daily": "Daily at {time} UTC",
-      "weekly": "Weekly · {day} {time} UTC",
+      "daily": "Daily at {time}",
+      "weekly": "Weekly · {day} {time}",
       "runNow": "Run now",
       "edit": "Edit",
       "reset": "Reset to default",
@@ -1897,7 +1903,9 @@
       "schedWeekly": "Weekly",
       "every": "Every",
       "hours": "hours",
-      "atUTC": "At (UTC)",
+      "at": "At",
+      "time": "Time",
+      "timeZone": "Time zone",
       "eventScope": "Content to watch",
       "scopeWrite": "Write documents",
       "scopeCode": "Code files",
@@ -2649,72 +2657,74 @@
   },
   "landing": {
     "cta": {
-      "enter": "Enter",
-      "description": "track expenses, set goals, and save money."
+      "enterHint": "Press {key} to sign in or sign up",
+      "openHint": "Press {key} to open the app"
     },
     "overview": {
       "agentsTitle": "Agents",
-      "agentsDescription": "are the future of work. They can automate tasks, make decisions, and collaborate with humans.",
+      "agentsDescription": "read, write, and act for you, using the tools and connections you choose.",
       "createTitle": "Create",
-      "createDescription": "tasks, assign them to your Agents, and track their progress. You can focus on what matters most.",
-      "communicateTitle": "Communicate",
-      "communicateDescription": "with your Agents using natural language. No need to learn a new language or syntax.",
-      "commitmentPrefix": "Commitment to",
+      "createDescription": "documents, agents, tools, and workflows, on your own or with your team.",
+      "communicateTitle": "Chat",
+      "communicateDescription": "with your agents in plain language. There's no syntax to learn.",
+      "commitmentPrefix": "Committed to",
       "privacy": "privacy",
-      "privacyTooltip": "We don't sell your data. We don't show ads. We don't have investors. We are 100% bootstrapped.",
+      "privacyTooltip": "We don't sell your data, show ads, or train AI on your content.",
       "longevity": "longevity",
-      "longevityTooltip": "We've been around since 2017. We are a small team of passionate people. We are profitable. We are indie. We are here to stay.",
+      "longevityTooltip": "We're independent, profitable, and have been here since 2017.",
       "beauty": "beauty",
-      "beautyTooltip": "We care about design. We care about user experience. We care about you. We are not a faceless corporation. We are committed to your happiness.",
-      "watchBackstory": "Watch our backstory.",
-      "availableOn": "Available on the",
+      "beautyTooltip": "We sweat the details, so the app feels good to use every day.",
+      "availableOn": "Available on",
       "mac": "Mac",
       "windows": "Windows",
       "linux": "Linux",
       "ios": "iOS",
       "android": "Android",
-      "web": "Web",
+      "web": "the web",
       "downloadOnThe": "Download on the",
       "appStore": "App Store",
       "getItFrom": "Get it from",
       "microsoft": "Microsoft",
-      "downloadOn": "Download on",
+      "downloadOn": "Get it on",
       "flathub": "Flathub",
       "getItOn": "Get it on",
       "googlePlay": "Google Play",
       "open": "Open",
-      "templateApp": "template.app",
+      "templateApp": "lectornaut.com",
       "lovedBy": "Loved by",
       "users": "100K+ users"
     },
     "faq": {
       "tooltip": "FAQ",
-      "title": "Frequently Asked Questions",
-      "description": "Get answers to common questions.",
-      "enter": "Enter",
+      "title": "Frequently asked questions",
+      "description": "Answers about privacy, connections, models, and billing.",
       "items": {
-        "accessible": {
-          "title": "Is it accessible?",
-          "content": "Yes. It adheres to the WAI-ARIA design pattern."
+        "training": {
+          "title": "Do you train AI on my content?",
+          "content": "No. We don't use your content to train AI models, and we don't sell it or show ads."
         },
-        "unstyled": {
-          "title": "Is it unstyled?",
-          "content": "Yes. It's unstyled by default, giving you freedom over the look and feel."
+        "connections": {
+          "title": "What can I connect?",
+          "content": "Google Calendar, Google Drive, Gmail, and GitHub. You can disconnect them anytime in Settings."
         },
-        "animated": {
-          "title": "Can it be animated?",
-          "content": "Yes! You can use the transition prop to configure the animation."
+        "models": {
+          "title": "Which AI models can I use?",
+          "content": "It depends on your plan. The pricing page lists the models in each one."
+        },
+        "cancel": {
+          "title": "Can I cancel anytime?",
+          "content": "Yes. Cancel in Settings, and you'll keep access until the end of your billing period."
         }
       }
     },
     "header": {
-      "copyIcon": "Copy icon as .SVG",
-      "copyWordmark": "Copy wordmark as .SVG",
-      "downloadBrandKit": "Download brand kit as .ZIP",
+      "copyIcon": "Copy icon as SVG",
+      "copyWordmark": "Copy wordmark as SVG",
+      "downloadBrandKit": "Download brand kit (ZIP)",
       "openApp": "Open app",
       "getStarted": "Get started",
       "menu": "Menu",
-      "menuDescription": "All Lectornaut features and settings."
+      "menuDescription": "Browse Lectornaut pages, or change the theme and language."
     },
     "hero": {
       "line1": "Learn",
@@ -2727,47 +2737,47 @@
       "company": "Company",
       "pricing": "Pricing",
       "solutionGroups": {
-        "personal": "For Personal",
-        "professional": "For Professional",
-        "business": "For Business",
-        "enterprise": "For Enterprise"
+        "personal": "Personal",
+        "professional": "Professional",
+        "business": "Business",
+        "enterprise": "Enterprise"
       },
       "items": {
         "lectornaut": {
           "title": "Lectornaut",
-          "description": "The core platform for building AI agents"
+          "description": "Build and run AI agents"
         },
         "lectornaut-ai": {
           "title": "Lectornaut AI",
-          "description": "AI capabilities for your agents"
+          "description": "Chat with agents in plain language"
         },
         "lectornaut-cli": {
           "title": "Lectornaut CLI",
-          "description": "Command line interface for Lectornaut"
+          "description": "Use Lectornaut from the command line"
         },
         "lectornaut-sdk": {
           "title": "Lectornaut SDK",
-          "description": "Software Development Kit for Lectornaut"
+          "description": "Build with Lectornaut in your own code"
         },
         "lectornaut-teams": {
           "title": "Lectornaut Teams",
-          "description": "Collaborate with teams on Lectornaut"
+          "description": "Work together in shared workspaces"
         },
         "lectornaut-runs": {
           "title": "Lectornaut Runs",
-          "description": "Monitor and manage runs on Lectornaut"
+          "description": "See what your workflows did, and when"
         },
         "lectornaut-agents": {
           "title": "Lectornaut Agents",
-          "description": "Build and deploy AI agents"
+          "description": "Create agents for work you repeat"
         },
         "lectornaut-enterprise": {
           "title": "Lectornaut Enterprise",
-          "description": "Enterprise solutions for Lectornaut"
+          "description": "Single sign-on and unlimited workspaces"
         },
         "lectornaut-cloud": {
           "title": "Lectornaut Cloud",
-          "description": "Cloud solutions for Lectornaut"
+          "description": "Lectornaut, hosted for you"
         },
         "download": {
           "title": "Download",
@@ -2775,7 +2785,7 @@
         },
         "developers": {
           "title": "Developers",
-          "description": "Resources for developers"
+          "description": "Build on Lectornaut"
         },
         "documentation": {
           "title": "Documentation",
@@ -2783,7 +2793,7 @@
         },
         "blog": {
           "title": "Blog",
-          "description": "Insights and updates from team"
+          "description": "News and ideas from the team"
         },
         "changelog": {
           "title": "Changelog",
@@ -2791,30 +2801,19 @@
         },
         "customers": {
           "title": "Customers",
-          "description": "See how others use Lectornaut"
+          "description": "See how teams use Lectornaut"
         },
         "community": {
           "title": "Community",
-          "description": "Join the Lectornaut community"
-        },
-        "hyper": {
-          "title": "Hyper",
-          "description": "Hyper description"
-        },
-        "landing": {
-          "title": "Landing",
-          "subtitle": "Landing subtitle",
-          "wallOfLove": {
-            "photoBy": "Photo by"
-          }
+          "description": "Meet other people using Lectornaut"
         },
         "security": {
           "title": "Security",
-          "description": "Safety and security resources"
+          "description": "How we protect your data"
         },
         "help-center": {
-          "title": "Help Center",
-          "description": "Get help and support"
+          "title": "Help center",
+          "description": "Find answers or contact support"
         },
         "about-us": {
           "title": "About",
@@ -2826,7 +2825,7 @@
         },
         "contact-us": {
           "title": "Contact",
-          "description": "Get in touch with us"
+          "description": "Get in touch"
         }
       }
     },
@@ -2854,7 +2853,7 @@
         "professional": "Professional",
         "business": "Business",
         "enterprise": "Enterprise",
-        "nonprofit": "Non-Profit",
+        "nonprofit": "Nonprofit",
         "about": "About",
         "careers": "Careers",
         "contact": "Contact",
@@ -2866,12 +2865,13 @@
         "documentation": "Documentation",
         "blog": "Blog",
         "security": "Security",
-        "helpcenter": "Help Center",
+        "helpcenter": "Help center",
         "terms": "Terms",
         "privacy": "Privacy",
         "dpa": "DPA"
       }
-    }
+    },
+    "users": "Used by teams from startups to the Fortune 500."
   },
   "pages": {
     "start": {
@@ -3030,14 +3030,11 @@
     },
     "home": {
       "forYou": "For you",
-      "forTeam": "For team",
+      "forTeam": "For your team",
       "personal": "Personal",
-      "free": "Free for everyone",
       "professional": "Professional",
       "business": "Business",
       "enterprise": "Enterprise",
-      "contactUs": "Contact us",
-      "ai": "AI",
       "presets": {
         "today": "Today",
         "last7days": "Last 7 days",
@@ -3072,30 +3069,6 @@
       "tabs": {
         "overview": "Overview",
         "usage": "Usage"
-      },
-      "features": {
-        "personal": {
-          "notes": "Unlimited notes, up to 10 MB per note.",
-          "ai": "Basic AI model and features.",
-          "storage": "100 MB storage."
-        },
-        "professional": {
-          "notes": "Unlimited notes.",
-          "ai": "Smarter AI with more features.",
-          "storage": "Limitless storage for images and files."
-        },
-        "business": {
-          "notes": "Unlimited notes, up to 100 MB per note.",
-          "ai": "Smarter AI with more features.",
-          "storage": "1 GB storage.",
-          "team": "Team collaboration features."
-        },
-        "enterprise": {
-          "notes": "Unlimited notes.",
-          "ai": "Smarter AI with more features.",
-          "storage": "Limitless storage for images and files.",
-          "team": "Team collaboration features."
-        }
       }
     },
     "profile": {
@@ -3239,7 +3212,9 @@
       "dialog": {
         "title": "Log out?",
         "description": "You'll be redirected to the sign-in page.",
-        "logout": "Log out"
+        "logout": "Log out",
+        "logoutAnyway": "Log out anyway",
+        "unsynced": "{n} change hasn't synced and will be lost if you log out now. Check your connection first. | {n} changes haven't synced and will be lost if you log out now. Check your connection first."
       }
     },
     "join": {
@@ -3445,7 +3420,8 @@
         "inviteResent": "Invitation resent",
         "resendFailed": "Couldn't resend invitation",
         "agentsAdded": "Added {count} agent | Added {count} agents",
-        "agentsPartial": "Couldn't add {failed} agent | Couldn't add {failed} agents"
+        "agentsPartial": "Couldn't add {failed} agent | Couldn't add {failed} agents",
+        "updated": "Team updated"
       },
       "actions": {
         "create": "Create",
@@ -3598,6 +3574,7 @@
     "workspaceDialog": {
       "createTitle": "Create Workspace",
       "editTitle": "Edit Workspace",
+      "updated": "Workspace updated",
       "createDescription": "Keep a separate set of content within this team.",
       "editDescription": "Update workspace details.",
       "photoLabel": "Photo",
@@ -3971,9 +3948,9 @@
     },
     "landing": {
       "qrCode": {
-        "alt": "QR code",
+        "alt": "QR code to get the Lectornaut app",
         "title": "Get the app",
-        "description": "Scan the QR code to download the app",
+        "description": "Scan the code with your phone's camera.",
         "scan": "Scan to get the app"
       },
       "wallOfLove": {

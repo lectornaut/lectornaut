@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import { BotChatContextKey } from "@/composables/useBotChat"
+import { useIsChatPinned } from "@/composables/useBotSessionActions"
 import { useBotSessionFilter } from "@/composables/useBotSessionFilter"
 import {
   IconArchive,
@@ -31,7 +32,7 @@ const { t } = useI18n()
 // filter state doesn't leak into the inspector's Bot tab (or vice
 // versa). Each composable call returns a fresh, independently reactive
 // piece of state.
-const filter = useBotSessionFilter()
+const filter = useBotSessionFilter("chats")
 
 const rawMySessions = computed(() => botChat?.mySessions.value ?? [])
 const rawArchivedMySessions = computed(
@@ -131,21 +132,24 @@ const groupLabel = (key: string): string => {
   return t("labels.history")
 }
 
-const isPinned = (session: IBotSession) => !!session.pinnedAt
+const isPinned = useIsChatPinned()
 
 // Pinned chats are hoisted into their own bucket ahead of whatever
 // `groupBy` produces, so "Pinned" stays at the top regardless of the
 // active view option. They're removed from the normal groups first —
-// a pinned chat appearing twice would be worse than not pinning it.
+// a pinned chat appearing twice would be worse than not pinning it. A
+// teammate's shared chat you pinned joins the same bucket.
 const myGroups = computed(() => {
-  const pinned = mySessions.value.filter(isPinned)
+  const pinned = [...mySessions.value, ...sharedSessions.value].filter(isPinned)
   const groups = filter.groupSessions(
     mySessions.value.filter((s) => !isPinned(s))
   )
   if (pinned.length === 0) return groups
   return [{ key: "pinned", items: filter.sortSessions(pinned) }, ...groups]
 })
-const sharedGroups = computed(() => filter.groupSessions(sharedSessions.value))
+const sharedGroups = computed(() =>
+  filter.groupSessions(sharedSessions.value.filter((s) => !isPinned(s)))
+)
 
 const hasAnyRawSessions = computed(
   () =>
@@ -219,7 +223,7 @@ const onArchiveToggle = (session: IBotSession) => {
 }
 
 const onPinToggle = (session: IBotSession) => {
-  void botChat?.pinSession(session.id, !session.pinnedAt)
+  void botChat?.pinSession(session.id, !isPinned(session))
 }
 
 // ── Finder-style multi-select ───────────────────────────────────────────────
@@ -227,7 +231,7 @@ const onPinToggle = (session: IBotSession) => {
 // ⌘/Ctrl-click toggles a chat into the selection, Shift-click selects the
 // visible range from the anchor; a plain click clears it and opens the chat.
 // Only my own chats (active + archived) are selectable: shared chats belong
-// to other members and carry no row actions. Bulk actions live in the
+// to other members, so all you can do with one is pin it. Bulk actions live in the
 // "N selected" footer menu; row menus keep acting on their own chat.
 
 // Group open state, so Shift ranges skip rows inside collapsed groups.
@@ -254,7 +258,8 @@ const ownById = computed(
 const visibleOwnIds = computed(() => [
   ...myGroups.value
     .filter((g) => isGroupOpen(`mine-${g.key}`))
-    .flatMap((g) => g.items.map((s) => s.id)),
+    .flatMap((g) => g.items.map((s) => s.id))
+    .filter((id) => ownById.value.has(id)),
   ...(isGroupOpen("archived") ? archivedMySessions.value.map((s) => s.id) : []),
 ])
 
@@ -465,7 +470,7 @@ const submitBulkDelete = async () => {
           </Button>
         </div>
 
-        <template v-if="mySessions.length > 0">
+        <template v-if="myGroups.length > 0">
           <SidebarGroup v-for="group in myGroups" :key="`mine-${group.key}`">
             <Collapsible
               :open="isGroupOpen(`mine-${group.key}`)"
@@ -537,22 +542,24 @@ const submitBulkDelete = async () => {
                                 : t("actions.pin")
                             }}
                           </ContextMenuItem>
-                          <ContextMenuItem @click="openRename(item)">
-                            <IconPencil />
-                            {{ t("actions.rename") }}
-                          </ContextMenuItem>
-                          <ContextMenuItem @click="onArchiveToggle(item)">
-                            <IconArchive />
-                            {{ t("ai.archive") }}
-                          </ContextMenuItem>
-                          <ContextMenuSeparator />
-                          <ContextMenuItem
-                            variant="destructive"
-                            @click="openDelete(item)"
-                          >
-                            <IconTrash2 />
-                            {{ t("actions.delete") }}
-                          </ContextMenuItem>
+                          <template v-if="ownById.has(item.id)">
+                            <ContextMenuItem @click="openRename(item)">
+                              <IconPencil />
+                              {{ t("actions.rename") }}
+                            </ContextMenuItem>
+                            <ContextMenuItem @click="onArchiveToggle(item)">
+                              <IconArchive />
+                              {{ t("ai.archive") }}
+                            </ContextMenuItem>
+                            <ContextMenuSeparator />
+                            <ContextMenuItem
+                              variant="destructive"
+                              @click="openDelete(item)"
+                            >
+                              <IconTrash2 />
+                              {{ t("actions.delete") }}
+                            </ContextMenuItem>
+                          </template>
                         </ContextMenuContent>
                       </ContextMenu>
 
@@ -590,32 +597,34 @@ const submitBulkDelete = async () => {
                                 }}
                                 <DropdownMenuShortcut>P</DropdownMenuShortcut>
                               </DropdownMenuItem>
-                              <DropdownMenuItem
-                                data-hotkey="r"
-                                @click="openRename(item)"
-                              >
-                                <IconPencil />
-                                {{ t("actions.rename") }}
-                                <DropdownMenuShortcut>R</DropdownMenuShortcut>
-                              </DropdownMenuItem>
-                              <DropdownMenuItem
-                                data-hotkey="a"
-                                @click="onArchiveToggle(item)"
-                              >
-                                <IconArchive />
-                                {{ t("ai.archive") }}
-                                <DropdownMenuShortcut>A</DropdownMenuShortcut>
-                              </DropdownMenuItem>
-                              <DropdownMenuSeparator />
-                              <DropdownMenuItem
-                                variant="destructive"
-                                data-hotkey="backspace delete"
-                                @click="openDelete(item)"
-                              >
-                                <IconTrash2 />
-                                {{ t("actions.delete") }}
-                                <DropdownMenuShortcut>⌫</DropdownMenuShortcut>
-                              </DropdownMenuItem>
+                              <template v-if="ownById.has(item.id)">
+                                <DropdownMenuItem
+                                  data-hotkey="r"
+                                  @click="openRename(item)"
+                                >
+                                  <IconPencil />
+                                  {{ t("actions.rename") }}
+                                  <DropdownMenuShortcut>R</DropdownMenuShortcut>
+                                </DropdownMenuItem>
+                                <DropdownMenuItem
+                                  data-hotkey="a"
+                                  @click="onArchiveToggle(item)"
+                                >
+                                  <IconArchive />
+                                  {{ t("ai.archive") }}
+                                  <DropdownMenuShortcut>A</DropdownMenuShortcut>
+                                </DropdownMenuItem>
+                                <DropdownMenuSeparator />
+                                <DropdownMenuItem
+                                  variant="destructive"
+                                  data-hotkey="backspace delete"
+                                  @click="openDelete(item)"
+                                >
+                                  <IconTrash2 />
+                                  {{ t("actions.delete") }}
+                                  <DropdownMenuShortcut>⌫</DropdownMenuShortcut>
+                                </DropdownMenuItem>
+                              </template>
                             </DropdownMenuContent>
                           </DropdownMenu>
                         </Tooltip>
@@ -628,7 +637,7 @@ const submitBulkDelete = async () => {
           </SidebarGroup>
         </template>
 
-        <template v-if="sharedSessions.length > 0">
+        <template v-if="sharedGroups.length > 0">
           <Separator class="my-1" />
           <SidebarGroup
             v-for="group in sharedGroups"
@@ -654,38 +663,82 @@ const submitBulkDelete = async () => {
                       :key="item.id"
                       class="group/history relative"
                     >
-                      <SidebarMenuButton
-                        :is-active="isRowActive(item.id)"
-                        class="h-auto items-start gap-2 py-2"
-                        @click="onRowClick(item, $event)"
-                      >
-                        <span class="flex min-w-0 grow flex-col">
-                          <span class="flex items-center gap-2">
-                            <span class="truncate text-sm">
-                              {{ item.title || t("ai.untitledSession") }}
-                            </span>
-                            <Tooltip>
-                              <TooltipTrigger as-child>
-                                <IconUsers
-                                  class="text-muted-foreground shrink-0"
-                                />
-                              </TooltipTrigger>
-                              <TooltipContent>
-                                {{ t("ai.visibilityShared") }}
-                              </TooltipContent>
-                            </Tooltip>
-                          </span>
-                          <span
-                            v-if="item.preview"
-                            class="text-muted-foreground line-clamp-1 text-xs wrap-anywhere"
+                      <ContextMenu>
+                        <ContextMenuTrigger as-child>
+                          <SidebarMenuButton
+                            :is-active="isRowActive(item.id)"
+                            class="h-auto items-start gap-2 py-2 pr-3.5"
+                            @click="onRowClick(item, $event)"
                           >
-                            {{ item.preview }}
-                          </span>
-                        </span>
-                        <span class="text-muted-foreground shrink-0 text-xs">
-                          {{ formatRelative(sessionDate(item)) }}
-                        </span>
-                      </SidebarMenuButton>
+                            <span class="flex min-w-0 grow flex-col">
+                              <span class="flex items-center gap-2">
+                                <span class="truncate text-sm">
+                                  {{ item.title || t("ai.untitledSession") }}
+                                </span>
+                                <Tooltip>
+                                  <TooltipTrigger as-child>
+                                    <IconUsers
+                                      class="text-muted-foreground shrink-0"
+                                    />
+                                  </TooltipTrigger>
+                                  <TooltipContent>
+                                    {{ t("ai.visibilityShared") }}
+                                  </TooltipContent>
+                                </Tooltip>
+                              </span>
+                              <span
+                                v-if="item.preview"
+                                class="text-muted-foreground line-clamp-1 text-xs wrap-anywhere"
+                              >
+                                {{ item.preview }}
+                              </span>
+                            </span>
+                            <span
+                              class="text-muted-foreground shrink-0 text-xs"
+                            >
+                              {{ formatRelative(sessionDate(item)) }}
+                            </span>
+                          </SidebarMenuButton>
+                        </ContextMenuTrigger>
+                        <ContextMenuContent>
+                          <ContextMenuItem @click="onPinToggle(item)">
+                            <IconPin />
+                            {{ t("actions.pin") }}
+                          </ContextMenuItem>
+                        </ContextMenuContent>
+                      </ContextMenu>
+                      <TooltipProvider>
+                        <Tooltip>
+                          <DropdownMenu>
+                            <TooltipTrigger as-child>
+                              <DropdownMenuTrigger as-child>
+                                <Button
+                                  :aria-label="t('ai.chatActions')"
+                                  variant="ghost"
+                                  size="icon-xs"
+                                  class="absolute top-2 right-2 opacity-0 group-hover/history:opacity-100 focus-visible:opacity-100 data-[state=open]:opacity-100"
+                                  @click.stop
+                                >
+                                  <IconMoreHorizontal />
+                                </Button>
+                              </DropdownMenuTrigger>
+                            </TooltipTrigger>
+                            <TooltipContent>{{
+                              t("ai.chatActions")
+                            }}</TooltipContent>
+                            <DropdownMenuContent align="end">
+                              <DropdownMenuItem
+                                data-hotkey="p"
+                                @click="onPinToggle(item)"
+                              >
+                                <IconPin />
+                                {{ t("actions.pin") }}
+                                <DropdownMenuShortcut>P</DropdownMenuShortcut>
+                              </DropdownMenuItem>
+                            </DropdownMenuContent>
+                          </DropdownMenu>
+                        </Tooltip>
+                      </TooltipProvider>
                     </SidebarMenuItem>
                   </SidebarMenu>
                 </SidebarGroupContent>

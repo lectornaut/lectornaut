@@ -8,6 +8,7 @@ import {
   BOT_CHAT_MODES,
   BOT_CHAT_ROLES,
   BOT_SESSION_VISIBILITIES,
+  BOT_TOOL_PERMISSION_MODES,
   CONNECTION_PROVIDERS,
   INTEGRATION_SOURCES,
   INTEGRATION_TYPES,
@@ -212,7 +213,14 @@ export const groupSchema = z.object({
 // ─── Membership-scoped preferences ───────────────────────────────────────────
 
 export const membershipPreferencesSchema = z.object({
-  currentWorkspaceId: z.string().nullable(),
+  /** Null until a workspace is picked; the other settings can come first. */
+  currentWorkspaceId: z.string().nullable().default(null),
+  /** False once the member turned off automatic memories for themselves. */
+  autoMemories: z.boolean().optional(),
+  /** The member chose to continue without a paid plan. */
+  planPromptSkipped: z.boolean().optional(),
+  /** Chats this member pinned, by session id. Written by `pinBotSession`. */
+  pinnedChats: z.record(z.string(), z.boolean()).optional(),
   updatedAt: timestampSchema.optional(),
 })
 
@@ -869,8 +877,6 @@ export const botSessionSchema = z.object({
   updatedAt: timestampSchema.optional(),
   /** Set when archived; null/undefined when active. */
   archivedAt: timestampSchema.nullable().optional(),
-  /** Set when pinned; null/undefined when not. Drives the "Pinned" group. */
-  pinnedAt: timestampSchema.nullable().optional(),
   /**
    * Composite key `${ownerUid}:${scope}:${nodeId}` for single-equality
    * Firestore queries against the chat's pinned node. Written once on
@@ -896,39 +902,31 @@ export const botSessionSchema = z.object({
     )
     .optional(),
   /**
-   * Most recent turn's mode. Written by `FirestoreBotSessionStore.save`
-   * on every save and overwritten by subsequent turns. Drives the
-   * mode filter in the history sidebar.
+   * The chat's settings, restored by the composer when the chat is opened.
+   * Set when the chat is created, then saved by `updateBotSessionSettings` as
+   * the user picks them. The history sidebar also filters by `lastMode`.
    */
-  lastMode: z.enum(["auto", "agent", "manual"]).optional(),
+  lastMode: z.enum(BOT_CHAT_MODES).optional(),
   /**
-   * Most recent turn's model. Written by `FirestoreBotSessionStore.save`
-   * on every save and overwritten by subsequent turns. Used to rehydrate
-   * the composer's model picker when the user re-opens a chat, so the
-   * conversation continues on whichever model the last turn ran on
-   * (rather than snapping back to the team's admin default each visit).
-   * The server validates against the team's current provider/model allowlist
-   * before writing, so a model an admin has since disabled cannot be
-   * persisted further (the next send falls back to the team default
-   * and overwrites this field accordingly).
+   * As picked; the server clamps to the team's allowlist at dispatch.
    * `.catch(undefined)`: the model catalog retires ids on every refresh, so
-   * a chat last run on a retired model reads as "no model" and the picker
+   * a chat set to a retired model reads as "no model" and the picker
    * falls back to the team default.
    */
   lastModel: botAgentModelSchema.optional().catch(undefined),
-  /**
-   * Most recent turn's reasoning-effort pick. Written by
-   * `FirestoreBotSessionStore.save` with `lastModel`'s overwrite-on-save
-   * shape, plus an explicit-null state meaning "user chose Default".
-   * Rehydrates the composer's Effort submenu on session re-open.
-   */
+  /** `null` = provider default. */
   lastEffort: botChatEffortSchema.nullable().optional(),
   /**
-   * Currently active custom agent for this session. `null` (or absent)
-   * means the team's default bot persona handles every turn. Set by the
-   * client via `sendBotMessage.activeAgentId`; persisted server-side by
-   * `FirestoreBotSessionStore.save` so re-opens restore the same agent
-   * across page reloads / device switches.
+   * Whether tool actions ask first, by member uid. Per member because tools
+   * act through the sender's own accounts: in a shared chat, one member's
+   * "allow" must not apply to another. Absent = "ask".
+   */
+  toolPermissionModes: z
+    .record(z.string(), z.enum(BOT_TOOL_PERMISSION_MODES))
+    .optional(),
+  /**
+   * Custom agent driving this chat; `null` or absent means the team's default
+   * persona. A `transferToAgent` handoff also writes it.
    *
    * Tombstone safety: if the referenced agent is later archived, the
    * server falls back to the default at dispatch time and the doc field
@@ -948,12 +946,14 @@ export const workflowScheduleSchema = z.discriminatedUnion("type", [
   }),
   z.object({
     type: z.literal("daily"),
-    atMinuteUTC: z.number().int().min(0).max(1439),
+    atMinute: z.number().int().min(0).max(1439),
+    timeZone: z.string(),
   }),
   z.object({
     type: z.literal("weekly"),
     dayOfWeek: z.number().int().min(0).max(6),
-    atMinuteUTC: z.number().int().min(0).max(1439),
+    atMinute: z.number().int().min(0).max(1439),
+    timeZone: z.string(),
   }),
 ])
 

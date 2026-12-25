@@ -3,6 +3,7 @@ import type { WorkspaceNodeScope } from "@/types/nodes"
 import {
   collection,
   doc,
+  getDoc,
   onSnapshot,
   query,
   where,
@@ -259,6 +260,15 @@ export interface AgentRelayState {
   byName: string
   seq: number
   updatedAt?: Timestamp
+}
+
+/** The number of the last agent edit made to a document; 0 when there is none. */
+export async function loadAgentSeq(contentId: string): Promise<number> {
+  const snap = await getDoc(
+    doc(firestore, "signaling", contentId, "agentRelay", "state")
+  )
+  const seq: unknown = snap.get("seq")
+  return typeof seq === "number" ? seq : 0
 }
 
 export function subscribeAgentRelay(

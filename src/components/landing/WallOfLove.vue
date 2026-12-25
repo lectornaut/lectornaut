@@ -75,7 +75,7 @@ const works: Artwork[] = [
             <img
               :src="artwork.art"
               :alt="`${t('components.landing.wallOfLove.photoBy')} ${artwork.artist}`"
-              class="aspect-video w-full object-cover"
+              class="rounded-item aspect-video w-full object-cover"
             />
           </div>
           <figcaption class="text-muted-foreground pt-2">

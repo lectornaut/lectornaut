@@ -18,37 +18,41 @@ useHotkey("Enter", () => {
 
 <template>
   <div
-    class="before:from-background fixed inset-x-0 bottom-0 z-20 flex flex-col items-center justify-center gap-6 p-4 before:absolute before:inset-0 before:bg-linear-to-t before:backdrop-blur-2xl before:[mask:linear-gradient(transparent,black_95%)]"
+    class="before:from-background pointer-events-none fixed inset-x-0 bottom-0 z-20 flex justify-center p-4 before:absolute before:inset-0 before:bg-linear-to-t before:backdrop-blur-2xl before:[mask:linear-gradient(transparent,black_95%)]"
   >
     <div
-      class="bg-background/5 flex items-center gap-1.5 rounded-full border p-1.5 shadow-xl backdrop-blur-2xl"
+      class="bg-background/5 mb-safe-bottom pointer-events-auto flex items-center gap-1.5 rounded-full border p-1.5 shadow-xl backdrop-blur-2xl"
     >
       <TooltipProvider>
         <Tooltip>
-          <TooltipTrigger as-child>
-            <Button v-if="!isUserLoaded" variant="ghost" size="icon" disabled>
-              <Spinner />
-            </Button>
-            <Button v-else-if="user" as-child variant="outline">
+          <Button v-if="!isUserLoaded" variant="ghost" size="icon" disabled>
+            <Spinner />
+          </Button>
+          <TooltipTrigger v-else-if="user" as-child>
+            <Button as-child variant="outline">
               <RouterLink to="/start">
-                {{ t("landing.cta.enter") }}
+                {{ t("landing.header.openApp") }}
               </RouterLink>
             </Button>
-            <EnterTrigger v-else>
-              <Button variant="outline">
-                {{ t("landing.cta.enter") }}
-              </Button>
-            </EnterTrigger>
           </TooltipTrigger>
+          <EnterTrigger v-else>
+            <TooltipTrigger as-child>
+              <Button variant="outline">
+                {{ t("landing.header.getStarted") }}
+              </Button>
+            </TooltipTrigger>
+          </EnterTrigger>
           <TooltipContent>
-            Press <Kbd>↩</Kbd> to login or sign up
+            <i18n-t
+              :keypath="user ? 'landing.cta.openHint' : 'landing.cta.enterHint'"
+              tag="span"
+            >
+              <template #key><Kbd>↩</Kbd></template>
+            </i18n-t>
           </TooltipContent>
         </Tooltip>
         <Faq />
       </TooltipProvider>
-    </div>
-    <div class="mb-safe-bottom text-muted-foreground z-10 text-center">
-      {{ t("hello") }}, {{ t("landing.cta.description") }}
     </div>
   </div>
 </template>

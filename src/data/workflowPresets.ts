@@ -15,8 +15,25 @@ import type {
   WorkflowTriggerInput,
   WorkflowUpdateModeInput,
 } from "@/composables/useFunctions"
+import type { ConnectionWorkflow } from "@lectornaut/shared/connectionResources"
 
 export type WorkflowPresetCategory = "self_updating" | "maintenance"
+
+/** A preset's time has no zone: it is read in the zone of whoever enables it. */
+type PresetTrigger = ConnectionWorkflow["defaultTrigger"]
+
+export const presetTrigger = (
+  { defaultTrigger }: WorkflowPreset,
+  timeZone: string
+): WorkflowTriggerInput => {
+  if (defaultTrigger.type !== "schedule") return defaultTrigger
+  const { schedule } = defaultTrigger
+  return {
+    type: "schedule",
+    schedule:
+      schedule.type === "interval" ? schedule : { ...schedule, timeZone },
+  }
+}
 
 export interface WorkflowPreset {
   /** Stable `presetKey` persisted on the materialized workflow doc. */
@@ -29,7 +46,7 @@ export interface WorkflowPreset {
   /** Default procedure the agent follows (authors can edit after enabling). */
   instructions: string
   additionalPrompt?: string
-  defaultTrigger: WorkflowTriggerInput
+  defaultTrigger: PresetTrigger
   /** Predefined workflows default to human-gated review (cost-bounded). */
   defaultUpdateMode: WorkflowUpdateModeInput
   /** Tree the workflow edits; null = the workspace's `write` tree. */
@@ -80,7 +97,7 @@ export const WORKFLOW_PRESETS: readonly WorkflowPreset[] = [
     ].join("\n"),
     defaultTrigger: {
       type: "schedule",
-      schedule: { type: "weekly", dayOfWeek: 1, atMinuteUTC: 540 },
+      schedule: { type: "weekly", dayOfWeek: 1, atMinute: 540 },
     },
     defaultUpdateMode: "require_review",
     defaultTargetScope: "write",
@@ -114,7 +131,7 @@ export const WORKFLOW_PRESETS: readonly WorkflowPreset[] = [
       "here; leave as-is to digest everything>.",
     defaultTrigger: {
       type: "schedule",
-      schedule: { type: "weekly", dayOfWeek: 1, atMinuteUTC: 540 },
+      schedule: { type: "weekly", dayOfWeek: 1, atMinute: 540 },
     },
     defaultUpdateMode: "require_review",
     defaultTargetScope: "write",
@@ -139,7 +156,7 @@ export const WORKFLOW_PRESETS: readonly WorkflowPreset[] = [
     ].join("\n"),
     defaultTrigger: {
       type: "schedule",
-      schedule: { type: "weekly", dayOfWeek: 1, atMinuteUTC: 540 },
+      schedule: { type: "weekly", dayOfWeek: 1, atMinute: 540 },
     },
     defaultUpdateMode: "require_review",
     defaultTargetScope: "write",
@@ -210,7 +227,7 @@ export const WORKFLOW_PRESETS: readonly WorkflowPreset[] = [
     ].join("\n"),
     defaultTrigger: {
       type: "schedule",
-      schedule: { type: "weekly", dayOfWeek: 1, atMinuteUTC: 540 },
+      schedule: { type: "weekly", dayOfWeek: 1, atMinute: 540 },
     },
     defaultUpdateMode: "require_review",
     defaultTargetScope: "write",

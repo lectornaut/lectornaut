@@ -28,7 +28,8 @@ definePage({
 
 const router = useRouter()
 const route = useRoute()
-const { currentTeam, canManageBilling, teamMembers } = useTeamActions()
+const { currentTeam, currentUserRole, canManageBilling, teamMembers } =
+  useTeamActions()
 const billingStore = useBillingStore()
 void billingStore.ensureCatalogLoaded()
 const {
@@ -201,10 +202,18 @@ watch(
   }
 )
 
+// The last step finishes onboarding once the team has the selected plan, or
+// for members who can't buy one.
+const canFinish = computed(() =>
+  canManageBilling.value
+    ? hasActiveTeamPlan.value &&
+      selectedPlanKey.value === activePlanKey.value &&
+      selectedInterval.value === activeInterval.value
+    : !!currentUserRole.value
+)
+
 const completeOnboarding = async () => {
-  if (currentStep.value !== totalSteps.value || !hasActiveTeamPlan.value) {
-    return
-  }
+  if (currentStep.value !== totalSteps.value) return
 
   isCheckingOut.value = true
   try {
@@ -247,9 +256,7 @@ const handleNextStep = () => {
 }
 
 const finalStepActionLabel = computed(() =>
-  hasActiveTeamPlan.value &&
-  selectedPlanKey.value === activePlanKey.value &&
-  selectedInterval.value === activeInterval.value
+  canFinish.value
     ? t("pages.welcome.actions.continue")
     : hasActiveTeamPlan.value
       ? t("settings.billing.changePlan.button")
@@ -258,24 +265,14 @@ const finalStepActionLabel = computed(() =>
 
 const finalStepActionDisabled = computed(() => {
   if (isCheckingOut.value) return true
-  if (
-    hasActiveTeamPlan.value &&
-    selectedPlanKey.value === activePlanKey.value &&
-    selectedInterval.value === activeInterval.value
-  ) {
-    return false
-  }
+  if (canFinish.value) return false
   return !canCheckout.value
 })
 
 const handleFinalStepAction = async () => {
   if (currentStep.value !== totalSteps.value) return
 
-  if (
-    hasActiveTeamPlan.value &&
-    selectedPlanKey.value === activePlanKey.value &&
-    selectedInterval.value === activeInterval.value
-  ) {
+  if (canFinish.value) {
     await completeOnboarding()
     return
   }

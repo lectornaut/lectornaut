@@ -1,13 +1,14 @@
 <script lang="ts" setup>
 import {
   BotChatContextKey,
-  BOT_CHAT_EFFORT_OPTIONS,
   BOT_CHAT_MAX_ATTACHED_NODES,
   BOT_CHAT_MODE_OPTIONS,
   type BotChatMode,
   type BotChatNodeRef,
 } from "@/composables/useBotChat"
+import EffortSlider from "@/components/app/bot/EffortSlider.vue"
 import ComposerMarkdownInput from "@/components/app/bot/ComposerMarkdownInput.vue"
+import { useChatDraft } from "@/composables/useChatDraft"
 import { useConnectionStatus } from "@/composables/useConnectionStatus"
 import { useDictation } from "@/composables/useDictation"
 import type { BotSessionPendingAttachment } from "@/composables/useFunctions"
@@ -78,10 +79,13 @@ const props = defineProps<{
   placeholder?: string
 }>()
 
-const userInput = ref("")
 const inputRef = ref<InstanceType<typeof ComposerMarkdownInput> | null>(null)
 
 const botChat = inject(BotChatContextKey)
+const { text: userInput, restoreDraft } = useChatDraft(botChat, () =>
+  // Speech belongs to the chat it was started in.
+  stopDictation()
+)
 const isSending = computed(() => botChat?.isSending.value ?? false)
 const canSend = computed(() => botChat?.canSend.value ?? false)
 const canEditActive = computed(() => botChat?.canEditActive.value ?? true)
@@ -177,28 +181,26 @@ watch(
 // themselves, this component holds onto the workspace state for as
 // long as it is meaningful.
 //
-// `watchEffect` is the right primitive here: its cleanup callback fires
-// before the next run AND on unmount, so a scope going away (detach,
-// workspace switch, send-cleared) always pairs with a matching
-// `releaseWorkspace` — no manual diffing of old-vs-new scopes.
-watchEffect((onCleanup) => {
-  const teamId = currentTeamId.value
-  const workspaceId = currentWorkspaceId.value
-  if (!teamId || !workspaceId) return
-
-  const scopes = new Set<WorkspaceNodeScope>(
-    attachedNodes.value.map((node) => node.scope)
+// One effect per scope, gated on a boolean computed, so attaching or
+// detaching a node never re-runs the effect of a scope that stays in use.
+// `watchEffect` cleans up BEFORE re-running, so a needless re-run would
+// release the last hold and wipe the scope before retaining it again.
+for (const scope of ["code", "write"] as const) {
+  const isScopeAttached = computed(() =>
+    attachedNodes.value.some((node) => node.scope === scope)
   )
-  for (const scope of scopes) {
-    fileTreeStore.retainWorkspace(scope, teamId, workspaceId)
-  }
 
-  onCleanup(() => {
-    for (const scope of scopes) {
+  watchEffect((onCleanup) => {
+    const teamId = currentTeamId.value
+    const workspaceId = currentWorkspaceId.value
+    if (!teamId || !workspaceId || !isScopeAttached.value) return
+
+    fileTreeStore.retainWorkspace(scope, teamId, workspaceId)
+    onCleanup(() => {
       fileTreeStore.releaseWorkspace(scope, teamId, workspaceId)
-    }
+    })
   })
-})
+}
 
 interface AttachedNodeDisplay {
   scope: WorkspaceNodeScope
@@ -444,7 +446,7 @@ const onModeChange = (next: unknown) => {
   if (!botChat) return
   if (typeof next !== "string") return
   if (!modeOptions.some((o) => o.value === next)) return
-  botChat.mode.value = next as BotChatMode
+  botChat.updateSettings({ mode: next as BotChatMode })
 }
 
 const modeLabel = (value: BotChatMode): string => {
@@ -460,7 +462,7 @@ const toolPermissionMode = computed(
 )
 const onToolPermissionModeChange = (next: unknown) => {
   const value = BOT_TOOL_PERMISSION_MODES.find((mode) => mode === next)
-  if (botChat && value) botChat.toolPermissionMode.value = value
+  if (value) botChat?.updateSettings({ toolPermissionMode: value })
 }
 
 // ── Active model picker ──────────────────────────────────────────────────────
@@ -501,46 +503,22 @@ const onModelChange = (next: unknown) => {
     group.models.some((entry) => entry.id === next)
   )
   if (!allowed) return
-  botChat.model.value = next as IBotAgentModel
+  botChat.updateSettings({ model: next as IBotAgentModel })
 }
 
 // ── Effort picker ────────────────────────────────────────────────────────────
 //
 // Mirrors the mode/model pattern: bind to `botChat.effort` so the next
-// `sendMessage` picks it up. `null` = provider default. The submenu only
+// `sendMessage` picks it up. `null` = provider default. The slider only
 // renders for models whose full stack can deliver a level
 // (`activeModel.supportsEffort`); the server independently drops picks the
 // dispatched model can't take, so hiding here is purely cosmetic.
-const effortOptions = BOT_CHAT_EFFORT_OPTIONS
-const effort = computed<IBotChatEffort | null>(
-  () => botChat?.effort.value ?? null
-)
-
-// Sentinel mirrors AGENT_DEFAULT_VALUE: radio items need a non-empty string
-// value, and `null` (provider default) can't round-trip through reka-ui's
-// string-keyed model.
-const EFFORT_DEFAULT_VALUE = "__default__"
-
-const effortSelectValue = computed(() => effort.value ?? EFFORT_DEFAULT_VALUE)
-
-const onEffortChange = (next: unknown) => {
-  if (!botChat) return
-  if (typeof next !== "string") return
-  if (next === EFFORT_DEFAULT_VALUE) {
-    botChat.effort.value = null
-    return
-  }
-  if (!effortOptions.some((o) => o.value === next)) return
-  botChat.effort.value = next as IBotChatEffort
-}
-
-const effortLabel = (value: IBotChatEffort): string => {
-  // Explicit map (rather than `t(\`ai.effort${value}\`)`) so the
-  // i18n-extractor toolchain can statically discover the keys.
-  if (value === "low") return t("ai.effortLow")
-  if (value === "medium") return t("ai.effortMedium")
-  return t("ai.effortHigh")
-}
+const effort = computed<IBotChatEffort | null>({
+  get: () => botChat?.effort.value ?? null,
+  set: (next) => {
+    botChat?.updateSettings({ effort: next })
+  },
+})
 
 // ── Active agent picker (multi-agent persona swap) ────────────────────────
 //
@@ -671,7 +649,7 @@ const onAgentChange = (next: unknown): void => {
   if (isReadOnly.value) return
   if (typeof next !== "string") return
   if (next === AGENT_DEFAULT_VALUE) {
-    botChat.selectAgent(null)
+    botChat.updateSettings({ activeAgentId: null })
     return
   }
   // Allowlist guard mirroring onModeChange/onModelChange: only ids in the
@@ -679,7 +657,7 @@ const onAgentChange = (next: unknown): void => {
   // but can't be re-selected — the only way out is Default or another
   // listed agent.
   if (!availableAgents.value.some((a) => a.id === next)) return
-  botChat.selectAgent(next)
+  botChat.updateSettings({ activeAgentId: next })
 }
 
 const agentAvatarSeed = (agent: ITeamAgent): string =>
@@ -727,8 +705,8 @@ const handleSend = async () => {
   const edit = editContext.value
   if (edit) {
     const edited = userInput.value
-    userInput.value = ""
     botChat.editContext.value = null
+    restoreDraft()
     await botChat.editAndResend(edit.messageId, edited)
     return
   }
@@ -803,6 +781,7 @@ const handleSend = async () => {
   // turns. So the composer empties the moment Send is clicked, like the text.
   // `sendMessage` reads the selection before its first await, so clearing
   // right after the call can't drop a file from this turn.
+  const sentFrom = botChat.sessionId.value
   const restore = {
     selected: [...selectedAttachmentIds.value],
     uploads: pendingUploadFiles.value,
@@ -812,8 +791,9 @@ const handleSend = async () => {
   pendingUploadFiles.value = []
   botChat.pendingDriveImports.value = []
   botChat.clearAttachmentSelection()
-  // A failed send rolls its message back, so the files come back for a retry.
-  if (!(await sending)) {
+  // A failed send rolls its message back, so the files come back for a retry,
+  // unless another chat is open by now or the server already has them.
+  if (!(await sending) && botChat.sessionId.value === sentFrom) {
     pendingUploadFiles.value = restore.uploads
     botChat.pendingDriveImports.value = restore.drive
     for (const id of restore.selected) botChat.toggleAttachmentSelection(id)
@@ -834,7 +814,7 @@ const replyContext = computed(() => botChat?.replyContext.value ?? null)
 //
 // `AiChat` sets `editContext` when the user edits one of their earlier
 // bubbles. Prefill its text, focus, and show an "Editing" banner; `handleSend`
-// routes through `editAndResend`. Cancel restores an empty composer.
+// routes through `editAndResend`. Sending or cancelling brings the unsent draft back.
 const editContext = computed(() => botChat?.editContext.value ?? null)
 
 // One-shot prefill (a user message branched into this chat): take the text,
@@ -852,9 +832,9 @@ watch(
 )
 const cancelEdit = () => {
   if (botChat) botChat.editContext.value = null
-  userInput.value = ""
+  restoreDraft()
   // The X button that had focus unmounts with the banner; hand focus back to
-  // the composer so the caret lands in the (now empty) input, not stranded.
+  // the composer so the caret lands in the input, not stranded.
   nextTick(() => inputRef.value?.focus())
 }
 watch(editContext, (next) => {
@@ -1714,7 +1694,7 @@ const onToolMenuCloseAutoFocus = (event: Event) => {
               <DropdownMenuContent align="end">
                 <DropdownMenuGroup>
                   <DropdownMenuSub>
-                    <DropdownMenuSubTrigger>
+                    <DropdownMenuSubTrigger class="[&>svg:last-child]:ml-0">
                       {{ t("ai.permissions.label") }}
                       <DropdownMenuShortcut class="tracking-normal">
                         {{ t(`ai.permissions.${toolPermissionMode}.label`) }}
@@ -1740,7 +1720,7 @@ const onToolMenuCloseAutoFocus = (event: Event) => {
                                 <ItemTitle>
                                   {{ t(`ai.permissions.${permission}.label`) }}
                                 </ItemTitle>
-                                <ItemDescription>
+                                <ItemDescription class="text-xs">
                                   {{
                                     t(
                                       `ai.permissions.${permission}.description`
@@ -1762,7 +1742,9 @@ const onToolMenuCloseAutoFocus = (event: Event) => {
                       {{ activeAgent?.name ?? t("ai.agents.default") }}
                     </DropdownMenuShortcut>
                   </DropdownMenuSubTrigger>
-                  <DropdownMenuSubContent>
+                  <DropdownMenuSubContent
+                    class="max-h-[min(24rem,var(--reka-dropdown-menu-content-available-height))] w-96 overflow-y-auto"
+                  >
                     <DropdownMenuRadioGroup
                       :model-value="agentSelectValue"
                       @update:model-value="onAgentChange"
@@ -1884,7 +1866,7 @@ const onToolMenuCloseAutoFocus = (event: Event) => {
                       {{ modeLabel(mode) }}
                     </DropdownMenuShortcut>
                   </DropdownMenuSubTrigger>
-                  <DropdownMenuSubContent>
+                  <DropdownMenuSubContent class="w-80">
                     <DropdownMenuRadioGroup
                       :model-value="mode"
                       @update:model-value="onModeChange"
@@ -1913,7 +1895,9 @@ const onToolMenuCloseAutoFocus = (event: Event) => {
                       {{ activeModel.name }}
                     </DropdownMenuShortcut>
                   </DropdownMenuSubTrigger>
-                  <DropdownMenuSubContent>
+                  <DropdownMenuSubContent
+                    class="max-h-[min(24rem,var(--reka-dropdown-menu-content-available-height))] w-80 overflow-y-auto"
+                  >
                     <DropdownMenuRadioGroup
                       :model-value="model"
                       @update:model-value="onModelChange"
@@ -1959,47 +1943,10 @@ const onToolMenuCloseAutoFocus = (event: Event) => {
                     </DropdownMenuRadioGroup>
                   </DropdownMenuSubContent>
                 </DropdownMenuSub>
-                <DropdownMenuSub v-if="activeModel.supportsEffort">
-                  <DropdownMenuSubTrigger class="[&>svg:last-child]:ml-0">
-                    {{ t("ai.effort") }}
-                    <DropdownMenuShortcut class="tracking-normal">
-                      {{ effort ? effortLabel(effort) : t("ai.effortDefault") }}
-                    </DropdownMenuShortcut>
-                  </DropdownMenuSubTrigger>
-                  <DropdownMenuSubContent>
-                    <DropdownMenuRadioGroup
-                      :model-value="effortSelectValue"
-                      @update:model-value="onEffortChange"
-                    >
-                      <DropdownMenuRadioItem :value="EFFORT_DEFAULT_VALUE">
-                        <Item size="xs" class="p-0">
-                          <ItemContent>
-                            <ItemTitle>{{ t("ai.effortDefault") }}</ItemTitle>
-                            <ItemDescription class="text-xs">
-                              {{ t("ai.effortDefaultDescription") }}
-                            </ItemDescription>
-                          </ItemContent>
-                        </Item>
-                      </DropdownMenuRadioItem>
-                      <DropdownMenuRadioItem
-                        v-for="option in effortOptions"
-                        :key="option.value"
-                        :value="option.value"
-                      >
-                        <Item size="xs" class="p-0">
-                          <ItemContent>
-                            <ItemTitle>
-                              {{ effortLabel(option.value) }}
-                            </ItemTitle>
-                            <ItemDescription class="text-xs">
-                              {{ option.shortDescription }}
-                            </ItemDescription>
-                          </ItemContent>
-                        </Item>
-                      </DropdownMenuRadioItem>
-                    </DropdownMenuRadioGroup>
-                  </DropdownMenuSubContent>
-                </DropdownMenuSub>
+                <EffortSlider
+                  v-if="activeModel.supportsEffort"
+                  v-model="effort"
+                />
               </DropdownMenuContent>
             </DropdownMenu>
           </Tooltip>

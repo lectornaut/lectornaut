@@ -462,7 +462,6 @@ export const uninstallConnection = defineCallable({
   handler: async ({ request, auth, input }) => {
     const { teamId, provider } = input
     const role = await assertAdminRole(teamId, auth.uid)
-    const spec = getConnectionProviderSpec(provider)
 
     const connRef = db.doc(connectionDocPath(teamId, provider))
     const connSnap = await connRef.get()
@@ -477,11 +476,7 @@ export const uninstallConnection = defineCallable({
       .collection(`${connectionDocPath(teamId, provider)}/bindingSecrets`)
       .get()
     for (const doc of secretsSnap.docs) {
-      const data = doc.data()
-      await revokeTokenBestEffort(
-        spec.oauth.revokeUrl,
-        typeof data.refreshToken === "string" ? data.refreshToken : null
-      )
+      await revokeGrantUnlessShared(teamId, provider, doc.id, doc.data())
     }
 
     const bindingsSnap = await db
@@ -838,6 +833,65 @@ export const removeConnectionBinding = defineCallable({
 // ─── Binding teardown (shared by self-disconnect + member-removal cascade) ──
 
 /**
+ * Revoke a member's grant at the provider, unless another of their bindings
+ * still needs it. Google keeps ONE grant per (OAuth client, Google account), so
+ * revoking Calendar's token would also cut off Gmail and Drive, in every team.
+ * The last binding on an account revokes for all of them.
+ */
+async function revokeGrantUnlessShared(
+  teamId: string,
+  provider: ConnectionProvider,
+  uid: string,
+  secret: FirebaseFirestore.DocumentData | undefined
+): Promise<void> {
+  const { revokeUrl, clientIdEnvVar } =
+    getConnectionProviderSpec(provider).oauth
+  if (!revokeUrl || typeof secret?.refreshToken !== "string") return
+  try {
+    const memberships = await db
+      .collectionGroup("memberships")
+      .where("userId", "==", uid)
+      .select()
+      .get()
+    // This team too: on removal the membership is already gone while the
+    // member's other bindings are still being swept.
+    const teamIds = new Set([teamId])
+    for (const doc of memberships.docs) {
+      const id = doc.ref.parent.parent?.id
+      if (id) teamIds.add(id)
+    }
+    const siblings = CONNECTION_PROVIDERS.filter(
+      (p) =>
+        getConnectionProviderSpec(p).oauth.clientIdEnvVar === clientIdEnvVar
+    )
+    const ownPath = bindingDocPath(teamId, provider, uid)
+    const [own, ...others] = await db.getAll(
+      db.doc(ownPath),
+      ...[...teamIds]
+        .flatMap((id) => siblings.map((p) => bindingDocPath(id, p, uid)))
+        .filter((path) => path !== ownPath)
+        .map((path) => db.doc(path))
+    )
+    const email = own?.data()?.email
+    const shared = others.some((other) => {
+      const data = other.data()
+      // An unknown account on either side might be the same one: keep it.
+      return (
+        data?.status === "connected" &&
+        (!email || !data.email || data.email === email)
+      )
+    })
+    if (shared) return
+  } catch (error) {
+    // Can't tell, so don't risk the user's other apps: our copy of the token
+    // is deleted either way.
+    logger.warn("[connections] shared-grant check failed, not revoked", error)
+    return
+  }
+  await revokeTokenBestEffort(revokeUrl, secret.refreshToken)
+}
+
+/**
  * Revoke a member's grant at Google (best-effort) and delete both binding
  * docs for ONE provider. The deletes are the part we control and must land;
  * a failed revocation is logged and ignored (the token also dies with the
@@ -851,11 +905,7 @@ async function revokeAndDeleteBinding(
   const secretRef = db.doc(bindingSecretDocPath(teamId, provider, uid))
   const secretSnap = await secretRef.get()
   if (secretSnap.exists) {
-    const data = secretSnap.data()
-    await revokeTokenBestEffort(
-      getConnectionProviderSpec(provider).oauth.revokeUrl,
-      typeof data?.refreshToken === "string" ? data.refreshToken : null
-    )
+    await revokeGrantUnlessShared(teamId, provider, uid, secretSnap.data())
   }
   const batch = db.batch()
   batch.delete(secretRef)

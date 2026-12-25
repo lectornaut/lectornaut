@@ -3,6 +3,7 @@ import {
   createCodeMirrorEditorAdapter,
   type CollabEditorAdapter,
 } from "@/utils/collab/editorAdapter"
+import { seedDocument } from "@/utils/collab/seed"
 import type { YjsCollabSession } from "@/utils/collab/yjsBinding"
 import type { Extension } from "@codemirror/state"
 import { EditorView } from "@codemirror/view"
@@ -46,7 +47,9 @@ export function useCodeMirrorCollab(
   const ytext = session.ydoc.getText(CODEMIRROR_COLLAB_FIELD)
 
   if (!session.hasSnapshot && initialContent && ytext.length === 0) {
-    ytext.insert(0, initialContent)
+    seedDocument(session.ydoc, initialContent, (seed) =>
+      seed.getText(CODEMIRROR_COLLAB_FIELD).insert(0, initialContent)
+    )
   }
 
   const undoManager = new Y.UndoManager(ytext)

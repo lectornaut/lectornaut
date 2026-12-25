@@ -40,9 +40,12 @@ import { useRunWrite } from "@/utils/firebase/firebase-mutation"
 import { useDocumentQuery } from "@/utils/firebase/firebase-query"
 import { queryKeys } from "@/utils/firebase/firebase-query-keys"
 import { mutateSetDocument } from "@/utils/firebase/firebase-sync-engine"
+import { until } from "@vueuse/core"
 import { doc } from "firebase/firestore"
 import { defineStore } from "pinia"
 import { useCurrentUser } from "vuefire"
+
+const SETTINGS_LOAD_TIMEOUT_MS = 10_000
 
 export const useNotificationSettingsStore = defineStore(
   "notificationSettings",
@@ -76,7 +79,11 @@ export const useNotificationSettingsStore = defineStore(
 
     async function persistNotificationSettings(
       key: string,
-      updater: (current: UserNotificationSettings) => UserNotificationSettings,
+      patch: {
+        channels?: Partial<UserNotificationSettings["channels"]>
+        categories?: Partial<UserNotificationSettings["categories"]>
+        frequency?: NotificationFrequency
+      },
       messages: {
         success: string
         error: string
@@ -87,19 +94,28 @@ export const useNotificationSettingsStore = defineStore(
         return false
       }
 
-      const previous = cloneNotificationSettings(notificationSettings.value)
-      const next = updater(previous)
-
-      if (areNotificationSettingsEqual(previous, next)) {
-        return true
-      }
-
-      const cacheKey = queryKeys.doc(docRef.path)
-      const previousCache =
-        queryClient.getQueryData<Record<string, unknown>>(cacheKey)
       isUpdatingNotifications.value = key
 
       try {
+        // Until the saved settings arrive the switches show defaults, and
+        // changing one must not save those over the real ones.
+        await until(notificationSettingsDoc).not.toBeUndefined({
+          timeout: SETTINGS_LOAD_TIMEOUT_MS,
+          throwOnTimeout: true,
+        })
+
+        const previous = cloneNotificationSettings(notificationSettings.value)
+        const next: UserNotificationSettings = {
+          ...previous,
+          ...patch,
+          channels: { ...previous.channels, ...patch.channels },
+          categories: { ...previous.categories, ...patch.categories },
+        }
+        if (areNotificationSettingsEqual(previous, next)) return true
+
+        const cacheKey = queryKeys.doc(docRef.path)
+        const previousCache =
+          queryClient.getQueryData<Record<string, unknown>>(cacheKey)
         await runWrite({
           keys: [cacheKey],
           apply: () =>
@@ -109,14 +125,10 @@ export const useNotificationSettingsStore = defineStore(
             ),
           rollback: () => queryClient.setQueryData(cacheKey, previousCache),
           fn: async () => {
-            await mutateSetDocument(
-              docRef,
-              next as unknown as Record<string, unknown>,
-              {
-                source: "settings.notifications.persist",
-                merge: true,
-              }
-            )
+            await mutateSetDocument(docRef, patch, {
+              source: "settings.notifications.persist",
+              merge: true,
+            })
           },
         })
         toast.success(messages.success)
@@ -137,13 +149,7 @@ export const useNotificationSettingsStore = defineStore(
     ): Promise<boolean> {
       return persistNotificationSettings(
         category,
-        (current) => ({
-          ...current,
-          categories: {
-            ...current.categories,
-            [category]: value,
-          },
-        }),
+        { categories: { [category]: value } },
         {
           success: "Notification category updated",
           error: "Failed to update notification category",
@@ -160,10 +166,7 @@ export const useNotificationSettingsStore = defineStore(
 
       return persistNotificationSettings(
         "frequency",
-        (current) => ({
-          ...current,
-          frequency,
-        }),
+        { frequency },
         {
           success: "Notification frequency updated",
           error: "Failed to update notification frequency",
@@ -177,13 +180,7 @@ export const useNotificationSettingsStore = defineStore(
     ): Promise<boolean> {
       return persistNotificationSettings(
         channel,
-        (current) => ({
-          ...current,
-          channels: {
-            ...current.channels,
-            [channel]: value,
-          },
-        }),
+        { channels: { [channel]: value } },
         {
           success: "Notification channel updated",
           error: "Failed to update notification channel",

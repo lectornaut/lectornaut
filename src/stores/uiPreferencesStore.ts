@@ -3,36 +3,37 @@
  * ====================
  *
  * Owns the per-user layout UI preferences: sidebar open/pinned state, the
- * left/right/bottom panel collapse flags, the Agents-section visibility, and
- * the per-agent visibility map.
+ * left/right/bottom panel collapse flags, the Agents-section visibility, the
+ * per-agent visibility map, and which chat the chat panel shows per workspace.
  *
- * Each flag writes to localStorage instantly (optimistic, offline-safe) via
- * `useStorage`, and is mirrored into the per-user `users/{uid}/layout/navigation`
- * document's `ui`/`agentVisibility` subfields for cross-device sync. That doc is
- * shared with `useNavigationStore` (which owns the `visibleItems`/`order`
- * subfields): `safeSetDocument` merges, so the two stores never clobber each
- * other, and the realtime read is de-duplicated by TanStack Query (one listener
- * per doc path) even though both stores call `useDocumentQuery` on it.
+ * Each flag writes to localStorage instantly and is saved to the per-user
+ * `users/{uid}/layout/navigation` document's `ui`/`agentVisibility`/`chatPanels`
+ * subfields.
+ * That doc is shared with `useNavigationStore` (which owns the
+ * `visibleItems`/`order` subfields): `safeSetDocument` merges, so the two stores
+ * never clobber each other, and the realtime read is de-duplicated by TanStack
+ * Query even though both stores call `useDocumentQuery` on it.
  *
- * Persistence is debounced through `createDebouncedCloudSync` (passive toggles,
- * not the optimistic `runWrite` seam): a burst of toggles collapses into one
- * write, and snapshot application is gated by a dirty flag so a stale remote
- * doc can't revert a fresh local edit.
+ * All of it follows the user live to every device and window. Which agents are
+ * shown is chosen per team.
  */
 
+import {
+  assignValues,
+  readValues,
+  useSyncedRecord,
+  type SyncedValues,
+} from "@/composables/useSyncedRecord"
+import { CHAT_PANEL_SELECTIONS_KEY } from "@/helpers/accountStorage"
 import { firestore } from "@/modules/firebase"
-import type { LayoutNavigationDoc, NavigationUiState } from "@/types/layout"
-import { createDebouncedCloudSync } from "@/utils/firebase/firebase-optimistic"
+import { useAuthStore } from "@/stores/authStore"
+import type { LayoutNavigationDoc } from "@/types/layout"
 import { useDocumentQuery } from "@/utils/firebase/firebase-query"
 import { safeSetDocument as safeSetDoc } from "@/utils/firebase/firebase-sync-engine"
-import { useStorage, watchDebounced } from "@vueuse/core"
+import { useStorage } from "@vueuse/core"
 import { doc } from "firebase/firestore"
 import { defineStore } from "pinia"
 import { useCurrentUser } from "vuefire"
-
-// Debounce for the "settled state → Firestore" watcher. Long enough to collapse
-// a burst of toggles into one write, short enough to feel instant.
-const PERSIST_DEBOUNCE_MS = 500
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null
@@ -40,121 +41,78 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 const asNavigationDoc = (value: unknown): LayoutNavigationDoc | null =>
   isRecord(value) ? (value as LayoutNavigationDoc) : null
 
+/** Team id, then agent id → shown. */
+type AgentVisibility = Record<string, Record<string, boolean>>
+
+/**
+ * Team id, then workspace id → the chat panel's selection. Kept as JSON because
+ * saving merges objects field by field, which would mix two selections.
+ */
+type ChatPanels = Record<string, Record<string, string>>
+
 export const useUiPreferencesStore = defineStore("uiPreferences", () => {
   const user = useCurrentUser()
+  const authStore = useAuthStore()
 
   // ==========================================================================
   // State
   // ==========================================================================
 
-  // Each flag writes to localStorage instantly (optimistic, offline-safe) and is
-  // mirrored into the per-user `navigation.ui` doc for cross-device sync. Keys
-  // are stable contracts — never rename them.
-  const sidebarOpen = useStorage<boolean>("layout.sidebar.open", true)
+  // Keys are stable contracts — never rename them.
+  const stored = <T extends boolean | AgentVisibility | ChatPanels>(
+    key: string,
+    initial: T
+  ) => useStorage<T>(key, initial, undefined, { listenToStorageChanges: false })
+
+  const sidebarOpen = stored<boolean>("layout.sidebar.open", true)
   // When pinned, MainSidebar collapses to an icon rail instead of sliding
   // offscreen. Same lane as `sidebarOpen`.
-  const sidebarPinned = useStorage<boolean>("layout.sidebar.pinned", true)
+  const sidebarPinned = stored<boolean>("layout.sidebar.pinned", true)
   // Expand (icons + text) vs collapse (icons only). Separate from `sidebarOpen`,
   // which is shown/hidden and only matters while unpinned (offcanvas). Same lane.
-  const sidebarExpanded = useStorage<boolean>("layout.sidebar.expanded", true)
-  const leftPanelCollapsed = useStorage<boolean>(
+  const sidebarExpanded = stored<boolean>("layout.sidebar.expanded", true)
+  const leftPanelCollapsed = stored<boolean>(
     "layout.panel.left.collapsed",
     false
   )
-  const rightPanelCollapsed = useStorage<boolean>(
+  const rightPanelCollapsed = stored<boolean>(
     "layout.panel.right.collapsed",
     false
   )
-  const bottomPanelCollapsed = useStorage<boolean>(
+  const bottomPanelCollapsed = stored<boolean>(
     "layout.panel.bottom.collapsed",
     true
   )
   // Visibility of the whole Agents section in the sidebar footer. Defaults
   // visible so existing users keep seeing it.
-  const agentsSidebarVisible = useStorage<boolean>(
+  const agentsSidebarVisible = stored<boolean>(
     "layout.sidebar.agents.visible",
     true
   )
-  // Per-agent visibility map (agentId → shown). Opt-out semantics: a missing
-  // key means visible, so newly-added agents appear without a migration.
-  const agentVisibility = useStorage<Record<string, boolean>>(
+  // Opt-out semantics: a missing key means visible, so newly-added agents
+  // appear on their own.
+  const agentVisibility = stored<AgentVisibility>(
     "layout.sidebar.agents.visibility",
     {}
   )
 
-  // Set while we copy a remote `navigation.ui` snapshot into the local refs, so
-  // the "mark dirty" watcher can tell our own apply apart from a user toggle.
-  const isApplyingNavigationUiSnapshot = shallowRef(false)
-  // True once a UI pref changed locally and hasn't round-tripped to Firestore.
-  // Gates snapshot application so a stale remote doc can't revert a fresh edit.
-  const navigationUiDirty = ref(false)
-
-  // ==========================================================================
-  // Snapshot helpers
-  // ==========================================================================
-
-  const getNavigationUiState = (): NavigationUiState => ({
-    sidebarOpen: sidebarOpen.value,
-    sidebarPinned: sidebarPinned.value,
-    sidebarExpanded: sidebarExpanded.value,
-    leftPanelCollapsed: leftPanelCollapsed.value,
-    rightPanelCollapsed: rightPanelCollapsed.value,
-    bottomPanelCollapsed: bottomPanelCollapsed.value,
-    agentsSidebarVisible: agentsSidebarVisible.value,
-  })
-
-  // A remote `ui` snapshot is "in sync" only when every field is a boolean and
-  // equals its local counterpart. Used to clear the dirty flag after our own
-  // write lands.
-  const isNavigationUiSnapshotInSync = (ui: Partial<NavigationUiState>) =>
-    typeof ui.sidebarOpen === "boolean" &&
-    ui.sidebarOpen === sidebarOpen.value &&
-    typeof ui.sidebarPinned === "boolean" &&
-    ui.sidebarPinned === sidebarPinned.value &&
-    typeof ui.sidebarExpanded === "boolean" &&
-    ui.sidebarExpanded === sidebarExpanded.value &&
-    typeof ui.leftPanelCollapsed === "boolean" &&
-    ui.leftPanelCollapsed === leftPanelCollapsed.value &&
-    typeof ui.rightPanelCollapsed === "boolean" &&
-    ui.rightPanelCollapsed === rightPanelCollapsed.value &&
-    typeof ui.bottomPanelCollapsed === "boolean" &&
-    ui.bottomPanelCollapsed === bottomPanelCollapsed.value &&
-    typeof ui.agentsSidebarVisible === "boolean" &&
-    ui.agentsSidebarVisible === agentsSidebarVisible.value
+  const chatPanels = stored<ChatPanels>(CHAT_PANEL_SELECTIONS_KEY, {})
 
   // Opt-out lookup: only an explicit `false` hides an agent. Reading the ref
   // here keeps template/computed callers reactive.
   const isAgentVisible = (agentId: string): boolean =>
-    agentVisibility.value[agentId] !== false
-
-  // Subset check (local ⊆ saved): every locally-set key must match the saved
-  // map. Deliberately ignores extra saved keys so a key set then dropped on
-  // another device can't wedge the prefs permanently dirty.
-  const isAgentVisibilityPersisted = (
-    saved: Record<string, boolean>
-  ): boolean =>
-    Object.keys(agentVisibility.value).every(
-      (id) => saved[id] === agentVisibility.value[id]
-    )
-
-  // Exact key/value equality — guards the snapshot-apply assignment so an
-  // identical merge doesn't churn reactivity.
-  const agentVisibilityEquals = (
-    candidate: Record<string, boolean>
-  ): boolean => {
-    const local = agentVisibility.value
-    const localKeys = Object.keys(local)
-    const candidateKeys = Object.keys(candidate)
-    if (localKeys.length !== candidateKeys.length) return false
-    return candidateKeys.every((id) => local[id] === candidate[id])
-  }
+    agentVisibility.value[authStore.currentTeamId ?? ""]?.[agentId] !== false
 
   // Toggle a single agent's visibility. Writes an explicit boolean (never
   // deletes the key) so re-showing an agent overrides a remote `false` under
-  // Firestore merge semantics. Persistence rides the debounced UI-prefs watcher.
+  // Firestore merge semantics.
   function setAgentVisible(agentId: string, visible: boolean): void {
-    if (isAgentVisible(agentId) === visible) return
-    agentVisibility.value = { ...agentVisibility.value, [agentId]: visible }
+    const teamId = authStore.currentTeamId
+    if (!teamId || isAgentVisible(agentId) === visible) return
+    agentVisibility.value = {
+      ...agentVisibility.value,
+      [teamId]: { ...agentVisibility.value[teamId], [agentId]: visible },
+    }
   }
 
   // ==========================================================================
@@ -168,176 +126,109 @@ export const useUiPreferencesStore = defineStore("uiPreferences", () => {
   })
 
   // Realtime read of the shared navigation doc. We consume only the
-  // `ui`/`agentVisibility` subfields; `useNavigationStore` consumes the
+  // `ui`/`agentVisibility`/`chatPanels` subfields; `useNavigationStore` consumes the
   // `visibleItems`/`order` subfields off the same (de-duplicated) listener.
   const { data: navDocData } = useDocumentQuery(navigationDocRef)
 
   // ==========================================================================
-  // Persistence
+  // Sync
   // ==========================================================================
 
-  function persistNavigationUiState(): Promise<boolean> {
-    return safeSetDoc(
-      navigationDocRef.value,
-      {
-        ui: getNavigationUiState(),
-        agentVisibility: agentVisibility.value,
-      },
-      "layout.navigation.ui.persist"
+  const flags = {
+    sidebarOpen,
+    sidebarPinned,
+    sidebarExpanded,
+    leftPanelCollapsed,
+    rightPanelCollapsed,
+    bottomPanelCollapsed,
+    agentsSidebarVisible,
+  }
+  // One flat record: the flags above, then one `agent:{teamId}/{agentId}` key
+  // per agent and one `chat:{teamId}/{workspaceId}` key per workspace.
+  const AGENT_PREFIX = "agent:"
+  const CHAT_PREFIX = "chat:"
+  const withTeamKeys = (
+    prefix: string,
+    byTeam: Record<string, SyncedValues>
+  ): SyncedValues =>
+    Object.fromEntries(
+      Object.entries(byTeam).flatMap(([teamId, entries]) =>
+        Object.entries(entries).map(([id, value]) => [
+          `${prefix}${teamId}/${id}`,
+          value,
+        ])
+      )
     )
+  const splitTeamKeys = (values: Record<string, unknown>) => {
+    const ui: Record<string, unknown> = {}
+    const agents: AgentVisibility = {}
+    const chats: ChatPanels = {}
+    for (const [key, value] of Object.entries(values)) {
+      const [teamId = "", id = ""] = key.slice(key.indexOf(":") + 1).split("/")
+      if (key.startsWith(AGENT_PREFIX)) {
+        agents[teamId] = { ...agents[teamId], [id]: value === true }
+      } else if (key.startsWith(CHAT_PREFIX)) {
+        chats[teamId] = { ...chats[teamId], [id]: String(value) }
+      } else {
+        ui[key] = value
+      }
+    }
+    return { ui, agents, chats }
   }
 
-  const { trigger: persistNavigationUiWithSync, pending: pendingNavigationUi } =
-    createDebouncedCloudSync({
-      persist: persistNavigationUiState,
-      id: "navigation-ui",
-      source: "layout.navigation.ui.persist",
-      canPersist: () => navigationDocRef.value !== null,
-      errorLabel: "layout.navigationUi",
-    })
-
-  // ==========================================================================
-  // Watchers
-  // ==========================================================================
-
-  // Local UI-pref change → mark dirty. `flush: "sync"` so the flag is set before
-  // any subsequent snapshot watcher can run. `agentVisibility` is reassigned
-  // wholesale on every toggle, so top-level reactivity catches it without `deep`.
-  watch(
-    [
-      sidebarOpen,
-      sidebarPinned,
-      sidebarExpanded,
-      leftPanelCollapsed,
-      rightPanelCollapsed,
-      bottomPanelCollapsed,
-      agentsSidebarVisible,
-      agentVisibility,
-    ],
-    () => {
-      if (isApplyingNavigationUiSnapshot.value) return
-      navigationUiDirty.value = true
+  useSyncedRecord({
+    name: "uiPreferences",
+    local: computed({
+      get: () => ({
+        ...readValues(flags),
+        ...withTeamKeys(AGENT_PREFIX, agentVisibility.value),
+        ...withTeamKeys(CHAT_PREFIX, chatPanels.value),
+      }),
+      set: (values) => {
+        assignValues(flags, values)
+        const { agents, chats } = splitTeamKeys(values)
+        agentVisibility.value = agents
+        chatPanels.value = chats
+      },
+    }),
+    defaults: {
+      sidebarOpen: true,
+      sidebarPinned: true,
+      sidebarExpanded: true,
+      leftPanelCollapsed: false,
+      rightPanelCollapsed: false,
+      bottomPanelCollapsed: true,
+      agentsSidebarVisible: true,
     },
-    { flush: "sync" }
-  )
-
-  // Navigation doc → UI prefs. Reads only the `ui`/`agentVisibility` subfields;
-  // the `visibleItems`/`order` nav-items subfields are owned by
-  // `useNavigationStore`, which observes the same de-duplicated doc query.
-  watch(
-    navDocData,
-    (snapshot) => {
-      // Loading window — don't apply before the real doc arrives.
-      if (snapshot === undefined) return
-
-      const navigationDoc = asNavigationDoc(snapshot)
-      // Confirmed-absent (or non-object) doc: keep the localStorage-backed prefs.
-      if (!navigationDoc) return
-
-      const ui = isRecord(navigationDoc.ui) ? navigationDoc.ui : null
-      const savedAgentVisibility = isRecord(navigationDoc.agentVisibility)
-        ? (navigationDoc.agentVisibility as Record<string, boolean>)
-        : null
-
-      // Clear the dirty flag once our own write round-trips.
-      if (
-        navigationUiDirty.value &&
-        ui &&
-        savedAgentVisibility &&
-        isNavigationUiSnapshotInSync(ui) &&
-        isAgentVisibilityPersisted(savedAgentVisibility)
-      ) {
-        navigationUiDirty.value = false
-      }
-
-      // Apply the remote UI snapshot only when nothing local is pending/dirty.
-      if (
-        (ui || savedAgentVisibility) &&
-        !pendingNavigationUi.value &&
-        !navigationUiDirty.value
-      ) {
-        isApplyingNavigationUiSnapshot.value = true
-        try {
-          if (ui) {
-            if (
-              typeof ui.sidebarOpen === "boolean" &&
-              ui.sidebarOpen !== sidebarOpen.value
-            ) {
-              sidebarOpen.value = ui.sidebarOpen
-            }
-            if (
-              typeof ui.sidebarPinned === "boolean" &&
-              ui.sidebarPinned !== sidebarPinned.value
-            ) {
-              sidebarPinned.value = ui.sidebarPinned
-            }
-            if (
-              typeof ui.sidebarExpanded === "boolean" &&
-              ui.sidebarExpanded !== sidebarExpanded.value
-            ) {
-              sidebarExpanded.value = ui.sidebarExpanded
-            }
-            if (
-              typeof ui.leftPanelCollapsed === "boolean" &&
-              ui.leftPanelCollapsed !== leftPanelCollapsed.value
-            ) {
-              leftPanelCollapsed.value = ui.leftPanelCollapsed
-            }
-            if (
-              typeof ui.rightPanelCollapsed === "boolean" &&
-              ui.rightPanelCollapsed !== rightPanelCollapsed.value
-            ) {
-              rightPanelCollapsed.value = ui.rightPanelCollapsed
-            }
-            if (
-              typeof ui.bottomPanelCollapsed === "boolean" &&
-              ui.bottomPanelCollapsed !== bottomPanelCollapsed.value
-            ) {
-              bottomPanelCollapsed.value = ui.bottomPanelCollapsed
-            }
-            if (
-              typeof ui.agentsSidebarVisible === "boolean" &&
-              ui.agentsSidebarVisible !== agentsSidebarVisible.value
-            ) {
-              agentsSidebarVisible.value = ui.agentsSidebarVisible
-            }
-          }
-          if (savedAgentVisibility) {
-            // Merge remote over local (not replace) so a key just set on this
-            // device isn't dropped by an older snapshot. Guarded by the
-            // applying flag so it can't re-mark prefs dirty.
-            const merged = { ...agentVisibility.value, ...savedAgentVisibility }
-            if (!agentVisibilityEquals(merged)) {
-              agentVisibility.value = merged
-            }
-          }
-        } finally {
-          isApplyingNavigationUiSnapshot.value = false
-        }
+    saved: () => {
+      if (navDocData.value === undefined) return undefined
+      const navigationDoc = asNavigationDoc(navDocData.value)
+      if (!navigationDoc) return null
+      const { ui, agentVisibility: agents, chatPanels: chats } = navigationDoc
+      return {
+        ...(isRecord(ui) ? (ui as SyncedValues) : {}),
+        ...(isRecord(agents) ? withTeamKeys(AGENT_PREFIX, agents) : {}),
+        ...(isRecord(chats) ? withTeamKeys(CHAT_PREFIX, chats) : {}),
       }
     },
-    { immediate: true }
-  )
-
-  // UI prefs → Firestore. Only persists when a local change actually marked
-  // things dirty.
-  watchDebounced(
-    [
-      sidebarOpen,
-      sidebarPinned,
-      sidebarExpanded,
-      leftPanelCollapsed,
-      rightPanelCollapsed,
-      bottomPanelCollapsed,
-      agentsSidebarVisible,
-      agentVisibility,
-    ],
-    () => {
-      if (!navigationUiDirty.value) return
-      void persistNavigationUiWithSync()
+    canWrite: () => navigationDocRef.value !== null,
+    write: (changed) => {
+      const { ui, agents, chats } = splitTeamKeys(changed)
+      return safeSetDoc(
+        navigationDocRef.value,
+        // An empty map in a merge write would erase the saved one.
+        {
+          ...(Object.keys(ui).length > 0 ? { ui } : {}),
+          ...(Object.keys(agents).length > 0
+            ? { agentVisibility: agents }
+            : {}),
+          ...(Object.keys(chats).length > 0 ? { chatPanels: chats } : {}),
+        },
+        "layout.navigation.ui.persist"
+      )
     },
-    { debounce: PERSIST_DEBOUNCE_MS }
-  )
+    source: "layout.navigation.ui.persist",
+  })
 
   return {
     // State
@@ -349,6 +240,7 @@ export const useUiPreferencesStore = defineStore("uiPreferences", () => {
     bottomPanelCollapsed,
     agentsSidebarVisible,
     agentVisibility,
+    chatPanels,
 
     // Actions
     isAgentVisible,

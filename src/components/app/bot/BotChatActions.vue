@@ -69,7 +69,7 @@ const onModeChange = (value: unknown) => {
   if (!botChat) return
   if (typeof value !== "string") return
   if (!modeOptions.some((o) => o.value === value)) return
-  botChat.mode.value = value as BotChatMode
+  botChat.updateSettings({ mode: value as BotChatMode })
 }
 
 // ── Visibility (radio group) ────────────────────────────────────────────────

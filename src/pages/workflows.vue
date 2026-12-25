@@ -17,6 +17,7 @@ import {
 } from "@/data/icons"
 import { runStatusLabel, runStatusTextClass } from "@/data/workflowRunConstants"
 import { useTeamAgentsStore } from "@/stores/teamAgentsStore"
+import { useWorkflowTriggerSummary } from "@/composables/useWorkflowTriggerSummary"
 import type { IWorkflow } from "@/types/domain"
 import type { Table as VueTable } from "@tanstack/vue-table"
 import { storeToRefs } from "pinia"
@@ -179,24 +180,7 @@ const confirmRemove = async (wf: IWorkflow): Promise<void> => {
 }
 
 // ── Right-sidebar detail helpers ────────────────────────────────────────────
-const dayNames = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
-const minuteToTime = (min: number): string =>
-  `${String(Math.floor(min / 60)).padStart(2, "0")}:${String(min % 60).padStart(2, "0")}`
-const triggerSummary = (wf: IWorkflow): string => {
-  const tr = wf.trigger
-  if (tr.type === "manual") return t("settings.workflows.triggerManual")
-  if (tr.type === "event")
-    return t("settings.workflows.triggerEvent", { scope: tr.scope })
-  const s = tr.schedule
-  if (s.type === "interval")
-    return t("settings.workflows.everyHours", { n: s.everyHours })
-  if (s.type === "daily")
-    return t("settings.workflows.daily", { time: minuteToTime(s.atMinuteUTC) })
-  return t("settings.workflows.weekly", {
-    day: dayNames[s.dayOfWeek],
-    time: minuteToTime(s.atMinuteUTC),
-  })
-}
+const triggerSummary = useWorkflowTriggerSummary()
 const agentName = (id: string): string =>
   selectableAgents.value.find((a) => a.id === id)?.name ?? id
 const modeLabel = (wf: IWorkflow): string =>

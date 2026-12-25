@@ -7,10 +7,15 @@ import {
 } from "@/helpers/toast"
 import { useAuthStore } from "@/stores/authStore"
 import { useFileTreeStore } from "@/stores/fileTreeStore"
+import { useMembershipStore } from "@/stores/membershipStore"
 import { useWorkspaceStore } from "@/stores/workspaceStore"
+import { isUserMembership } from "@/types/membership"
 import type { WorkspaceNode, WorkspaceNodeScope } from "@/types/nodes"
 import type { CollabEditorAdapter } from "@/utils/collab/editorAdapter"
-import { subscribeAgentRelay } from "@/utils/collab/signaling"
+import {
+  subscribeAgentRelay,
+  type AgentRelayState,
+} from "@/utils/collab/signaling"
 import {
   createYjsCollab,
   type YjsCollabSession,
@@ -110,6 +115,7 @@ export function useCollabPage(
 
   const { currentWorkspace } = storeToRefs(workspaceStore)
   const { currentUser, userProfile } = storeToRefs(authStore)
+  const { teamMembers } = storeToRefs(useMembershipStore())
 
   const teamId = computed(() => currentWorkspace.value?.teamId ?? null)
   const workspaceId = computed(() => currentWorkspace.value?.id ?? null)
@@ -151,6 +157,34 @@ export function useCollabPage(
   const lastSyncedContent = ref<string>("")
   const isDirty = ref(false)
   useCloseGuard(() => isDirty.value)
+  // The open session's own copy of `isDirty`, stored with its draft. Separate
+  // because the session writes its last draft after a file switch has already
+  // reset the page state.
+  let sessionDraft: { unsaved: boolean } | null = null
+  const setDirty = (dirty: boolean): void => {
+    isDirty.value = dirty
+    if (!sessionDraft || sessionDraft.unsaved === dirty) return
+    sessionDraft.unsaved = dirty
+    // Saving doesn't touch the document, so nothing else re-stores the draft.
+    collabSession.value?.scheduleSave()
+    // Agents refuse to edit a file marked unsaved, so clear the mark at once.
+    if (!dirty) void collabSession.value?.flushSave()
+  }
+  const updateDirty = (): void =>
+    setDirty(normalizeContent(editorContent.value) !== lastSyncedContent.value)
+  /** Settle the draft state before the editor and its session go away. */
+  const detachSessionDraft = (): void => {
+    if (!sessionDraft) return
+    // Without an editor there is nothing to compare; the loaded value stands.
+    if (editorAdapter.value) {
+      options.flushPendingEdits?.()
+      // A save still in flight may fail after we've left.
+      sessionDraft.unsaved =
+        isSaving.value ||
+        normalizeContent(editorContent.value) !== lastSyncedContent.value
+    }
+    sessionDraft = null
+  }
   const isSaving = ref(false)
   const collabSession = shallowRef<YjsCollabSession | null>(null)
   const collabRole = ref<"editor" | "viewer" | null>(null)
@@ -163,8 +197,11 @@ export function useCollabPage(
   // in when an editor mounts and nulled on teardown.
   let relayUnsub: (() => void) | null = null
   const editorAdapter = shallowRef<CollabEditorAdapter | null>(null)
+  // An agent edit that arrived before the editor was ready to take it.
+  let applyPendingRelay: (() => void) | null = null
   const registerEditorAdapter = (adapter: CollabEditorAdapter | null): void => {
     editorAdapter.value = adapter
+    if (adapter) applyPendingRelay?.()
   }
 
   const editorReadOnly = computed(() => {
@@ -320,6 +357,7 @@ export function useCollabPage(
         cancelled = true
       })
 
+      detachSessionDraft()
       collabError.value = null
       collabReady.value = false
       collabRole.value = null
@@ -346,6 +384,7 @@ export function useCollabPage(
       // previous editor's adapter (the new editor re-registers on mount).
       relayUnsub?.()
       relayUnsub = null
+      applyPendingRelay = null
       editorAdapter.value = null
 
       if (previousSession) {
@@ -361,6 +400,7 @@ export function useCollabPage(
       collabReady.value = false
 
       try {
+        const draft = { unsaved: false, agentSeq: 0 }
         const session = await createYjsCollab({
           contentId: file.id,
           teamId: currentTeamId,
@@ -371,7 +411,11 @@ export function useCollabPage(
             displayName: userProfile.value?.displayName ?? user.displayName,
             photoURL: userProfile.value?.photoURL ?? user.photoURL,
           },
+          hasUnsavedEdits: () => draft.unsaved,
+          agentSeq: () => draft.agentSeq,
         })
+        draft.unsaved = session.hadUnsavedEdits
+        draft.agentSeq = session.openedAgentSeq ?? 0
 
         if (cancelled) {
           await session.destroy()
@@ -382,44 +426,41 @@ export function useCollabPage(
           session,
           file.content ?? ""
         )
+        sessionDraft = draft
+        collabSession.value = session
         if (typeof initialContent === "string") {
           editorContent.value = initialContent
-          lastSyncedContent.value = normalizeContent(initialContent)
+          // A reopened draft is still unsaved: keep the file as the baseline.
+          if (!session.hadUnsavedEdits) {
+            lastSyncedContent.value = normalizeContent(initialContent)
+          }
+          updateDirty()
         }
-
-        collabSession.value = session
         collabRole.value = session.role
         collabReady.value = true
 
-        // Apply server-relayed agent edits live. The first emission is the
-        // baseline (already reflected in the content we just opened), so we
-        // skip it; later edits with a higher `seq` route through
-        // `applyExternalContent`, which handles applier election and dedup.
-        let baselineSet = false
-        let lastRelaySeq = Number.NEGATIVE_INFINITY
-        relayUnsub = subscribeAgentRelay(
-          file.id,
-          (state) => {
-            // First emission is the baseline — the relay doc as it stood when
-            // we subscribed (possibly absent). It's already reflected in the
-            // content we opened, so record its seq and don't apply it. Setting
-            // the baseline BEFORE the null check is essential: when no relay
-            // doc exists yet, the agent's first real edit must not be mistaken
-            // for the baseline (which would silently swallow it).
-            if (!baselineSet) {
-              baselineSet = true
-              lastRelaySeq = state?.seq ?? Number.NEGATIVE_INFINITY
-              return
-            }
-            if (!state) return
-            if (state.seq <= lastRelaySeq) return
-            lastRelaySeq = state.seq
-            applyExternalContent(state.content)
-          },
-          (error) => {
-            console.error("[collab] agent relay subscription error", error)
+        // Apply server-relayed agent edits live: every edit newer than what the
+        // document opened with goes through `applyExternalContent`, which
+        // handles applier election and dedup. When that couldn't be read, the
+        // first emission stands in for it.
+        let isBaselineKnown = session.openedAgentSeq !== null
+        const applyRelay = (state: AgentRelayState | null) => {
+          if (!isBaselineKnown) {
+            isBaselineKnown = true
+            draft.agentSeq = state?.seq ?? 0
+            return
           }
-        )
+          if (!state || state.seq <= draft.agentSeq) return
+          // The rich-text editor mounts a moment later and asks again.
+          applyPendingRelay = () => applyRelay(state)
+          if (!editorAdapter.value) return
+          applyPendingRelay = null
+          draft.agentSeq = state.seq
+          applyExternalContent(state.content)
+        }
+        relayUnsub = subscribeAgentRelay(file.id, applyRelay, (error) => {
+          console.error("[collab] agent relay subscription error", error)
+        })
       } catch (error) {
         if (cancelled) {
           return
@@ -444,16 +485,26 @@ export function useCollabPage(
   // stale until a refresh re-seeds Y.Text from the (now-current) file doc.
   // `applyExternalContent` dedups via `lastSyncedContent`, so this co-exists
   // safely with the relay path — whichever fires first applies.
-  // Intentionally no `isDirty` gate: the dirty flag is a UI signal (drives
-  // the save button), not a load-bearing safety check — the relay path
-  // doesn't honor it either, and the content-based dedup inside
-  // `applyExternalContent` is the real double-apply guard. Concurrent-edit
-  // clobbering would need a proper CRDT-aware merge, out of scope here.
+  // A teammate's save is different: their edits already arrive through the
+  // mesh, so while this editor has edits of its own the saved text only moves
+  // the baseline. Writing it in would erase what was typed since.
   watch(
     () => selectedFile.value?.content,
     (next) => {
       if (next == null) return
       if (!collabSession.value || !collabReady.value) return
+      if (!editorAdapter.value) return
+      options.flushPendingEdits?.()
+      updateDirty()
+      const savedBy = selectedFile.value?.updatedBy
+      const savedByPerson = teamMembers.value.some(
+        (member) => isUserMembership(member) && member.userId === savedBy
+      )
+      if (savedByPerson && isDirty.value) {
+        lastSyncedContent.value = normalizeContent(next)
+        updateDirty()
+        return
+      }
       applyExternalContent(next)
     }
   )
@@ -466,12 +517,12 @@ export function useCollabPage(
   // when we actually apply the change locally. Comparing to the moving server
   // value would mis-flag a freshly-bot-edited (but un-applied) editor as
   // "unsaved" and let a stale-overwrite save through.
-  watch(editorContent, (value) => {
+  watch(editorContent, () => {
     if (!selectedFile.value) {
-      isDirty.value = false
+      setDirty(false)
       return
     }
-    isDirty.value = normalizeContent(value) !== lastSyncedContent.value
+    updateDirty()
   })
 
   // --- Save ---
@@ -490,19 +541,35 @@ export function useCollabPage(
     // freshest content, not a value lagging by one debounce interval.
     options.flushPendingEdits?.()
 
+    // Everything below refers to the text and file at THIS moment: typing goes
+    // on during the request, and another file may be opened.
+    const fileId = selectedFile.value.id
+    const savedContent = editorContent.value
+    const savedBaseline = normalizeContent(savedContent)
+    const previousBaseline = lastSyncedContent.value
+
     isSaving.value = true
+    // Moved before the request so the listener's echo of this save is
+    // recognized and not written over newer typing.
+    lastSyncedContent.value = savedBaseline
     try {
       await fileTreeStore.saveFileContent(
         scope,
         teamId.value,
         workspaceId.value,
-        selectedFile.value.id,
-        editorContent.value
+        fileId,
+        savedContent
       )
-      lastSyncedContent.value = normalizeContent(editorContent.value)
-      isDirty.value = false
+      if (selectedFile.value?.id === fileId) updateDirty()
       showSuccessToast("Saved", { duration: TOAST_DURATION.short })
     } catch (error) {
+      if (
+        selectedFile.value?.id === fileId &&
+        lastSyncedContent.value === savedBaseline
+      ) {
+        lastSyncedContent.value = previousBaseline
+        updateDirty()
+      }
       const offline =
         (typeof navigator !== "undefined" && !navigator.onLine) ||
         (error as { code?: string }).code === "unavailable"
@@ -540,13 +607,17 @@ export function useCollabPage(
   // persisted `content` then IS the editor's canonical form.
   const adoptEditorBaseline = (value: string) => {
     if (!selectedFile.value) return
-    const normalized = normalizeContent(value)
-    lastSyncedContent.value = normalized
-    isDirty.value = normalizeContent(editorContent.value) !== normalized
+    // A reopened draft keeps the saved file as its baseline, so it shows as
+    // unsaved until someone saves it.
+    if (!collabSession.value?.hadUnsavedEdits) {
+      lastSyncedContent.value = normalizeContent(value)
+    }
+    updateDirty()
   }
 
   // --- Cleanup ---
   onBeforeUnmount(() => {
+    detachSessionDraft()
     relayUnsub?.()
     relayUnsub = null
     editorAdapter.value = null

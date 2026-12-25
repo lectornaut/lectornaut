@@ -16,6 +16,7 @@ import {
 } from "@/types/notification"
 import { useRunWrite } from "@/utils/firebase/firebase-mutation"
 import {
+  useCollectionQuery,
   useInfiniteCollectionQuery,
   type InfiniteCollectionData,
 } from "@/utils/firebase/firebase-query"
@@ -29,6 +30,7 @@ import {
   query,
   startAfter,
   Timestamp,
+  where,
 } from "firebase/firestore"
 import { computed, onUnmounted, watch } from "vue"
 import { useCurrentUser } from "vuefire"
@@ -49,6 +51,9 @@ const toNotification = (
  * fast and large enough that most users never need to paginate.
  */
 const NOTIFICATIONS_PAGE_SIZE = 20
+
+/** Most unread notifications counted, so a huge backlog stays cheap to read. */
+const MAX_UNREAD_COUNTED = 500
 
 /** Newest-first — the order both tiers and the merged view present. */
 const byNewestFirst = (left: INotification, right: INotification) =>
@@ -112,6 +117,28 @@ export function useNotifications() {
   const hasMore = feed.hasMore
   const loadMore = feed.loadMore
 
+  const unreadQuery = useCollectionQuery<Pick<INotification, "id" | "status">>(
+    () => {
+      if (!user.value) return null
+      const path = `users/${user.value.uid}/notifications`
+      return {
+        path,
+        params: { unread: true },
+        query: query(
+          collection(firestore, path),
+          where("read", "==", false),
+          limit(MAX_UNREAD_COUNTED)
+        ).withConverter({
+          fromFirestore: (snapshot) => ({
+            id: snapshot.id,
+            status: snapshot.get("status") as INotificationStatus,
+          }),
+          toFirestore: (row) => row,
+        }),
+      }
+    }
+  )
+
   const unreadCounts = computed(() => {
     const counts = {
       all: 0,
@@ -120,12 +147,17 @@ export function useNotifications() {
       done: 0,
     }
 
-    notifications.value.forEach((notification) => {
-      if (notification.read) return
-
+    // Loaded rows count as shown (a change here applies at once); the rest of
+    // the unread ones come from their own query.
+    const loadedIds = new Set(notifications.value.map(({ id }) => id))
+    const unread = [
+      ...notifications.value.filter(({ read }) => !read),
+      ...(unreadQuery.data.value ?? []).filter(({ id }) => !loadedIds.has(id)),
+    ]
+    for (const { status } of unread) {
       counts.all += 1
-      counts[notification.status] += 1
-    })
+      counts[status] += 1
+    }
 
     return counts
   })
@@ -199,7 +231,7 @@ export function useNotifications() {
       .filter((notification) => !status || notification.status === status)
       .map((notification) => notification.id)
 
-    if (targetIds.length === 0) return
+    if (targetIds.length === 0 && !hasMore.value) return
 
     const previous = feed.snapshot()
 
@@ -307,7 +339,9 @@ export function useNotifications() {
         success: options.success,
         error: options.error,
         onUndo:
-          snapshots.length > 0
+          // Older rows that were never loaded change too, and their previous
+          // state isn't known here, so there'd be no full undo to offer.
+          snapshots.length > 0 && !hasMore.value
             ? () => restoreNotifications(snapshots)
             : undefined,
         undoSuccessMessage:
@@ -350,7 +384,7 @@ export function useNotifications() {
       .map((notification) => notification.id)
     const targetIdSet = new Set(targetIds)
 
-    if (targetIds.length === 0) return
+    if (targetIds.length === 0 && !hasMore.value) return
 
     const previous = feed.snapshot()
 

@@ -66,6 +66,7 @@ import {
 // as the existing authGuards ↔ bot edge.
 import { revokeTeamConnectionBindings } from "./connections.js"
 import { cleanupDepartedMember } from "./memberCleanup.js"
+import { releaseTeamSso } from "./sso.js"
 import { removeMemberFromWorkspaces } from "./workspaceMembership.js"
 
 // =============================================================================
@@ -1302,8 +1303,11 @@ export const updateTeam = onCall(CALLABLE_OPTS, async (request) => {
     membershipsSnap.docs.forEach((doc) => {
       transaction.update(doc.ref, {
         "team.name": updates.name ?? before.name,
-        "team.photoURL": updates.photoURL ?? before.photoURL,
-        "team.username": updates.username ?? before.username ?? null,
+        // `null` is a removal, so only an untouched field falls back.
+        "team.photoURL":
+          (photoURL !== undefined ? photoURL : before.photoURL) ?? null,
+        "team.username":
+          (username !== undefined ? username : before.username) ?? null,
         "team.isPublic": updates.isPublic ?? previousIsPublic,
         "team.updatedAt": FieldValue.serverTimestamp(),
       })
@@ -1417,6 +1421,8 @@ export const deleteTeam = onCall(
       await deleteWorkspaceBotHistory(teamId, ws.id)
       contentIds.push(...(await listWorkspaceContentIds(ws)))
     }
+
+    await releaseTeamSso(teamId)
 
     // Revoke OAuth grants at the provider while their tokens still exist.
     await revokeTeamConnectionBindings(teamId)

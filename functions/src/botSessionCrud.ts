@@ -1,6 +1,6 @@
 /**
  * Bot session metadata callables — load, find-by-pinned-node, visibility,
- * rename, archive, delete.
+ * settings, rename, archive, delete.
  *
  * These are plain callables (no Genkit streaming). Each declares its outer ring
  * through {@link defineCallable} — `auth: "verified"` + `appCheck: true` + a Zod
@@ -17,12 +17,15 @@
  *   - load: owner OR (visibility === "shared" AND team member)
  *   - findByPinnedNode: any team member (returns at most their own pin)
  *   - updateVisibility: owner OR team admin
- *   - rename / archive / pin / delete: owner OR team admin (`assertCanMutate`)
+ *   - settings / switch version: anyone who can send (`assertCanEdit`)
+ *   - pin: anyone who can open it (`assertCanOpen`); each member has their own
+ *   - rename / archive / delete: owner OR team admin (`assertCanMutate`)
  */
 
 import { FieldValue, Timestamp } from "firebase-admin/firestore"
 import { HttpsError } from "firebase-functions/v2/https"
 import { z } from "zod"
+import { normalizeActiveAgentIdForStorage } from "./agents.js"
 import { buildContext, logEvent } from "./audit.js"
 import {
   acquireSessionTurnLock,
@@ -44,10 +47,14 @@ import {
   isBranch,
   type SnapshotChildren,
 } from "./botBranches.js"
-import { deleteBotSessionHistory } from "./botSnapshotStore.js"
+import { deleteBotSessionData } from "./botSnapshotStore.js"
 import { defineCallable } from "./defineCallable.js"
 import {
   ADMIN_VIEW_KINDS,
+  BOT_AGENT_MODELS,
+  BOT_CHAT_EFFORTS,
+  BOT_CHAT_MODES,
+  BOT_TOOL_PERMISSION_MODES,
   adminViewGrantId,
   type AdminViewKind,
 } from "./domain.js"
@@ -92,22 +99,7 @@ export const loadBotSession = defineCallable({
   handler: async ({ auth, input }): Promise<LoadBotSessionResponse> => {
     const { teamId, workspaceId, sessionId } = input
 
-    await getMembershipRole(teamId, auth.uid)
-    await assertNotExcluded(teamId, workspaceId, auth.uid)
-
-    const existing = await readSessionDoc(teamId, workspaceId, sessionId)
-    if (!existing) {
-      throw new HttpsError("not-found", "Session not found.")
-    }
-
-    const isOwner = existing.ownerUid === auth.uid
-    const isShared = existing.visibility === "shared"
-    if (!isOwner && !isShared) {
-      throw new HttpsError(
-        "permission-denied",
-        "You don't have access to this chat."
-      )
-    }
+    const existing = await assertCanOpen(input, auth.uid)
 
     const head = existing.headSnapshotId
     const thread = head
@@ -291,6 +283,101 @@ async function assertCanMutate(
   return existing
 }
 
+/** The chat's owner, or any workspace member once it's shared. */
+async function assertCanOpen(
+  { teamId, workspaceId, sessionId }: z.infer<typeof sessionTargetSchema>,
+  uid: string
+): Promise<NonNullable<Awaited<ReturnType<typeof readSessionDoc>>>> {
+  await getMembershipRole(teamId, uid)
+  await assertNotExcluded(teamId, workspaceId, uid)
+
+  const existing = await readSessionDoc(teamId, workspaceId, sessionId)
+  if (!existing) throw new HttpsError("not-found", "Session not found.")
+  if (existing.ownerUid !== uid && existing.visibility !== "shared") {
+    throw new HttpsError(
+      "permission-denied",
+      "You don't have access to this chat."
+    )
+  }
+  return existing
+}
+
+/** Anyone who can send in the chat (see `canEditChat`), while it's active. */
+async function assertCanEdit(
+  target: z.infer<typeof sessionTargetSchema>,
+  uid: string
+): Promise<NonNullable<Awaited<ReturnType<typeof readSessionDoc>>>> {
+  const { teamId, workspaceId, sessionId } = target
+  const [role, participation, existing] = await Promise.all([
+    getMembershipRole(teamId, uid),
+    resolveParticipation(teamId, workspaceId, uid),
+    readSessionDoc(teamId, workspaceId, sessionId),
+  ])
+  if (participation.excluded) {
+    throw new HttpsError(
+      "permission-denied",
+      "You are not a member of this workspace."
+    )
+  }
+  if (!existing) throw new HttpsError("not-found", "Session not found.")
+  if (existing.archived) {
+    throw new HttpsError(
+      "failed-precondition",
+      "This chat is archived. Restore it before changing it."
+    )
+  }
+  if (!canEditChat(uid, existing, role, participation.role)) {
+    throw new HttpsError(
+      "permission-denied",
+      "You don't have permission to change this chat."
+    )
+  }
+  return existing
+}
+
+/**
+ * Save the composer's per-chat settings the moment they are picked. Only the
+ * fields sent are written. Mode, model, effort and agent belong to the chat;
+ * the tool permission is stored under the caller's own uid, because tools act
+ * through the sender's accounts and one member's "allow" must never apply to
+ * another. Values are stored as picked: every turn re-checks the model and
+ * agent at dispatch. Doesn't bump `updatedAt` (a setting isn't activity).
+ */
+export const updateBotSessionSettings = defineCallable({
+  name: "updateBotSessionSettings",
+  auth: "verified",
+  appCheck: true,
+  input: sessionTargetSchema.extend({
+    mode: z.enum(BOT_CHAT_MODES).optional(),
+    model: z.enum(BOT_AGENT_MODELS).optional(),
+    effort: z.enum(BOT_CHAT_EFFORTS).nullable().optional(),
+    activeAgentId: z.string().max(200).nullable().optional(),
+    toolPermissionMode: z.enum(BOT_TOOL_PERMISSION_MODES).optional(),
+  }),
+  handler: async ({ auth, input }): Promise<{ sessionId: string }> => {
+    const { teamId, workspaceId, sessionId } = input
+    await assertCanEdit(input, auth.uid)
+
+    const update: Record<string, unknown> = {}
+    if (input.mode) update.lastMode = input.mode
+    if (input.model) update.lastModel = input.model
+    if (input.effort !== undefined) update.lastEffort = input.effort
+    if (input.activeAgentId !== undefined) {
+      update.activeAgentId = normalizeActiveAgentIdForStorage(
+        input.activeAgentId
+      )
+    }
+    if (input.toolPermissionMode) {
+      update.toolPermissionModes = { [auth.uid]: input.toolPermissionMode }
+    }
+    await db
+      .doc(`teams/${teamId}/workspaces/${workspaceId}/botSessions/${sessionId}`)
+      .set(update, { merge: true })
+
+    return { sessionId }
+  },
+})
+
 interface RenameBotSessionResponse {
   sessionId: string
   title: string
@@ -373,14 +460,16 @@ export const pinBotSession = defineCallable({
   appCheck: true,
   input: sessionTargetSchema.extend({ pinned: z.boolean() }),
   handler: async ({ auth, input }): Promise<PinBotSessionResponse> => {
-    const { teamId, workspaceId, sessionId, pinned } = input
+    const { teamId, sessionId, pinned } = input
 
-    await assertCanMutate(teamId, workspaceId, sessionId, auth.uid)
+    await assertCanOpen(input, auth.uid)
 
+    // On the member's own settings, not the chat: everyone who can open a
+    // shared chat reads its record.
     await db
-      .doc(`teams/${teamId}/workspaces/${workspaceId}/botSessions/${sessionId}`)
+      .doc(`teams/${teamId}/memberships/${auth.uid}/settings/preferences`)
       .set(
-        { pinnedAt: pinned ? FieldValue.serverTimestamp() : null },
+        { pinnedChats: { [sessionId]: pinned ? true : FieldValue.delete() } },
         { merge: true }
       )
 
@@ -412,11 +501,7 @@ export const deleteBotSession = defineCallable({
       auth.uid
     )
 
-    // History first, so a failure leaves the record to retry the delete from.
-    await deleteBotSessionHistory({ teamId, workspaceId, sessionId })
-    await db
-      .doc(`teams/${teamId}/workspaces/${workspaceId}/botSessions/${sessionId}`)
-      .delete()
+    await deleteBotSessionData({ teamId, workspaceId, sessionId })
 
     // Destructive and admin-reachable: a team admin may delete a member's chat,
     // and the doc is gone afterwards, so this entry is the only surviving trace.
@@ -477,30 +562,7 @@ export const switchBotSessionBranch = defineCallable({
     input,
   }): Promise<{ sessionId: string; headSnapshotId: string }> => {
     const { teamId, workspaceId, sessionId, snapshotId } = input
-    const [role, participation, existing] = await Promise.all([
-      getMembershipRole(teamId, auth.uid),
-      resolveParticipation(teamId, workspaceId, auth.uid),
-      readSessionDoc(teamId, workspaceId, sessionId),
-    ])
-    if (participation.excluded) {
-      throw new HttpsError(
-        "permission-denied",
-        "You are not a member of this workspace."
-      )
-    }
-    if (!existing) throw new HttpsError("not-found", "Session not found.")
-    if (existing.archived) {
-      throw new HttpsError(
-        "failed-precondition",
-        "This chat is archived. Restore it before switching versions."
-      )
-    }
-    if (!canEditChat(auth.uid, existing, role, participation.role)) {
-      throw new HttpsError(
-        "permission-denied",
-        "You don't have permission to change this chat."
-      )
-    }
+    const existing = await assertCanEdit(input, auth.uid)
 
     // Serialized with turns, so a reply landing mid-switch can't be clobbered.
     const lock = await acquireSessionTurnLock(
@@ -603,6 +665,7 @@ export const branchBotSession = defineCallable({
         .filter((field) => source[field] !== undefined)
         .map((field) => [field, source[field]])
     )
+    // `toolPermissionModes` stays behind: every new chat starts at "Ask".
     await projectChatRecord(
       {
         ...key,

@@ -49,11 +49,8 @@ import type { ITeamCustomTool } from "@/types/domain"
  * Field ownership within `tools.*`: this page owns only the `customTools`
  * gate, and toggling it is now an immediate write (no unsaved bar) — same
  * apply-on-change model as the built-in tool toggles above it. `customAgents`
- * stays on `SettingsAgents`. To avoid clobbering the sibling page's
- * `tools.customAgents` edit, the toggle's save payload overlays `customTools`
- * onto `config.value.tools` (latest server state) — Firestore's `{merge:true}`
- * is a shallow top-level merge so sending the full `tools` object always
- * replaces it.
+ * stays on `SettingsAgents`. The toggle sends only its own key; the server
+ * merges it, so the sibling gates are never written from this page's copy.
  */
 
 const { t } = useI18n()
@@ -73,17 +70,21 @@ const configMessagesGetter = () => ({
   loadError: t("settings.agents.loadError"),
 })
 
-const { config, isLoading, isSaving, canEdit, save } =
-  useAgentConfig(configMessagesGetter)
+const {
+  config,
+  isLoading,
+  isReady,
+  isSaving,
+  hasEditRole: canEdit,
+  save,
+} = useAgentConfig(configMessagesGetter)
 
 /**
  * The team-wide `customTools` gate applies immediately on toggle — no
  * unsaved bar. `save()` isn't optimistic (`config` only updates once the
  * callable returns), so hold the intended value locally for instant Switch
  * feedback and revert if the save fails; mirrors SettingsOverview's
- * immediate public-team toggle. The payload overlays `customTools` onto the
- * latest `config.value.tools` so a sibling tab's in-flight edit to another
- * tool key (notably `tools.customAgents`) isn't clobbered.
+ * immediate public-team toggle.
  */
 const pendingCustomTools = ref<boolean | null>(null)
 const customToolsEnabled = computed(
@@ -94,7 +95,7 @@ const handleToggleCustomTools = async (value: boolean): Promise<void> => {
   if (!canEdit.value) return
   pendingCustomTools.value = value
   try {
-    await save({ tools: { ...config.value.tools, customTools: value } })
+    await save({ tools: { customTools: value } })
   } finally {
     pendingCustomTools.value = null
   }
@@ -422,7 +423,7 @@ const handleRemoveConfirmed = () =>
           <Switch
             id="agent-tool-custom-tools"
             :model-value="customToolsEnabled"
-            :disabled="!canEdit || isSaving"
+            :disabled="!canEdit || !isReady || isSaving"
             @update:model-value="(v) => handleToggleCustomTools(Boolean(v))"
           />
         </Field>

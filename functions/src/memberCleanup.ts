@@ -7,16 +7,20 @@
  *      deleted (connections.ts).
  *   2. Workflow opt-ins ("Run for me"): the `subscribers/{uid}` doc under
  *      `workspaces/{w}/workflows/{id}`.
- *   3. ONLY when the remover asked for it: the member's PRIVATE chats and
- *      memories. Shared items are never deleted; left alone otherwise.
+ *   3. Access: group memberships and per-workspace roles/exclusions, which
+ *      would otherwise come back if the member is ever invited again.
+ *   4. ONLY when the remover asked for it: the member's PRIVATE chats and
+ *      memories, and their own saved state in the team (open tabs,
+ *      preferences). Shared items are never deleted; left alone otherwise.
  *
  * Best-effort per item and NEVER throws: the removal already committed and
  * must stand. Failures are logged and counted. The counts (no content) are
  * appended to the removal's existing audit entry.
  */
 
+import { FieldValue } from "firebase-admin/firestore"
 import * as logger from "firebase-functions/logger"
-import { deleteBotSessionHistory } from "./botSnapshotStore.js"
+import { deleteBotSessionData } from "./botSnapshotStore.js"
 import { cleanupMemberConnectionBindings } from "./connections.js"
 import { db } from "./firebase.js"
 import { purgePrivateMemories } from "./memory.js"
@@ -69,6 +73,36 @@ export async function cleanupDepartedMember(
 
   // Never throws; per-provider failures are logged inside.
   counts.connectionsRemoved = await cleanupMemberConnectionBindings(teamId, uid)
+
+  // Groups first: their trigger recomputes the role copied onto the overrides
+  // deleted right after.
+  await attempt(
+    "groups",
+    async () => {
+      const groups = await db
+        .collection(`teams/${teamId}/groups`)
+        .where("memberIds", "array-contains", uid)
+        .get()
+      await Promise.all(
+        groups.docs.map((group) =>
+          group.ref.update({ memberIds: FieldValue.arrayRemove(uid) })
+        )
+      )
+    },
+    undefined
+  )
+  await attempt(
+    "membershipState",
+    async () => {
+      // Deleting the membership doc leaves its subcollections.
+      const membership = db.doc(`teams/${teamId}/memberships/${uid}`)
+      const collections = options.deletePrivateContent
+        ? await membership.listCollections()
+        : [membership.collection("workspaces")]
+      await Promise.all(collections.map((c) => db.recursiveDelete(c)))
+    },
+    undefined
+  )
 
   const workspaces = await attempt(
     "listWorkspaces",
@@ -164,14 +198,11 @@ async function deletePrivateSessions(
         attempt<number>(
           "session",
           async () => {
-            // History first, so a failure leaves the record to retry from
-            // (same order as the `deleteBotSession` callable).
-            await deleteBotSessionHistory({
+            await deleteBotSessionData({
               teamId,
               workspaceId: workspace.id,
               sessionId: session.id,
             })
-            await session.ref.delete()
             return 1
           },
           0

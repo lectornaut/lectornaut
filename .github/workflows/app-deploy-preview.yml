@@ -31,11 +31,21 @@ jobs:
             target_dir: "universal-apple-darwin/"
           - platform: "ubuntu-latest"
             args: ""
-            identifier: "linux"
+            identifier: "linux-x64"
+            target_dir: ""
+          # ARM runners have no "-latest" alias. Keep this on the same Ubuntu
+          # version as ubuntu-latest so both arches need the same glibc.
+          - platform: "ubuntu-26.04-arm"
+            args: ""
+            identifier: "linux-arm64"
             target_dir: ""
           - platform: "windows-latest"
             args: ""
-            identifier: "windows"
+            identifier: "windows-x64"
+            target_dir: ""
+          - platform: "windows-11-arm"
+            args: ""
+            identifier: "windows-arm64"
             target_dir: ""
     runs-on: ${{ matrix.platform }}
     steps:
@@ -46,7 +56,7 @@ jobs:
       - name: Setup node
         uses: actions/setup-node@v7
         with:
-          node-version: "22"
+          node-version-file: ".nvmrc"
           cache: "pnpm"
       - name: Install dependencies
         run: pnpm install
@@ -59,10 +69,10 @@ jobs:
         with:
           workspaces: "./src-tauri -> target"
       - name: Install dependencies (ubuntu only)
-        if: matrix.platform == 'ubuntu-latest'
+        if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf xdg-utils
       - name: Build Tauri app
         uses: tauri-apps/tauri-action@v1
         with:
@@ -110,6 +120,7 @@ jobs:
             ${{ github.workspace }}/src-tauri/target/${{ matrix.target_dir }}release/bundle/dmg/*.dmg
             ${{ github.workspace }}/src-tauri/target/${{ matrix.target_dir }}release/bundle/macos/*.app
             ${{ github.workspace }}/src-tauri/target/${{ matrix.target_dir }}release/bundle/deb/*.deb
+            ${{ github.workspace }}/src-tauri/target/${{ matrix.target_dir }}release/bundle/rpm/*.rpm
             ${{ github.workspace }}/src-tauri/target/${{ matrix.target_dir }}release/bundle/appimage/*.AppImage
             ${{ github.workspace }}/src-tauri/target/${{ matrix.target_dir }}release/bundle/msi/*.msi
             ${{ github.workspace }}/src-tauri/target/${{ matrix.target_dir }}release/bundle/nsis/*.exe

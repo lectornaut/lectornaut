@@ -3,28 +3,18 @@ import { IconCircleHelp } from "@/data/icons"
 
 const { t } = useI18n()
 
-const accordionItems = computed(() => [
-  {
-    value: "item-1",
-    title: t("landing.faq.items.accessible.title"),
-    content: t("landing.faq.items.accessible.content"),
-  },
-  {
-    value: "item-2",
-    title: t("landing.faq.items.unstyled.title"),
-    content: t("landing.faq.items.unstyled.content"),
-  },
-  {
-    value: "item-3",
-    title: t("landing.faq.items.animated.title"),
-    content: t("landing.faq.items.animated.content"),
-  },
-])
+const accordionItems = computed(() =>
+  (["training", "connections", "models", "cancel"] as const).map((id) => ({
+    value: id,
+    title: t(`landing.faq.items.${id}.title`),
+    content: t(`landing.faq.items.${id}.content`),
+  }))
+)
 </script>
 
 <template>
   <Tooltip>
-    <Drawer>
+    <Drawer swipe-direction="right">
       <DrawerTrigger as-child>
         <TooltipTrigger as-child>
           <Button
@@ -40,14 +30,14 @@ const accordionItems = computed(() => [
         </TooltipContent>
       </DrawerTrigger>
       <DrawerContent class="outline-hidden">
-        <div class="mx-auto flex w-full max-w-sm flex-col">
-          <DrawerHeader class="sr-only">
-            <DrawerTitle> {{ t("landing.faq.title") }} </DrawerTitle>
-            <DrawerDescription>
-              {{ t("landing.faq.description") }}
-            </DrawerDescription>
-          </DrawerHeader>
-          <Accordion type="single" collapsible class="p-4">
+        <DrawerHeader class="shrink-0">
+          <DrawerTitle> {{ t("landing.faq.title") }} </DrawerTitle>
+          <DrawerDescription class="sr-only">
+            {{ t("landing.faq.description") }}
+          </DrawerDescription>
+        </DrawerHeader>
+        <ScrollContainer class="scrollbar-gutter-auto! px-4">
+          <Accordion type="single" collapsible class="shrink-0">
             <AccordionItem
               v-for="item in accordionItems"
               :key="item.value"
@@ -61,17 +51,17 @@ const accordionItems = computed(() => [
               </AccordionContent>
             </AccordionItem>
           </Accordion>
-          <DrawerFooter class="mb-safe-bottom">
-            <Button as-child>
-              <RouterLink to="/enter">
-                {{ t("landing.faq.enter") }}
-              </RouterLink>
-            </Button>
-            <DrawerClose as-child>
-              <Button variant="outline"> {{ t("actions.close") }} </Button>
-            </DrawerClose>
-          </DrawerFooter>
-        </div>
+        </ScrollContainer>
+        <DrawerFooter class="mb-safe-bottom">
+          <Button as-child>
+            <RouterLink to="/enter">
+              {{ t("landing.header.getStarted") }}
+            </RouterLink>
+          </Button>
+          <DrawerClose as-child>
+            <Button variant="outline"> {{ t("actions.close") }} </Button>
+          </DrawerClose>
+        </DrawerFooter>
       </DrawerContent>
     </Drawer>
   </Tooltip>

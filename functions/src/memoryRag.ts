@@ -358,7 +358,7 @@ const MEMORY_SNIPPET_MAX_LENGTH = 500
 
 /**
  * Build a compact "relevant memories" markdown block for `query`, or "" when
- * disabled / no acting human / query too short / nothing relevant. The
+ * disabled / query too short / nothing relevant. The
  * `autoContextBlock` sibling in `prepareChatTurn` — best-effort (never throws),
  * visibility-filtered to the acting human inside `recallMemoriesCore`, and only
  * alive when the team's master `memoryEnabled` toggle is on.
@@ -367,13 +367,12 @@ export async function buildMemoryContextBlock(opts: {
   enabled: boolean
   teamId: string
   workspaceId: string
-  /** The acting HUMAN's uid. Empty (headless run) ⇒ no recall. */
+  /** Whose private memories may be used. Empty ⇒ shared memories only. */
   actingUid: string
   query: string
   limit?: number
 }): Promise<string> {
   if (!opts.enabled) return ""
-  if (!opts.actingUid) return ""
   const query = opts.query.trim()
   if (query.length < MEMORY_CONTEXT_MIN_QUERY_CHARS) return ""
 

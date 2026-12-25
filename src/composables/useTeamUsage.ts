@@ -60,11 +60,13 @@ export function useTeamUsage() {
   // firestore.rules: usage docs are admin-readable only.
   const canReadUsage = computed(() => isOwner.value || isAdmin.value)
 
-  const monthKey = toUsageMonthKey(new Date())
+  // Rolls over to the new month while the app stays open.
+  const now = useNow({ scheduler: (cb) => useIntervalFn(cb, 60_000) })
+  const monthKey = computed(() => toUsageMonthKey(now.value))
   const usageRef = computed(() => {
     const id = currentTeamId.value
     if (!id) return null
-    return getTeamUsageRef(id, monthKey)
+    return getTeamUsageRef(id, monthKey.value)
   })
   const { data: usage, isLoading } = useDocumentQuery(usageRef, {
     enabled: canReadUsage,

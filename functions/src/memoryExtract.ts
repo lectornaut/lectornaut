@@ -16,6 +16,7 @@
 import * as logger from "firebase-functions/logger"
 import { z } from "genkit/beta"
 import { MEMORY_CATEGORIES, type MemoryCategory } from "./domain.js"
+import { db } from "./firebase.js"
 import type { TurnUsage } from "./genkitMiddleware.js"
 import { saveMemoryInternal } from "./memory.js"
 import { runStructuredGeneration } from "./structuredGeneration.js"
@@ -68,7 +69,8 @@ const truncate = (text: string): string =>
 /**
  * Extract + persist candidate memories from one user/assistant exchange. Never
  * throws (best-effort). No-ops on an empty user message. The caller gates this
- * on `memoryEnabled` + an acting human; here we just do the work.
+ * on `memoryEnabled` + an acting human; the member's own opt-out is checked here,
+ * and a failed check saves nothing.
  */
 export async function extractMemoriesFromTurn(params: {
   teamId: string
@@ -87,6 +89,13 @@ export async function extractMemoriesFromTurn(params: {
   if (!params.ownerUid || !userMessage) return
 
   try {
+    const preferences = await db
+      .doc(
+        `teams/${params.teamId}/memberships/${params.ownerUid}/settings/preferences`
+      )
+      .get()
+    if (preferences.data()?.autoMemories === false) return
+
     const output = await runStructuredGeneration({
       model: params.model,
       sampling: { temperature: EXTRACTION_TEMPERATURE },

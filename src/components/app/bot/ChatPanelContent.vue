@@ -13,6 +13,7 @@ import { toast } from "@/helpers/toast"
 const { t } = useI18n()
 const {
   selection,
+  isUnconfirmed,
   poppedOutAgentId,
   poppedOutTitle,
   poppedOutSessionId,
@@ -27,8 +28,9 @@ const initialSelection = selection.value
 const mountedKey = chatContentKey.value
 const botChat = useBotChat({
   autoPin: true,
-  onSessionUnavailable: (id) => {
-    if (chatContentKey.value === mountedKey) forgetSession(id)
+  onSessionUnavailable: (id, removed) => {
+    if (chatContentKey.value !== mountedKey) return
+    if (removed || !isUnconfirmed.value) forgetSession(id)
   },
 })
 provide(BotChatContextKey, botChat)
@@ -75,9 +77,10 @@ watch(
       return
     const agent = agents.find((agent) => agent.id === active.agentId)
     if (!agent) {
+      if (isUnconfirmed.value) return
       toast.error(t("ai.agentUnavailable"))
       forgetAgent(active.agentId)
-    } else if (active.title !== agent.name) {
+    } else if (isUnconfirmed.value || active.title !== agent.name) {
       rememberAgent(agent.id, agent.name)
     }
   },

@@ -6,7 +6,7 @@
  * is live. `active` tells a table whether to run its read-everything query;
  * without it an admin sees what any member sees (own + shared).
  *
- * Grants are remembered per workspace + kind for the app session, so leaving
+ * Grants are remembered per account + workspace + kind for the app session, so leaving
  * and reopening a settings tab inside the window does not log a second entry.
  */
 import { startAdminView } from "@/composables/useFunctions"
@@ -25,9 +25,11 @@ const now = ref(Date.now())
 setInterval(() => (now.value = Date.now()), 10_000)
 
 export function useAdminView(kind: AdminViewKind) {
-  const { currentTeamId, currentWorkspaceId } = storeToRefs(useAuthStore())
+  const { currentUser, currentTeamId, currentWorkspaceId } =
+    storeToRefs(useAuthStore())
   const key = computed(
-    () => `${currentTeamId.value}:${currentWorkspaceId.value}:${kind}`
+    () =>
+      `${currentUser.value?.uid}:${currentTeamId.value}:${currentWorkspaceId.value}:${kind}`
   )
   const expiresAt = computed(() => expiries[key.value] ?? 0)
   const active = computed(() => expiresAt.value - EXPIRY_MARGIN_MS > now.value)
@@ -38,10 +40,11 @@ export function useAdminView(kind: AdminViewKind) {
     const teamId = currentTeamId.value
     const workspaceId = currentWorkspaceId.value
     if (!teamId || !workspaceId) return
+    const grantKey = key.value
     isStarting.value = true
     try {
       const { data } = await startAdminView({ teamId, workspaceId, kind })
-      expiries[`${teamId}:${workspaceId}:${kind}`] = data.expiresAt
+      expiries[grantKey] = data.expiresAt
     } finally {
       isStarting.value = false
     }

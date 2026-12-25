@@ -35,6 +35,7 @@ import {
   stripSettledOperationPayload,
   toPersistedOperations,
 } from "@/utils/firebase/firebase-sync-queue"
+import { until } from "@vueuse/core"
 import { onIdTokenChanged } from "firebase/auth"
 import type { DocumentReference } from "firebase/firestore"
 import {
@@ -2031,6 +2032,19 @@ export function initSync(): void {
   // (or a prior stop) get a fresh attempt budget.
   resumeParkedForActiveUser()
   scheduleSync()
+}
+
+/**
+ * Wait for the signed-in user's queued writes to reach the server. Resolves
+ * with how many are still unsynced: 0 once drained, or the count left when
+ * offline or out of time. Signing out drops whatever is left.
+ */
+export async function drainPendingWrites(timeoutMs: number): Promise<number> {
+  if (pendingCount.value === 0 || !isOnline.value) return pendingCount.value
+  resumeParkedForActiveUser()
+  scheduleSync()
+  await until(pendingCount).toBe(0, { timeout: timeoutMs })
+  return pendingCount.value
 }
 
 export function stopSync(): void {

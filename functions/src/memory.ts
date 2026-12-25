@@ -1020,7 +1020,8 @@ export async function saveMemoryInternal(
   const summary = params.summary?.trim()
 
   // Near-duplicate detection (spec §5): a tight-cosine recall against the
-  // owner's own memories. Only the embedded existing memories are findable, so
+  // owner's own memories OF THE SAME VISIBILITY: merging a private memory into
+  // a shared one would show its text to the whole workspace. Only the embedded existing memories are findable, so
   // this is best-effort. A hit collapses into a merge instead of a new row.
   let nearDup: RecalledMemory | undefined
   try {
@@ -1029,13 +1030,15 @@ export async function saveMemoryInternal(
       workspaceId,
       actingUid: ownerUid,
       query: content,
-      limit: 1,
+      limit: 5,
       fetch: 5,
     })
-    const top = hits[0]
-    if (top && top.ownerUid === ownerUid && isNearDuplicate(top.distance)) {
-      nearDup = top
-    }
+    nearDup = hits.find(
+      (hit) =>
+        hit.ownerUid === ownerUid &&
+        hit.visibility === visibility &&
+        isNearDuplicate(hit.distance)
+    )
   } catch {
     // Dedup is best-effort; a recall hiccup just means we insert fresh.
   }

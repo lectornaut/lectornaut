@@ -662,6 +662,17 @@ export async function applyUpdateNodeContent(
       if (before.type !== "file") throw new Error("Only files have content.")
       if (before.isArchived) throw new Error("Cannot edit an archived file.")
 
+      // This edit replaces the document and drops its draft, so it must not
+      // land on edits a person hasn't saved.
+      const snapshotRef = db.doc(`snapshots/${nodeId}`)
+      const snapshotSnap = await transaction.get(snapshotRef)
+      if (snapshotSnap.data()?.hasUnsavedEdits === true) {
+        throw new Error(
+          "This file has unsaved edits in the editor. Ask the user to open " +
+            "it and save, then read it again before editing."
+        )
+      }
+
       const now = FieldValue.serverTimestamp()
       transaction.update(nodeRef, {
         content,
@@ -671,7 +682,7 @@ export async function applyUpdateNodeContent(
 
       // Invalidate the live collaborative snapshot so a *fresh* open re-seeds
       // from the new `content` instead of restoring the stale pre-edit CRDT.
-      transaction.delete(db.doc(`snapshots/${nodeId}`))
+      transaction.delete(snapshotRef)
 
       // Relay the new content to any client currently in this doc's collab
       // room. One elected editor (client-side) applies it through its live

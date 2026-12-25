@@ -10,6 +10,7 @@ import {
   beforeUserCreated,
   beforeUserSignedIn,
 } from "firebase-functions/v2/identity"
+import { membershipTeamCopy } from "./audit.js"
 import { sendEmailInternal } from "./email.js"
 import { auth, db } from "./firebase.js"
 import { makeEventIdempotencyKey, runIdempotentEvent } from "./idempotency.js"
@@ -742,22 +743,24 @@ export const onUserSignedIn = beforeUserSignedIn(
         if (!membershipSnap.exists) {
           const defaultRole =
             ssoConfig.defaultRole === "guest" ? "guest" : "member"
-          const teamSnap = await db.doc(`teams/${teamId}`).get()
-          const teamData = teamSnap.data()
+          // The same copies an accepted invitation stores. A first sign-in can
+          // run before the profile exists, so the sign-in details stand in.
+          const [teamSnap, userSnap] = await db.getAll(
+            db.doc(`teams/${teamId}`),
+            db.doc(`users/${user.uid}`)
+          )
 
           await membershipRef.set({
             userId: user.uid,
             teamId,
             role: defaultRole,
-            user: {
-              displayName: user.displayName || null,
-              email: user.email || null,
-              photoURL: user.photoURL || null,
+            user: userSnap.data() ?? {
+              uid: user.uid,
+              email: user.email ?? null,
+              displayName: user.displayName ?? null,
+              photoURL: user.photoURL ?? null,
             },
-            team: {
-              name: teamData?.name || null,
-              photoURL: teamData?.photoURL || null,
-            },
+            team: membershipTeamCopy(teamSnap.data()),
             createdAt: FieldValue.serverTimestamp(),
             updatedAt: FieldValue.serverTimestamp(),
           })

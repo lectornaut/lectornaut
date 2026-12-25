@@ -32,10 +32,12 @@ import {
   sendBotMessage,
   stopBotTurn,
   switchBotSessionBranch,
+  updateBotSessionSettings,
   updateBotSessionVisibility,
   type BotChatMode,
   type BotChatNodeRef,
   type BotSessionPendingAttachment,
+  type BotSessionSettings,
 } from "@/composables/useFunctions"
 import {
   applyStreamChunk,
@@ -80,14 +82,14 @@ import {
   useDocumentQuery,
 } from "@/utils/firebase/firebase-query"
 import {
-  BOT_TOOL_PERMISSION_MODES,
   buildUploadedFileLabel,
   CONNECTION_WRITE_TOOL_NAMES,
   isModelAllowedOnPlan,
   type BotToolPermissionMode,
 } from "@lectornaut/shared/domain"
 import { genUIActionText, type GenUIAction } from "@lectornaut/shared/genui"
-import { until, useStorage, useThrottleFn } from "@vueuse/core"
+import { until, useDebounceFn, useThrottleFn } from "@vueuse/core"
+import { getDoc } from "firebase/firestore"
 import { storeToRefs } from "pinia"
 import {
   computed,
@@ -156,24 +158,17 @@ export const BOT_CHAT_MODE_OPTIONS: readonly BotChatModeOption[] = [
 const DEFAULT_BOT_CHAT_MODE: BotChatMode = "auto"
 
 /**
- * Static catalog of reasoning-effort levels for the composer's Effort
- * submenu. Levels are the canonical ordinal scale from
+ * Reasoning-effort levels for the composer's Effort slider, in ascending
+ * order. Levels are the canonical ordinal scale from
  * `@lectornaut/shared/domain`; the server maps them per provider at
- * dispatch (`buildTurnConfig`), so these descriptions speak to outcomes,
- * not vendor parameter names. "Default" (null) is not an entry here —
- * the composer renders it as its own radio item, mirroring the agent
- * picker's Default row.
+ * dispatch (`buildTurnConfig`). "Default" (null) is not an entry here:
+ * the slider adds it as its first stop.
  */
-export interface BotChatEffortOption {
-  value: IBotChatEffort
-  shortDescription: string
-}
-
-export const BOT_CHAT_EFFORT_OPTIONS: readonly BotChatEffortOption[] = [
-  { value: "low", shortDescription: "Fastest replies, minimal reasoning" },
-  { value: "medium", shortDescription: "Balanced depth and speed" },
-  { value: "high", shortDescription: "Deepest reasoning, slower and pricier" },
-] as const
+export const BOT_CHAT_EFFORT_LEVELS: readonly IBotChatEffort[] = [
+  "low",
+  "medium",
+  "high",
+]
 
 export interface BotChatContext {
   messages: Ref<BotChatMessage[]>
@@ -185,7 +180,13 @@ export interface BotChatContext {
   canSend: Ref<boolean>
   /** Active action-context mode used for the next `sendMessage`. */
   mode: Ref<BotChatMode>
+  /** Whether tool actions ask first. Per chat, and per member within it. */
   toolPermissionMode: Ref<BotToolPermissionMode>
+  /**
+   * Apply the user's pick(s) from the chat configuration menu and save them
+   * on the chat right away. A new chat is created with them on first send.
+   */
+  updateSettings: (settings: BotSessionSettings) => void
   /** Convenience: `BOT_CHAT_MODE_OPTIONS` entry matching `mode.value`. */
   activeModeOption: Ref<BotChatModeOption>
   /**
@@ -210,19 +211,16 @@ export interface BotChatContext {
   >
   /**
    * Reasoning-effort level for the next `sendMessage`, or `null` for the
-   * provider default. Sent on every turn (explicit null clears the
-   * session's persisted pick server-side); existing chats rehydrate from
-   * the doc's `lastEffort` on `selectSession`, mirroring `model`'s
-   * continuity. The composer hides the picker for models without a knob
+   * provider default. Existing chats rehydrate from the doc's
+   * `lastEffort`, mirroring `model`'s continuity. The composer hides the picker for models without a knob
    * (`BotModelInfo.supportsEffort`) — the server also drops unsupported
    * picks, so a stale value can never fail a turn.
    */
   effort: Ref<IBotChatEffort | null>
   /**
    * Id of the custom agent currently driving this chat, or `null` for
-   * the team default persona. Mutates on `selectAgent()`; the next
-   * `sendMessage` forwards it to the server, which persists it on the
-   * session doc so reloads stick to the same agent. New chats seed
+   * the team default persona. A user pick is saved on the session doc by
+   * `updateSettings`; `selectAgent()` only preselects, without saving. New chats seed
    * from `null` (default); existing chats rehydrate from the doc's
    * `activeAgentId` field on `selectSession`.
    */
@@ -448,6 +446,12 @@ export interface BotChatContext {
    * clears this back to null. Set by `branchChat` for a user-message branch.
    */
   composerDraft: Ref<string | null>
+  /**
+   * Set just before `sessionId` when the unsaved chat on screen becomes this
+   * saved one (vs the user opening another chat). The composer reads it to keep
+   * what was typed meanwhile, then clears it.
+   */
+  adoptedSessionId: Ref<string | null>
   editContext: Ref<{
     messageId: string
     text: string
@@ -458,6 +462,13 @@ export const BotChatContextKey: InjectionKey<BotChatContext> =
   Symbol("BotChatContext")
 
 const ADMIN_ROLES = new Set(["owner", "admin"])
+
+/**
+ * Picks made in a new chat that was left before its first reply created the
+ * record, by session id. Shared by every chat surface: the one that made the
+ * pick may be gone by the time the record appears.
+ */
+const heldSettings = new Map<string, BotSessionSettings>()
 
 export interface BotChatOptions {
   /**
@@ -481,30 +492,17 @@ export interface BotChatOptions {
    */
   autoPin?: boolean
 
-  /** Let persistent surfaces discard a session confirmed gone or inaccessible. */
-  onSessionUnavailable?: (sessionId: string) => void
+  /**
+   * Let persistent surfaces discard a session confirmed gone or inaccessible.
+   * `removed` is true when the user just deleted it here.
+   */
+  onSessionUnavailable?: (sessionId: string, removed: boolean) => void
 }
 
 export function useBotChat(options?: BotChatOptions): BotChatContext {
   const authStore = useAuthStore()
   const { currentUser, currentTeamId, currentWorkspaceId } =
     storeToRefs(authStore)
-  const storedToolPermissionMode = useStorage<string>(
-    computed(
-      () => `botToolPermissionMode:${currentUser.value?.uid ?? "signed-out"}`
-    ),
-    "ask"
-  )
-  const toolPermissionMode = computed<BotToolPermissionMode>({
-    get: () =>
-      BOT_TOOL_PERMISSION_MODES.find(
-        (value) => value === storedToolPermissionMode.value
-      ) ?? "ask",
-    set: (value) => {
-      storedToolPermissionMode.value = value
-    },
-  })
-
   const { currentRole, canManageWorkspaceContent } =
     useCurrentTeamRole(currentTeamId)
   const isTeamAdmin = computed(
@@ -542,6 +540,12 @@ export function useBotChat(options?: BotChatOptions): BotChatContext {
   const replyContext = ref<string | null>(null)
   const editContext = ref<BotChatContext["editContext"]["value"]>(null)
   const composerDraft = ref<string | null>(null)
+  const adoptedSessionId = ref<string | null>(null)
+  const adoptSession = (id: string) => {
+    if (sessionId.value === id) return
+    adoptedSessionId.value = id
+    sessionId.value = id
+  }
 
   const canAttachMoreNodes = computed(
     () => attachedNodes.value.length < BOT_CHAT_MAX_ATTACHED_NODES
@@ -551,6 +555,35 @@ export function useBotChat(options?: BotChatOptions): BotChatContext {
     a: BotChatNodeRef,
     b: { scope: WorkspaceNodeScope; nodeId: string }
   ): boolean => a.scope === b.scope && a.nodeId === b.nodeId
+
+  // The list on the chat record, as last seen. Every send replaces that list
+  // whole, so local edits are re-applied over the latest one: sending from a
+  // stale list would drop what another member attached.
+  let savedNodes: BotChatNodeRef[] = []
+
+  const setAttachedNodes = (nodes: BotChatNodeRef[]) => {
+    savedNodes = []
+    attachedNodes.value = nodes
+  }
+
+  const restoreAttachedNodes = (session: IBotSession) => {
+    const saved = (session.contextNodes ?? []).map(({ scope, nodeId }) => ({
+      scope,
+      nodeId,
+    }))
+    const has = (list: BotChatNodeRef[], node: BotChatNodeRef) =>
+      list.some((other) => nodeRefMatches(other, node))
+    const local = attachedNodes.value
+    const detached = savedNodes.filter((node) => !has(local, node))
+    const attached = local.filter(
+      (node) => !has(savedNodes, node) && !has(saved, node)
+    )
+    attachedNodes.value = [
+      ...saved.filter((node) => !has(detached, node)),
+      ...attached,
+    ].slice(0, BOT_CHAT_MAX_ATTACHED_NODES)
+    savedNodes = saved
+  }
 
   const attachNode = (node: BotChatNodeRef) => {
     if (!node?.nodeId) return
@@ -603,6 +636,35 @@ export function useBotChat(options?: BotChatOptions): BotChatContext {
   // forwarded as `pendingDriveImports` on the first send.
   const pendingDriveImports = ref<{ fileId: string; displayName: string }[]>([])
 
+  // Both buffers belong to the unsaved chat they were picked in, like the
+  // composer's text: opening another chat puts them aside, and coming back
+  // brings them back.
+  const asideFiles = new Map<
+    string,
+    [typeof pendingUploadFiles.value, typeof pendingDriveImports.value]
+  >()
+  watch(
+    () => {
+      const node = pendingPinnedNode.value
+      return JSON.stringify([
+        currentUser.value?.uid,
+        currentTeamId.value,
+        currentWorkspaceId.value,
+        sessionId.value ?? (node ? [node.scope, node.nodeId] : "new"),
+      ])
+    },
+    (next, previous) => {
+      asideFiles.set(previous, [
+        pendingUploadFiles.value,
+        pendingDriveImports.value,
+      ])
+      const [uploads, drive] = asideFiles.get(next) ?? [[], []]
+      pendingUploadFiles.value = uploads
+      pendingDriveImports.value = drive
+    },
+    { flush: "sync" }
+  )
+
   // Team-scoped agent config — read directly from the Pinia store so
   // we share state with `SettingsAgents.vue`'s form. An admin saving a
   // new default mode propagates here in the same tick; no manual
@@ -619,11 +681,11 @@ export function useBotChat(options?: BotChatOptions): BotChatContext {
     () => teamAgentConfig.value.defaultMode ?? DEFAULT_BOT_CHAT_MODE
   )
 
-  // Action-context mode for the next send. Plain ref (not persisted on
-  // the session doc) — the user can flip modes mid-conversation and the
-  // server applies the chosen mode to the active turn only. Initialized
-  // to the team default (admin-configurable in Settings → Agents) then
-  // carried across turns. Seeded with whatever `teamDefaultMode` resolves
+  // Action-context mode for the next send. The user can flip modes
+  // mid-conversation; the pick is saved on the chat (see "Chat settings")
+  // and the server applies it to the next turn. Initialized to the team
+  // default (admin-configurable in Settings → Agents), then carried across
+  // turns. Seeded with whatever `teamDefaultMode` resolves
   // to synchronously (the cached `defaultBotAgentConfig` fallback in
   // `useAgentConfig` makes this non-null from the first read).
   const mode = ref<BotChatMode>(teamDefaultMode.value)
@@ -656,10 +718,7 @@ export function useBotChat(options?: BotChatOptions): BotChatContext {
   // pristine, (b) the team's allowlist tightens such that the current
   // pick is no longer allowed, or (c) the user opens an existing chat
   // — in which case we rehydrate from the session's persisted
-  // `lastModel` for continuity. This is the one place where model
-  // diverges from mode: a chat's last-used model survives leaving the
-  // chat, whereas mode always resets to the team default on session
-  // switch. Persistence makes the picker behave like "this chat is
+  // `lastModel` for continuity. Persistence makes the picker behave like "this chat is
   // pinned to a model unless you explicitly change it", which is what
   // users expect for a setting that has real performance/cost impact.
 
@@ -711,6 +770,10 @@ export function useBotChat(options?: BotChatOptions): BotChatContext {
   // default exists (unlike mode/model), so new chats always start at null.
   const effort = ref<IBotChatEffort | null>(null)
 
+  // Whether tool actions ask first. No team-level default either; every chat
+  // starts at "ask" so an "allow" never carries over to another chat.
+  const toolPermissionMode = ref<BotToolPermissionMode>("ask")
+
   // Re-seed when the team's default flips IFF the session is pristine
   // (no messages exchanged AND no session pinned). Mirrors the mode
   // watcher's invariants — admin saves are rare, and racing them
@@ -741,9 +804,9 @@ export function useBotChat(options?: BotChatOptions): BotChatContext {
 
   // ── Active custom agent (multi-agent persona swap) ───────────────────
   //
-  // `activeAgentId` is the in-memory pick the composer / sidebar mutates;
-  // the next `sendMessage` ships it to the server, which persists it on
-  // the session doc as the canonical `activeAgentId`. New chats start
+  // `activeAgentId` is what the next `sendMessage` runs as. The composer's
+  // pick is saved on the session doc (see "Chat settings"); `selectAgent`
+  // only preselects one for a chat about to be opened. New chats start
   // with `null` (team default); existing chats rehydrate from the doc
   // on `selectSession`. The server's `resolveActiveAgent` decides what
   // actually dispatches — including silently falling back to the
@@ -993,15 +1056,13 @@ export function useBotChat(options?: BotChatOptions): BotChatContext {
 
   // ── Active session derivations ─────────────────────────────────────────────
 
-  const activeSession = computed<IBotSession | null>(() => {
-    const id = sessionId.value
-    if (!id) return null
-    return (
-      allMySessions.value.find((s) => s.id === id) ??
-      sharedSessionsQuery.data.value?.find((s) => s.id === id) ??
-      null
-    )
-  })
+  const listedSession = (id: string): IBotSession | undefined =>
+    allMySessions.value.find((s) => s.id === id) ??
+    sharedSessionsQuery.data.value?.find((s) => s.id === id)
+
+  const activeSession = computed<IBotSession | null>(() =>
+    sessionId.value ? (listedSession(sessionId.value) ?? null) : null
+  )
 
   // Reactive access loss: when `activeSession` flips from a real value
   // back to null while `sessionId` is still set, the user has lost
@@ -1034,58 +1095,177 @@ export function useBotChat(options?: BotChatOptions): BotChatContext {
       const unavailableId = sessionId.value
       startNewSession()
       toast.error("This chat is no longer available.")
-      options?.onSessionUnavailable?.(unavailableId)
+      options?.onSessionUnavailable?.(unavailableId, false)
     }
   })
 
   // Snapshot-driven active-agent resync.
   //
-  // The server may flip `activeAgentId` on the session doc *during* a
-  // turn — specifically when the model calls `transferToAgent` and
-  // the dispatcher runs a second turn under the target agent, whose
-  // `SessionStore.save` writes the new `activeAgentId` to the doc.
-  // Without this watcher, the composer badge would keep showing the
-  // pre-transfer agent until the user reloaded the chat, and the
-  // next `sendMessage` would forward the stale id.
+  // ── Chat settings (mode, model, effort, agent, tool permission) ───────────
   //
-  // We watch the DOC-LEVEL subscription (`activeSessionQuery`) rather than the
-  // collection-derived `activeSession`. The document query reassigns its `data`
-  // ref to a fresh object on every snapshot, which ALWAYS schedules dependent
-  // watchers — the messages-sync watcher above sources the same ref for the
-  // same reason. (The collection-derived path was historically flaky for
-  // in-place field updates under the previous VueFire stack, which reused one
-  // array instance and patched items in place, so a `.find(...)`-based computed
-  // didn't reliably re-trigger — symptom: the agent badge stuck on the previous
-  // agent until reload.)
-  //
-  // The guard `next !== activeAgentId.value` prevents re-firing on
-  // the local-mutation path: `selectAgent()` writes
-  // `activeAgentId.value`, the next `sendMessage` writes the doc,
-  // the snapshot lands with the same value, and we skip the no-op
-  // assignment. Real transfers (where the doc's value diverges from
-  // the local ref) flow through cleanly.
-  //
-  // Also handles cross-tab/device updates: another tab changes the
-  // agent → doc updates → this tab's badge follows.
+  // Saved on the chat record the moment the user picks them. A pick shows
+  // immediately and lives in `unsavedSettings` until its save is sent, then in
+  // `savesInFlight` until the server confirms, so a snapshot landing meanwhile
+  // can't undo it. Only `updateSettings` saves: programmatic changes (team
+  // defaults, URL preselection, allowlist fallbacks) set the refs directly.
+
+  let unsavedSettings: BotSessionSettings = {}
+  let saveQueue: Promise<void> = Promise.resolve()
+  const savesInFlight = new Set<{
+    sessionId: string
+    settings: BotSessionSettings
+  }>()
+
+  const sendSettings = (id: string, settings: BotSessionSettings): boolean => {
+    const teamId = currentTeamId.value
+    const workspaceId = currentWorkspaceId.value
+    if (!teamId || !workspaceId) return false
+    const save = { sessionId: id, settings }
+    savesInFlight.add(save)
+    // One at a time, so the last pick is the one that sticks.
+    saveQueue = saveQueue.then(async () => {
+      try {
+        await updateBotSessionSettings({
+          teamId,
+          workspaceId,
+          sessionId: id,
+          ...save.settings,
+        })
+      } catch (error) {
+        console.error("[useBotChat] updateBotSessionSettings failed:", error)
+        // Keep the pick: it still applies to the next message, which retries.
+        if (sessionId.value === id) {
+          unsavedSettings = { ...save.settings, ...unsavedSettings }
+        }
+        toast.error("Couldn't save chat settings.")
+      } finally {
+        savesInFlight.delete(save)
+      }
+    })
+    return true
+  }
+
+  const saveSettings = () => {
+    const id = sessionId.value
+    if (!id || !canEditActive.value) return
+    // A new chat has no record until its first reply commits. Hold the picks;
+    // the record watcher below saves them once it appears.
+    if (activeSessionQuery.data.value?.id !== id) return
+    if (Object.keys(unsavedSettings).length === 0) return
+
+    if (sendSettings(id, unsavedSettings)) unsavedSettings = {}
+  }
+  // Dragging the effort slider passes through several levels; save the last.
+  const saveSettingsSoon = useDebounceFn(saveSettings, 250)
+
+  const showSettings = (settings: BotSessionSettings) => {
+    if (settings.mode) mode.value = settings.mode
+    if (settings.model) model.value = settings.model
+    if (settings.effort !== undefined) effort.value = settings.effort
+    if (settings.activeAgentId !== undefined) {
+      activeAgentId.value = settings.activeAgentId
+    }
+    if (settings.toolPermissionMode) {
+      toolPermissionMode.value = settings.toolPermissionMode
+    }
+  }
+
+  const updateSettings = (settings: BotSessionSettings) => {
+    showSettings(settings)
+    unsavedSettings = { ...unsavedSettings, ...settings }
+    void saveSettingsSoon()
+  }
+
+  /** Call before `sessionId` changes: picks belong to the chat being left. */
+  const leaveSettings = () => {
+    saveSettings()
+    const id = sessionId.value
+    if (
+      id &&
+      activeSessionQuery.data.value?.id !== id &&
+      Object.keys(unsavedSettings).length > 0
+    ) {
+      heldSettings.set(id, { ...heldSettings.get(id), ...unsavedSettings })
+      // The chat list can have the record before the chat itself does.
+      if (allMySessions.value.some((s) => s.id === id)) saveHeldSettings(id)
+    }
+    unsavedSettings = {}
+  }
+
+  /** Save the picks held for a chat, now that its record exists. */
+  const saveHeldSettings = (id: string) => {
+    const held = heldSettings.get(id)
+    if (held && sendSettings(id, held)) heldSettings.delete(id)
+  }
   watch(
-    () => activeSessionQuery.data.value,
-    (doc) => {
-      // Only sync while a session is bound — otherwise this would
-      // clobber the new-chat default-null state with an unrelated
-      // session's persisted agent during the brief window between
-      // `selectSession` clearing and the next snapshot landing.
-      if (!sessionId.value) return
-      // No snapshot is NOT "no agent": the doc subscription re-keys
-      // through undefined while the scope flickers (another window
-      // rebooting shared persistence) or before the first snapshot
-      // lands. Only a real doc may drive the sync — its `activeAgentId`
-      // being absent/null is then a genuine "default persona" fact.
-      if (!doc) return
-      const next = doc.activeAgentId ?? null
-      if (next === activeAgentId.value) return
-      activeAgentId.value = next
+    allMySessions,
+    (sessions) => sessions.forEach((session) => saveHeldSettings(session.id)),
+    { immediate: true }
+  )
+
+  /** A new chat starts from the team's defaults, asking before tool actions. */
+  const resetSettings = () =>
+    showSettings({
+      mode: teamDefaultMode.value,
+      model: teamDefaultModel.value,
+      effort: null,
+      activeAgentId: null,
+      toolPermissionMode: "ask",
+    })
+
+  const restoreSettings = (session: IBotSession) => {
+    saveHeldSettings(session.id)
+    const uid = currentUser.value?.uid
+    const saved: BotSessionSettings = {
+      mode: session.lastMode ?? teamDefaultMode.value,
+      // An admin may have disabled the model since; the server clamps too.
+      model:
+        session.lastModel && isModelAvailable(session.lastModel)
+          ? session.lastModel
+          : teamDefaultModel.value,
+      effort: session.lastEffort ?? null,
+      // Kept even when the agent was archived since: restoring it re-binds
+      // the chat, and the server falls back to the default meanwhile.
+      activeAgentId: session.activeAgentId ?? null,
+      // Each member's own choice: tools act through the sender's accounts.
+      toolPermissionMode: (uid && session.toolPermissionModes?.[uid]) || "ask",
+    }
+    for (const save of savesInFlight) {
+      if (save.sessionId === session.id) Object.assign(saved, save.settings)
+    }
+    showSettings({ ...saved, ...unsavedSettings })
+  }
+
+  // Follow the record: a pick or attachment made in another window or by
+  // another member, and `transferToAgent` handing the chat to another agent
+  // mid-turn. The available models are a
+  // source because the team's config and plan can land after the record does.
+  //
+  // No snapshot is NOT "no settings": the subscription re-keys through
+  // undefined while the scope flickers or before the first snapshot lands.
+  watch(
+    [() => activeSessionQuery.data.value, availableModelsByProvider],
+    ([session]) => {
+      if (!session || session.id !== sessionId.value) return
+      restoreSettings(session)
+      restoreAttachedNodes(session)
+      saveSettings()
     }
   )
+  onScopeDispose(leaveSettings)
+
+  /**
+   * The record of a chat about to be opened: from the lists when it's there,
+   * else (cold load, archived or unlisted) read directly. A chat must not
+   * become sendable before its attachments are known; see `savedNodes`.
+   */
+  const loadRecord = async (
+    teamId: string,
+    workspaceId: string,
+    id: string
+  ): Promise<IBotSession | undefined> =>
+    listedSession(id) ??
+    (await getDoc(getBotSessionRef(teamId, workspaceId, id))).data()
 
   const activeVisibility = computed<IBotSessionVisibility>(
     () => activeSession.value?.visibility ?? "private"
@@ -1153,6 +1333,7 @@ export function useBotChat(options?: BotChatOptions): BotChatContext {
 
   const startNewSession = () => {
     abortInflightSend()
+    leaveSettings()
     sessionId.value = null
     messages.value = []
     // Attached context is a per-session concept: a fresh chat shouldn't
@@ -1160,32 +1341,14 @@ export function useBotChat(options?: BotChatOptions): BotChatContext {
     // list updates automatically through the ref. `pendingPinnedNode`
     // is also cleared so a stale node-tab binding can't leak into an
     // unrelated new chat.
-    attachedNodes.value = []
+    setAttachedNodes([])
     // The per-turn attachment selection is per-session too — clear it (the
     // uploads were scoped to the old session and don't apply to a new chat).
     selectedAttachmentIds.value = []
-    // Buffered (not-yet-sent) uploads are scoped to the abandoned draft.
-    pendingUploadFiles.value = []
-    pendingDriveImports.value = []
     pendingPinnedNode.value = null
-    // Reset to the team's configured default mode. The user's prior
-    // pick was scoped to the just-ended conversation; a new chat should
-    // start from the admin's preference (Settings → Agents → Default
-    // mode). Falls back to `auto` if the agent config hasn't loaded.
-    mode.value = teamDefaultMode.value
-    // Same story for model: a fresh chat always boots on the team
-    // default model. Continuity (rehydrating to the last-used model) is
-    // an existing-chat concept and handled by `selectSession`.
-    model.value = teamDefaultModel.value
-    // Effort resets to provider default — like model, the prior pick was
-    // scoped to the conversation it was made in.
-    effort.value = null
-    // Active custom agent resets too — a brand-new chat shouldn't
-    // inherit the persona from whatever the user was just talking to.
-    // Sidebar-launched chats (which DO want an agent preselected)
-    // call `selectAgent(id)` right after this resets, so the order
-    // (reset then re-select) is the safe path.
-    activeAgentId.value = null
+    // Settings belong to the chat just left. Sidebar-launched chats that want
+    // an agent preselected call `selectAgent(id)` right after this.
+    resetSettings()
     // A pending reply is scoped to the abandoned draft — drop it so the
     // banner doesn't linger into an unrelated new chat.
     replyContext.value = null
@@ -1218,9 +1381,11 @@ export function useBotChat(options?: BotChatOptions): BotChatContext {
     // `messages`; if it fails (offline, backend not deployed, etc.)
     // the chip + empty-chat state still reflects the user's selection
     // and a fresh send will still create the pin via `pendingPinnedNode`.
-    attachedNodes.value = [{ scope: node.scope, nodeId: node.nodeId }]
+    setAttachedNodes([{ scope: node.scope, nodeId: node.nodeId }])
+    leaveSettings()
     sessionId.value = null
     messages.value = []
+    resetSettings()
     pendingPinnedNode.value = { scope: node.scope, nodeId: node.nodeId }
 
     isLoadingSession.value = true
@@ -1246,11 +1411,10 @@ export function useBotChat(options?: BotChatOptions): BotChatContext {
         // Existing pinned chat — load its history. The pin was
         // persisted server-side at creation time, so we don't need to
         // forward `pendingPinnedNode` on the next send.
-        const loaded = await fetchTranscript({
-          teamId,
-          workspaceId,
-          sessionId: data.sessionId,
-        })
+        const [loaded, session] = await Promise.all([
+          fetchTranscript({ teamId, workspaceId, sessionId: data.sessionId }),
+          loadRecord(teamId, workspaceId, data.sessionId),
+        ])
         // Re-check after the second await for the same reason.
         const stillCurrentAfterLoad =
           attachedNodes.value.length === 1 &&
@@ -1258,9 +1422,14 @@ export function useBotChat(options?: BotChatOptions): BotChatContext {
           attachedNodes.value[0]?.nodeId === node.nodeId
         if (!stillCurrentAfterLoad) return
 
-        sessionId.value = loaded.sessionId
+        adoptSession(loaded.sessionId)
         messages.value = loaded.messages.map(createMessage)
         loadedHeadSnapshotId.value = loaded.headSnapshotId
+        if (session) {
+          // Keeps the inspected node attached on top of the saved ones.
+          restoreAttachedNodes(session)
+          restoreSettings(session)
+        }
         pendingPinnedNode.value = null
       }
       // else: no existing session — leave the synchronous state alone
@@ -1285,9 +1454,11 @@ export function useBotChat(options?: BotChatOptions): BotChatContext {
   const startNewPinnedNodeSession = (node: BotChatNodeRef) => {
     if (!node?.nodeId) return
     abortInflightSend()
+    leaveSettings()
     sessionId.value = null
     messages.value = []
-    attachedNodes.value = [{ scope: node.scope, nodeId: node.nodeId }]
+    resetSettings()
+    setAttachedNodes([{ scope: node.scope, nodeId: node.nodeId }])
     pendingPinnedNode.value = { scope: node.scope, nodeId: node.nodeId }
   }
 
@@ -1394,7 +1565,7 @@ export function useBotChat(options?: BotChatOptions): BotChatContext {
   const applyStreamEffects = (effects: BotChatStreamEffects) => {
     postLiveThrottled()
     if (effects.sessionId && effects.sessionId !== sessionId.value) {
-      sessionId.value = effects.sessionId
+      adoptSession(effects.sessionId)
     }
     if (
       effects.agentTransfer &&
@@ -1493,6 +1664,10 @@ export function useBotChat(options?: BotChatOptions): BotChatContext {
         ? { ...pendingPinnedNode.value }
         : undefined
     const isNewSession = !sessionId.value
+    // A new chat's record is created with the settings sent below; an existing
+    // one retries any that failed to save.
+    if (isNewSession) unsavedSettings = {}
+    else saveSettings()
 
     try {
       const result = await sendBotMessage.stream(
@@ -1544,7 +1719,7 @@ export function useBotChat(options?: BotChatOptions): BotChatContext {
       }
 
       const final = await result.data
-      sessionId.value = final.sessionId
+      adoptSession(final.sessionId)
       // Server's final reply is canonical for text; we don't overwrite
       // segments (the stream + sweep already filled them) because doing
       // so would clobber the in-place mutations the UI is rendering.
@@ -1921,59 +2096,23 @@ export function useBotChat(options?: BotChatOptions): BotChatContext {
     abortInflightSend()
 
     const cached = cachedTranscript(id)
-    isLoadingSession.value = !cached
+    isLoadingSession.value = !cached || !listedSession(id)
     try {
-      const data =
-        cached ??
-        (await fetchTranscript({ teamId, workspaceId, sessionId: id }))
+      const [data, session] = await Promise.all([
+        cached ?? fetchTranscript({ teamId, workspaceId, sessionId: id }),
+        loadRecord(teamId, workspaceId, id),
+      ])
+      leaveSettings()
       sessionId.value = data.sessionId
       messages.value = data.messages.map(createMessage)
       loadedHeadSnapshotId.value = data.headSnapshotId
-      // Rehydrate chips from the session doc's `contextNodes` — the
-      // unified field, re-written on every send so it always reflects
-      // the latest attach/detach state. If the local listener hasn't
-      // observed the doc yet (cold-load race), `matched` is undefined
-      // and we leave the chip strip empty; the user can re-attach
-      // manually or the next snapshot will sync.
-      const matched = allMySessions.value.find((s) => s.id === data.sessionId)
-      attachedNodes.value = matched?.contextNodes
-        ? matched.contextNodes.map((node) => ({
-            scope: node.scope,
-            nodeId: node.nodeId,
-          }))
-        : []
-      // Rehydrate the model picker from the session's persisted
-      // `lastModel` so the chat continues on whichever model produced
-      // its history (Opus's reply followed by a switch to Haiku reads
-      // confusingly). Fallback rungs:
-      //   - `matched` or `lastModel` missing (cold-load race, or a chat
-      //     with no completed turn) → team default
-      //   - `lastModel` no longer allowed (admin disabled it after
-      //     this chat last ran) → team default
-      // In every case the user's next send will overwrite
-      // `lastModel` on the doc with whatever the picker shows.
-      const persistedModel = matched?.lastModel
-      model.value =
-        persistedModel && isModelAvailable(persistedModel)
-          ? persistedModel
-          : teamDefaultModel.value
-      // Effort rides the same continuity: restore the chat's last pick
-      // (null/absent both mean provider default). The server drops picks
-      // the model can't take.
-      effort.value = matched?.lastEffort ?? null
-      // Same rehydration story for the active agent: pick up the
-      // session's persisted id so the badge matches what the server
-      // will dispatch with. The agent record may have been archived
-      // since (admins manage agents independently of sessions); the
-      // computed `activeAgent` returns null in that case so the badge
-      // silently reverts to default. The server keeps the doc field
-      // unchanged so restoring the agent re-binds this session.
-      // `matched` missing = cold-load race (the sessions list hasn't
-      // landed in this fresh window yet), NOT "session has no agent" —
-      // keep the current selection (e.g. the pop-out's eager URL pick) and let
-      // the doc-level resync watcher settle the canonical value once
-      // the snapshot arrives.
-      if (matched) activeAgentId.value = matched.activeAgentId ?? null
+      setAttachedNodes([])
+      if (session) {
+        restoreAttachedNodes(session)
+        restoreSettings(session)
+      } else {
+        resetSettings()
+      }
       pendingPinnedNode.value = null
       // A reply staged against the previous chat doesn't belong here.
       replyContext.value = null
@@ -1993,7 +2132,7 @@ export function useBotChat(options?: BotChatOptions): BotChatContext {
       ) {
         startNewSession()
         toast.error("This chat is no longer available.")
-        options?.onSessionUnavailable?.(id)
+        options?.onSessionUnavailable?.(id, false)
       } else {
         toast.error("Failed to open chat. Please try again.")
       }
@@ -2037,7 +2176,7 @@ export function useBotChat(options?: BotChatOptions): BotChatContext {
     const workspaceId = currentWorkspaceId.value
     if (wasActive) startNewSession()
     const removed = await sessionActions.removeSession(id)
-    if (wasActive && removed) options?.onSessionUnavailable?.(id)
+    if (wasActive && removed) options?.onSessionUnavailable?.(id, true)
     else if (
       wasActive &&
       currentTeamId.value === teamId &&
@@ -2107,6 +2246,7 @@ export function useBotChat(options?: BotChatOptions): BotChatContext {
     availableModelsByProvider,
     effort,
     toolPermissionMode,
+    updateSettings,
     activeAgentId,
     activeAgent,
     activeAgentStatus,
@@ -2157,5 +2297,6 @@ export function useBotChat(options?: BotChatOptions): BotChatContext {
     replyContext,
     editContext,
     composerDraft,
+    adoptedSessionId,
   }
 }

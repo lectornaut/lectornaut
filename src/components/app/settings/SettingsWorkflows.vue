@@ -4,7 +4,13 @@ import { useCanViewTeamSettings } from "@/composables/useCanViewTeamSettings"
 import { useAgentConfig } from "@/composables/useAgentConfig"
 import { useTeamWorkflows } from "@/composables/useTeamWorkflows"
 import { DEFAULT_AGENT_ID } from "@/data/builtInAgents"
-import { WORKFLOW_PRESETS, type WorkflowPreset } from "@/data/workflowPresets"
+import {
+  presetTrigger,
+  WORKFLOW_PRESETS,
+  type WorkflowPreset,
+} from "@/data/workflowPresets"
+import { useWorkflowTriggerSummary } from "@/composables/useWorkflowTriggerSummary"
+import { browserTimeZone } from "@/helpers/workflowSchedule"
 import {
   IconBlocks,
   IconChevronDown,
@@ -22,7 +28,7 @@ import { computed, ref } from "vue"
 import { CONNECTION_RESOURCES } from "@lectornaut/shared/connectionResources"
 import { useConnectionStatus } from "@/composables/useConnectionStatus"
 
-const { t, locale } = useI18n()
+const { t } = useI18n()
 
 const openIntegrations = (): void => {
   emitter.emit("Dialog.Settings.Open", "integrations")
@@ -70,9 +76,7 @@ const {
 // unsaved bar). `save()` isn't optimistic — `config` only updates once the
 // callable returns — so hold the intended value locally for instant Switch
 // feedback and revert if the save fails; mirrors SettingsOverview's immediate
-// public-team toggle. The payload overlays `customWorkflows` onto the latest
-// `config.value.tools` so a sibling tab's in-flight edit to another tool key
-// isn't clobbered (Firestore's `{merge:true}` is a shallow top-level merge).
+// public-team toggle. Only this key is sent; the server merges it.
 const pendingCustomWorkflows = ref<boolean | null>(null)
 const customWorkflowsValue = computed(
   () => pendingCustomWorkflows.value ?? config.value.tools.customWorkflows
@@ -82,7 +86,7 @@ const handleToggleCustomWorkflows = async (value: boolean): Promise<void> => {
   if (!canEdit.value) return
   pendingCustomWorkflows.value = value
   try {
-    await save({ tools: { ...config.value.tools, customWorkflows: value } })
+    await save({ tools: { customWorkflows: value } })
   } finally {
     pendingCustomWorkflows.value = null
   }
@@ -272,6 +276,11 @@ const handleResetWorkflowConfirmed = () =>
   resetWorkflowDialog.confirm(async (preset) => {
     const wf = presetActiveWorkflow(preset.key)
     if (!wf) return
+    // Back to the default time, in the zone the workflow already uses.
+    const schedule =
+      wf.trigger.type === "schedule" ? wf.trigger.schedule : undefined
+    const timeZone =
+      schedule && "timeZone" in schedule ? schedule.timeZone : browserTimeZone()
     await update(wf.id, {
       name: preset.name,
       description: preset.description,
@@ -279,7 +288,7 @@ const handleResetWorkflowConfirmed = () =>
       instructions: preset.instructions,
       additionalPrompt: preset.additionalPrompt ?? "",
       targetScope: preset.defaultTargetScope,
-      trigger: preset.defaultTrigger,
+      trigger: presetTrigger(preset, timeZone),
       updateMode: preset.defaultUpdateMode,
     })
   })
@@ -293,29 +302,7 @@ const handleDeleteWorkflowConfirmed = () =>
   deleteWorkflowDialog.confirm((wf) => remove(wf.id))
 
 // ── Row description (trigger · mode) — used by custom + archived rows ─────────
-// Localized short weekday (0 = Sunday); 1970-01-04 was a Sunday.
-const dayName = (dayOfWeek: number): string =>
-  new Intl.DateTimeFormat(locale.value, {
-    weekday: "short",
-    timeZone: "UTC",
-  }).format(new Date(Date.UTC(1970, 0, 4 + dayOfWeek)))
-const minuteToTime = (min: number): string =>
-  `${String(Math.floor(min / 60)).padStart(2, "0")}:${String(min % 60).padStart(2, "0")}`
-const triggerSummary = (wf: IWorkflow): string => {
-  const tr = wf.trigger
-  if (tr.type === "manual") return t("settings.workflows.triggerManual")
-  if (tr.type === "event")
-    return t("settings.workflows.triggerEvent", { scope: tr.scope })
-  const s = tr.schedule
-  if (s.type === "interval")
-    return t("settings.workflows.everyHours", { n: s.everyHours })
-  if (s.type === "daily")
-    return t("settings.workflows.daily", { time: minuteToTime(s.atMinuteUTC) })
-  return t("settings.workflows.weekly", {
-    day: dayName(s.dayOfWeek),
-    time: minuteToTime(s.atMinuteUTC),
-  })
-}
+const triggerSummary = useWorkflowTriggerSummary()
 const modeLabel = (wf: IWorkflow): string =>
   wf.updateMode === "automatic"
     ? t("settings.workflows.modeAutomatic")

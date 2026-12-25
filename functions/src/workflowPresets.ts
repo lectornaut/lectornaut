@@ -16,7 +16,7 @@ import type { WorkspaceNodeScope } from "./types.js"
 type PresetTrigger =
   | {
       type: "schedule"
-      schedule: { type: "weekly"; dayOfWeek: number; atMinuteUTC: number }
+      schedule: { type: "weekly"; dayOfWeek: number; atMinute: number }
     }
   | { type: "event"; scope: WorkspaceNodeScope; debounceMinutes?: number }
 
@@ -38,7 +38,7 @@ export interface ServerWorkflowPreset {
 const WEEKLY_MON_9AM = {
   type: "weekly" as const,
   dayOfWeek: 1,
-  atMinuteUTC: 540,
+  atMinute: 540,
 }
 
 export const WORKFLOW_PRESETS: readonly ServerWorkflowPreset[] = [

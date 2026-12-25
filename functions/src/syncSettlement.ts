@@ -19,6 +19,7 @@
 import { normalizeComparable } from "@lectornaut/shared/domain"
 import type { DocumentSnapshot, Transaction } from "firebase-admin/firestore"
 import { FieldValue, Timestamp } from "firebase-admin/firestore"
+import * as Y from "yjs"
 import { z } from "zod"
 import type { AuthDecision } from "./permissions.js"
 import type {
@@ -484,9 +485,16 @@ const validateMembershipPreferencesPayload = (operation: SyncOperation) => {
   const payload = operation.data ?? {}
   assertAllowedKeys(
     payload,
-    new Set(["currentWorkspaceId"]),
+    new Set(["currentWorkspaceId", "autoMemories", "planPromptSkipped"]),
     "Membership preference updates contain blocked fields"
   )
+
+  if ("autoMemories" in payload) {
+    assertBoolean(payload.autoMemories, "preferences.autoMemories")
+  }
+  if ("planPromptSkipped" in payload) {
+    assertBoolean(payload.planPromptSkipped, "preferences.planPromptSkipped")
+  }
 
   if ("currentWorkspaceId" in payload) {
     assertNullableString(
@@ -672,6 +680,8 @@ const routeSnapshotMutation = (
       "updatedAt",
       "updatedBy",
       "ydocBase64",
+      "hasUnsavedEdits",
+      "agentSeq",
     ]),
     "Snapshot updates contain blocked fields"
   )
@@ -691,6 +701,13 @@ const routeSnapshotMutation = (
   const ydocBase64 = assertString(payload.ydocBase64, "snapshots.ydocBase64")
   if (ydocBase64.length > MAX_SNAPSHOT_BASE64_LENGTH) {
     reject("invalid-argument", "Snapshot payload is too large")
+  }
+
+  if (typeof payload.hasUnsavedEdits !== "boolean") {
+    reject("invalid-argument", "snapshots.hasUnsavedEdits must be a boolean")
+  }
+  if (typeof payload.agentSeq !== "number") {
+    reject("invalid-argument", "snapshots.agentSeq must be a number")
   }
 
   return {
@@ -855,6 +872,73 @@ export const validateSnapshotBinding = (
 }
 
 /**
+ * Refuse a draft from before an agent's latest edit. That edit replaced the
+ * document, so the two have nothing in common to merge: storing the old draft
+ * would bring back text the agent's version no longer has.
+ */
+export const validateSnapshotAgentSeq = (
+  operation: SyncOperation,
+  relaySnap: DocumentSnapshot
+) => {
+  const latest: unknown = relaySnap.get("seq")
+  if (
+    typeof latest === "number" &&
+    (operation.data?.agentSeq as number) < latest
+  ) {
+    reject(
+      "failed-precondition",
+      "An agent has edited this file since this draft was made"
+    )
+  }
+}
+
+/**
+ * Merge a draft into the stored one instead of replacing it: a save that
+ * waited offline, or came from an editor that missed a peer's edits, must not
+ * erase newer work. Normally the incoming draft already has everything and is
+ * stored as sent.
+ */
+export const mergeSnapshot = (
+  stored: { ydocBase64: unknown; hasUnsavedEdits: unknown },
+  incoming: { ydocBase64: string; hasUnsavedEdits: boolean }
+): { ydocBase64: string; hasUnsavedEdits: boolean } => {
+  if (typeof stored.ydocBase64 !== "string") return incoming
+  const storedUpdate = Buffer.from(stored.ydocBase64, "base64")
+  const incomingUpdate = Buffer.from(incoming.ydocBase64, "base64")
+
+  const open = (update: Uint8Array) => {
+    const ydoc = new Y.Doc()
+    Y.applyUpdate(ydoc, update)
+    return ydoc
+  }
+  const addsTo = (ydoc: Y.Doc, update: Uint8Array): boolean => {
+    let changed = false
+    ydoc.once("update", () => {
+      changed = true
+    })
+    Y.applyUpdate(ydoc, update)
+    return changed
+  }
+
+  if (!addsTo(open(incomingUpdate), storedUpdate)) return incoming
+  const merged = open(storedUpdate)
+  if (!addsTo(merged, incomingUpdate)) {
+    return {
+      ydocBase64: stored.ydocBase64,
+      hasUnsavedEdits: stored.hasUnsavedEdits === true,
+    }
+  }
+  const ydocBase64 = Buffer.from(Y.encodeStateAsUpdate(merged)).toString(
+    "base64"
+  )
+  if (ydocBase64.length > MAX_SNAPSHOT_BASE64_LENGTH) {
+    reject("invalid-argument", "Snapshot payload is too large")
+  }
+  // Each side had something the other lacked, so no saved file matches this.
+  return { ydocBase64, hasUnsavedEdits: true }
+}
+
+/**
  * Map the canonical `MANAGE_WORKSPACE_CONTENT` decision onto the sync
  * rejection channel. The settlement resolves the SAME `resolveAuthorization`
  * walk the content callables use (team role + workspace exclusion +
@@ -946,6 +1030,18 @@ export const withServerManagedFields = (
 
   if (isSnapshotPath(path)) {
     nextPayload.updatedBy = userId
+    if (targetSnap.exists) {
+      Object.assign(
+        nextPayload,
+        mergeSnapshot(
+          {
+            ydocBase64: targetSnap.get("ydocBase64"),
+            hasUnsavedEdits: targetSnap.get("hasUnsavedEdits"),
+          },
+          payload as { ydocBase64: string; hasUnsavedEdits: boolean }
+        )
+      )
+    }
   }
 
   return { payload: nextPayload, updatedAtMillis: stamp.toMillis() }

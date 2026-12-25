@@ -10,6 +10,7 @@ import {
 import { checkUsernameAvailability, claimUsername } from "@/queries/username"
 import { updateCurrentUserProfileVisibility } from "@/queries/userSettings"
 import { useAuthStore } from "@/stores/authStore"
+import { storeToRefs } from "pinia"
 import { toast } from "@/helpers/toast"
 import { getUserRef } from "@/utils/firebase/firebase-helpers"
 import { useDocumentQuery } from "@/utils/firebase/firebase-query"
@@ -19,6 +20,7 @@ const { t } = useI18n()
 
 const user = useCurrentUser()
 const authStore = useAuthStore()
+const { accountProfile } = storeToRefs(authStore)
 
 const userDocRef = computed(() => {
   if (!user.value?.uid) return null
@@ -40,11 +42,11 @@ const isPublic = computed(
   () => optimisticIsPublic.value ?? currentIsPublic.value
 )
 
-const localDisplayName = ref(user.value?.displayName ?? "")
+const localDisplayName = ref(accountProfile.value?.displayName ?? "")
 const localUsername = ref(effectiveUsername.value)
 
 watch(
-  () => user.value?.displayName,
+  () => accountProfile.value?.displayName,
   (value) => {
     localDisplayName.value = value ?? ""
   }
@@ -71,7 +73,7 @@ watch(currentIsPublic, (value) => {
 
 const hasPendingChanges = computed(() => {
   const displayNameChanged =
-    localDisplayName.value !== (user.value?.displayName ?? "")
+    localDisplayName.value !== (accountProfile.value?.displayName ?? "")
   const usernameChanged = !usernamesMatch(
     localUsername.value,
     effectiveUsername.value
@@ -129,7 +131,7 @@ const saveAccountDetails = async (): Promise<boolean> => {
   const errors: string[] = []
 
   try {
-    if (localDisplayName.value !== (user.value?.displayName ?? "")) {
+    if (localDisplayName.value !== (accountProfile.value?.displayName ?? "")) {
       try {
         await authStore.updateUserProfile({
           displayName: localDisplayName.value,
@@ -226,7 +228,7 @@ const { displayPhotoURL, isBusy, uploadProfilePhoto, removeProfilePhoto } =
           <PhotoUploadAvatar
             class="size-10"
             :src="displayPhotoURL"
-            :name="user?.displayName"
+            :name="accountProfile?.displayName"
             :loading="isBusy"
             @upload="uploadProfilePhoto"
             @remove="removeProfilePhoto"

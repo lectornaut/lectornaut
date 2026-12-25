@@ -13,6 +13,18 @@ catalog:
 overrides:
   prosemirror-view: 1.42.6
   sharp: "catalog:"
+  # The ":peer" entries widen peer ranges for pairings checked by hand, where no
+  # version satisfies both sides. Delete each once upstream widens its range.
+  # We only use katex.render(), which works on 0.19.
+  "@tiptap/extension-mathematics>katex:peer": ^0.18.0 || ^0.19.0
+  # mjml-core pins this htmlnano together with cssnano 7.
+  "htmlnano@3.3.1>cssnano:peer": ^7.0.0 || ^8.0.0
+  # Optional peer for openai/helpers/zod, which Genkit never imports.
+  "openai@4>zod:peer": ^3.23.8 || ^4.0.0
+  # Genkit's OTel 1.x SDKs cap the API below 1.10; @firebase/crashlytics needs
+  # 1.10 or later.
+  "@opentelemetry/*@1>@opentelemetry/api:peer": ">=1.4.0 <1.11.0"
+  "@opentelemetry/*@0.52>@opentelemetry/api:peer": ">=1.4.0 <1.11.0"
 
 allowBuilds:
   re2: false
@@ -149,7 +161,3 @@ permissions:
     skills: true
   "@unhead/vue":
     skills: true
-
-skills:
-  dirs:
-    - .claude/skills

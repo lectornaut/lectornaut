@@ -7,22 +7,24 @@ const { t } = useI18n()
 <template>
   <Dialog>
     <DialogTrigger as-child>
-      <div
-        class="fixed right-4 bottom-4 z-50 hidden flex-col items-center gap-4 md:flex"
+      <!-- Only shown where the margin beside the content can hold it. -->
+      <button
+        type="button"
+        class="rounded-control fixed right-4 bottom-4 z-30 hidden flex-col items-center gap-2 min-[1440px]:flex"
       >
-        <span class="text-muted-foreground">
+        <span class="text-muted-foreground text-xs">
           {{ t("components.landing.qrCode.scan") }}
         </span>
-        <div
-          class="bg-background/50 group hover:bg-background/75 cursor-pointer border backdrop-blur-2xl transition hover:scale-110"
+        <span
+          class="bg-background/50 group hover:bg-background/75 rounded-control block cursor-pointer overflow-clip border p-2 backdrop-blur-2xl transition"
         >
           <img
             :src="`/assets/images/qr-code-${state}.svg`"
             :alt="t('components.landing.qrCode.alt')"
             class="size-28 opacity-50 transition group-hover:opacity-100"
           />
-        </div>
-      </div>
+        </span>
+      </button>
     </DialogTrigger>
     <DialogContent class="sm:max-w-sm">
       <DialogHeader class="items-center">

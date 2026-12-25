@@ -19,6 +19,15 @@ import {
   IconBot,
   IconSparkles,
 } from "@/data/icons"
+import { changedFields, hasChanges } from "@/helpers/drafts"
+import {
+  browserTimeZone,
+  minuteToTime,
+  timeToMinute,
+  timeZoneLabel,
+  timeZoneOptions,
+  zonedTimeLabel,
+} from "@/helpers/workflowSchedule"
 import { useAuthStore } from "@/stores/authStore"
 import { useIntegrationsStore } from "@/stores/integrationsStore"
 import { useMembershipStore } from "@/stores/membershipStore"
@@ -116,7 +125,8 @@ interface WorkflowFormDraft {
   triggerType: "schedule" | "event" | "manual"
   scheduleType: "interval" | "daily" | "weekly"
   everyHours: number
-  timeUTC: string
+  time: string
+  timeZone: string
   dayOfWeek: number
   eventScope: "code" | "write"
   debounceMinutes: number
@@ -137,7 +147,8 @@ const emptyDraft = (): WorkflowFormDraft => ({
   triggerType: "manual",
   scheduleType: "daily",
   everyHours: 24,
-  timeUTC: "09:00",
+  time: "09:00",
+  timeZone: browserTimeZone(),
   dayOfWeek: 1,
   eventScope: "write",
   debounceMinutes: 30,
@@ -148,9 +159,10 @@ const emptyDraft = (): WorkflowFormDraft => ({
 })
 
 const draft = ref<WorkflowFormDraft>(emptyDraft())
+const timeZones = computed(() => timeZoneOptions(draft.value.timeZone))
 /** Draft as it was when the dialog opened; the dirty baseline. */
-const baseline = ref(JSON.stringify(draft.value))
-const isDirty = computed(() => JSON.stringify(draft.value) !== baseline.value)
+const baseline = ref<WorkflowFormDraft>(emptyDraft())
+const isDirty = computed(() => hasChanges(draft.value, baseline.value))
 
 const openModel = computed({
   get: () => props.open,
@@ -275,16 +287,6 @@ const dialogTitle = computed(() =>
 
 const dayNames = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
 
-const parseTimeToMinute = (hhmm: string): number => {
-  const [h, m] = hhmm.split(":").map((n) => parseInt(n, 10))
-  return (Number.isFinite(h) ? h : 0) * 60 + (Number.isFinite(m) ? m : 0)
-}
-const minuteToTime = (min: number): string => {
-  const h = Math.floor(min / 60)
-  const m = min % 60
-  return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`
-}
-
 // ── AI generation (Prompt tab) ──────────────────────────────────────────────
 //
 // Mirror of the agent / custom-tool editors' Prompt tab: an admin describes the
@@ -351,11 +353,10 @@ const initDraft = (): void => {
     d.scheduleType = trig.schedule.type
     if (trig.schedule.type === "interval")
       d.everyHours = trig.schedule.everyHours
-    if (trig.schedule.type === "daily")
-      d.timeUTC = minuteToTime(trig.schedule.atMinuteUTC)
-    if (trig.schedule.type === "weekly") {
-      d.timeUTC = minuteToTime(trig.schedule.atMinuteUTC)
-      d.dayOfWeek = trig.schedule.dayOfWeek
+    else {
+      d.time = minuteToTime(trig.schedule.atMinute)
+      d.timeZone = trig.schedule.timeZone
+      if (trig.schedule.type === "weekly") d.dayOfWeek = trig.schedule.dayOfWeek
     }
   }
   draft.value = d
@@ -371,7 +372,7 @@ watch(
   (isOpen) => {
     if (!isOpen) return
     initDraft()
-    baseline.value = JSON.stringify(draft.value)
+    baseline.value = structuredClone(toRaw(draft.value))
     resetAiState()
   }
 )
@@ -398,8 +399,8 @@ const triggerSummary = computed<string>(() => {
     if (d.scheduleType === "interval")
       return `${t("settings.workflows.every")} ${d.everyHours} ${t("settings.workflows.hours")}`
     if (d.scheduleType === "weekly")
-      return `${t("settings.workflows.schedWeekly")} · ${dayNames[d.dayOfWeek] ?? ""} ${d.timeUTC} UTC`
-    return `${t("settings.workflows.schedDaily")} · ${d.timeUTC} UTC`
+      return `${t("settings.workflows.schedWeekly")} · ${dayNames[d.dayOfWeek] ?? ""} ${zonedTimeLabel(d.time, d.timeZone)}`
+    return `${t("settings.workflows.schedDaily")} · ${zonedTimeLabel(d.time, d.timeZone)}`
   }
   return t("settings.workflows.triggerManualOpt")
 })
@@ -434,11 +435,10 @@ const applyGeneratedConfig = (data: GeneratedTeamWorkflowConfig): void => {
     d.scheduleType = trig.schedule.type
     if (trig.schedule.type === "interval")
       d.everyHours = trig.schedule.everyHours
-    else if (trig.schedule.type === "daily")
-      d.timeUTC = minuteToTime(trig.schedule.atMinuteUTC)
     else {
-      d.timeUTC = minuteToTime(trig.schedule.atMinuteUTC)
-      d.dayOfWeek = trig.schedule.dayOfWeek
+      d.time = minuteToTime(trig.schedule.atMinute)
+      d.timeZone = trig.schedule.timeZone
+      if (trig.schedule.type === "weekly") d.dayOfWeek = trig.schedule.dayOfWeek
     }
   }
 }
@@ -451,7 +451,11 @@ const handleGenerate = async (): Promise<void> => {
   isGenerating.value = true
   generateError.value = null
   try {
-    const { data } = await generateTeamWorkflowConfig({ teamId, prompt })
+    const { data } = await generateTeamWorkflowConfig({
+      teamId,
+      prompt,
+      timeZone: browserTimeZone(),
+    })
     if (run !== generationRun) return
     applyGeneratedConfig(data)
     generatedModel.value = data.model
@@ -481,14 +485,19 @@ const buildTrigger = (d: WorkflowFormDraft): CreateWorkflowDraft["trigger"] => {
   if (d.scheduleType === "daily")
     return {
       type: "schedule",
-      schedule: { type: "daily", atMinuteUTC: parseTimeToMinute(d.timeUTC) },
+      schedule: {
+        type: "daily",
+        atMinute: timeToMinute(d.time),
+        timeZone: d.timeZone,
+      },
     }
   return {
     type: "schedule",
     schedule: {
       type: "weekly",
       dayOfWeek: d.dayOfWeek,
-      atMinuteUTC: parseTimeToMinute(d.timeUTC),
+      atMinute: timeToMinute(d.time),
+      timeZone: d.timeZone,
     },
   }
 }
@@ -529,22 +538,29 @@ const handleSave = async (): Promise<void> => {
   await save()
 }
 
+const toPayload = (d: WorkflowFormDraft) => ({
+  name: d.name.trim(),
+  description: d.description.trim(),
+  avatarSeed: d.avatarSeed.trim(),
+  instructions: d.instructions.trim(),
+  additionalPrompt: d.additionalPrompt.trim(),
+  targetScope: d.targetScope,
+  updateMode: d.updateMode,
+  trigger: buildTrigger(d),
+  contextNodes: d.contextNodes,
+  audience: d.audience,
+})
+
 const save = async (): Promise<void> => {
   const d = draft.value
-  const shared = {
-    name: d.name.trim(),
-    description: d.description.trim(),
-    avatarSeed: d.avatarSeed.trim(),
-    instructions: d.instructions.trim(),
-    additionalPrompt: d.additionalPrompt.trim(),
-    targetScope: d.targetScope,
-    updateMode: d.updateMode,
-    trigger: buildTrigger(d),
-    contextNodes: d.contextNodes,
-    audience: d.audience,
-  }
+  const shared = toPayload(d)
   if (editingId.value) {
-    const ok = await update(editingId.value, shared)
+    // Only what was edited here: sending an untouched prompt back could undo
+    // another admin's change and pause every member who opted in.
+    const ok = await update(
+      editingId.value,
+      changedFields(shared, toPayload(baseline.value))
+    )
     if (ok) {
       emit("saved", editingId.value)
       emit("update:open", false)
@@ -1125,10 +1141,27 @@ const save = async (): Promise<void> => {
                   v-if="draft.scheduleType !== 'interval'"
                   class="flex items-center gap-2"
                 >
-                  <span class="text-sm">{{
-                    t("settings.workflows.atUTC")
-                  }}</span>
-                  <Input v-model="draft.timeUTC" type="time" />
+                  <span class="text-sm">{{ t("settings.workflows.at") }}</span>
+                  <Input
+                    v-model="draft.time"
+                    type="time"
+                    :aria-label="t('settings.workflows.time')"
+                    class="w-32"
+                  />
+                  <NativeSelect
+                    :model-value="draft.timeZone"
+                    :aria-label="t('settings.workflows.timeZone')"
+                    class="min-w-0 grow"
+                    @update:model-value="draft.timeZone = String($event)"
+                  >
+                    <NativeSelectOption
+                      v-for="zone in timeZones"
+                      :key="zone"
+                      :value="zone"
+                    >
+                      {{ timeZoneLabel(zone) }}
+                    </NativeSelectOption>
+                  </NativeSelect>
                 </div>
               </div>
 

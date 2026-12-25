@@ -363,8 +363,8 @@ service cloud.firestore {
 
       // Workflows (team automations) now live UNDER each workspace
       // (teams/{teamId}/workspaces/{workspaceId}/workflows) and are read
-      // team-wide via a collectionGroup on the denormalized teamId — see the
-      // `/{path=**}/workflows` rule below. Writes stay callable-only (admin SDK).
+      // one workspace at a time — see the workflows match in the workspaces
+      // block below. Writes stay callable-only (admin SDK).
 
       // Which predefined presets the team has made available (the Integrations
       // tier of the two-tier model). Doc id is the presetKey. Member read so
@@ -521,14 +521,23 @@ service cloud.firestore {
           allow write: if false;
         }
 
+        // Workflows are read per workspace, never by a team-wide collection
+        // group: a rule can't check exclusion across workspaces in one list.
+        // Writes are callable-only (admin SDK).
+        match /workflows/{workflowId} {
+          allow read: if isTeamMember(teamId)
+            && !isWorkspaceExcluded(teamId, workspaceId);
+          allow write: if false;
+        }
+
         // Opt-ins to a per-member workflow ("Run for me"): doc id is the
         // member's uid. Kept OFF the member-readable workflow doc so members
         // can't see who else opted in — only the member themselves and team
         // admins read it. Written only by setTeamWorkflowSubscription and
-        // the run worker via the admin SDK. (The workflow doc itself is
-        // covered by the collection-group rule at the bottom.)
+        // the run worker via the admin SDK.
         match /workflows/{workflowId}/subscribers/{userId} {
           allow read: if isTeamMember(teamId)
+            && !isWorkspaceExcluded(teamId, workspaceId)
             && (isSelf(userId) || isTeamAdmin(teamId));
           allow write: if false;
         }
@@ -570,14 +579,6 @@ service cloud.firestore {
     // allow read even when the document lives under another memberships path.
     match /{path=**}/memberships/{membershipId} {
       allow read: if isOwnMembershipDoc();
-      allow write: if false;
-    }
-
-    // Global rule for collectionGroup("workflows"). Workflows live under each
-    // workspace; the client reads a team's workflows team-wide via the
-    // denormalized teamId. Member read; writes are callable-only (admin SDK).
-    match /{path=**}/workflows/{workflowId} {
-      allow read: if isTeamMember(resource.data.teamId);
       allow write: if false;
     }
 

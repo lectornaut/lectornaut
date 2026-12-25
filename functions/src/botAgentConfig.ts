@@ -806,9 +806,11 @@ export const updateTeamAgentConfig = onCall<UpdateTeamAgentConfigRequest>(
       ...(parsed.data.providers ?? {}),
     }
     // Stored toggles (what gets written); the plan-filtered view is what
-    // the validation below and the effective config reason about.
+    // the validation below and the effective config reason about. Based on the
+    // STORED toggles, not `currentConfig`: that one has plan-locked models
+    // forced off, and writing it back would turn them off for good.
     const nextModels: BotAgentModelToggles = {
-      ...currentConfig.models,
+      ...normalizeModelToggles(existingSnap.data()?.models),
       ...(parsed.data.models ?? {}),
     }
     const nextModelsOnPlan = applyPlanToModelToggles(nextModels, planKey)
@@ -855,9 +857,15 @@ export const updateTeamAgentConfig = onCall<UpdateTeamAgentConfigRequest>(
     if (parsed.data.providers || parsed.data.models) {
       updatesToWrite.providers = nextProviders
       updatesToWrite.models = nextModels
-      updatesToWrite.model = nextModel
-    } else if (parsed.data.model) {
-      updatesToWrite.model = nextModel
+      // A stored default that only the plan locks stays, like its toggle; one
+      // these toggles switched off is replaced.
+      const storedModel = existingSnap.data()?.model as BotAgentModel
+      const isLockedByPlanOnly =
+        !parsed.data.model &&
+        nextModels[storedModel] === true &&
+        nextProviders[BOT_MODEL_PROVIDER_BY_MODEL[storedModel]] &&
+        !isModelAllowedOnPlan(storedModel, planKey)
+      if (!isLockedByPlanOnly) updatesToWrite.model = nextModel
     }
 
     await ref.set(

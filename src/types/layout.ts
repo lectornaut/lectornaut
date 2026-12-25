@@ -41,5 +41,8 @@ export interface LayoutNavigationDoc {
   // Only explicitly-toggled agents are stored; `true` is written (not the
   // key deleted) when re-showing so it overrides a remote `false` under
   // Firestore's merge semantics.
-  agentVisibility?: Record<string, boolean>
+  /** Team id, then agent id → shown. */
+  agentVisibility?: Record<string, Record<string, boolean>>
+  /** Team id, then workspace id → the chat panel's selection, as JSON. */
+  chatPanels?: Record<string, Record<string, string>>
 }

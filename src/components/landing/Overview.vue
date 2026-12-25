@@ -17,10 +17,10 @@ const { t } = useI18n()
 </script>
 
 <template>
-  <ul class="flex flex-col gap-2">
-    <li class="flex items-center gap-3">
-      <IconDisc />
-      <p class="leading-loose first-line:leading-none">
+  <ul class="flex flex-col gap-3">
+    <li class="flex items-start gap-3">
+      <IconDisc class="mt-0.5 shrink-0" />
+      <p class="leading-normal">
         <span class="font-semibold">
           {{ t("landing.overview.agentsTitle") }}
         </span>
@@ -30,9 +30,9 @@ const { t } = useI18n()
         </span>
       </p>
     </li>
-    <li class="flex items-center gap-3">
-      <IconPencil />
-      <p class="leading-loose first-line:leading-none">
+    <li class="flex items-start gap-3">
+      <IconPencil class="mt-0.5 shrink-0" />
+      <p class="leading-normal">
         <span class="font-semibold">
           {{ t("landing.overview.createTitle") }}
         </span>
@@ -42,9 +42,9 @@ const { t } = useI18n()
         </span>
       </p>
     </li>
-    <li class="flex items-center gap-3">
-      <IconMessageCircleMore />
-      <p class="leading-loose first-line:leading-none">
+    <li class="flex items-start gap-3">
+      <IconMessageCircleMore class="mt-0.5 shrink-0" />
+      <p class="leading-normal">
         <span class="font-semibold">
           {{ t("landing.overview.communicateTitle") }}
         </span>
@@ -54,9 +54,9 @@ const { t } = useI18n()
         </span>
       </p>
     </li>
-    <li class="flex items-center gap-3">
-      <IconLeaf />
-      <p class="leading-loose first-line:leading-none">
+    <li class="flex items-start gap-3">
+      <IconLeaf class="mt-0.5 shrink-0" />
+      <p class="leading-normal">
         <span class="text-muted-foreground">
           {{ t("landing.overview.commitmentPrefix") }}
           <HoverCard :open-delay="0" :close-delay="0">
@@ -82,13 +82,13 @@ const { t } = useI18n()
             <HoverCardContent class="px-3 py-2">
               {{ t("landing.overview.beautyTooltip") }}
             </HoverCardContent> </HoverCard
-          >. {{ t("landing.overview.watchBackstory") }}
+          >.
         </span>
       </p>
     </li>
-    <li class="flex items-center gap-3">
-      <IconHeart />
-      <p class="leading-loose first-line:leading-none">
+    <li class="flex items-start gap-3">
+      <IconHeart class="mt-0.5 shrink-0" />
+      <p class="leading-normal">
         <span class="text-muted-foreground">
           {{ t("landing.overview.availableOn") }}
           <HoverCard :open-delay="0" :close-delay="0">
@@ -179,9 +179,8 @@ const { t } = useI18n()
                   }}</span>
                 </div>
               </div>
-            </HoverCardContent>
-          </HoverCard>
-          and
+            </HoverCardContent> </HoverCard
+          >, and
           <HoverCard :open-delay="0" :close-delay="0">
             <HoverCardTrigger class="cursor-help underline">
               {{ t("landing.overview.web") }}
@@ -204,7 +203,7 @@ const { t } = useI18n()
             <HoverCardTrigger class="cursor-help underline">
               {{ t("landing.overview.users") }}</HoverCardTrigger
             >
-            <HoverCardContent>
+            <HoverCardContent class="w-auto overflow-hidden p-0">
               <WallOfLove />
             </HoverCardContent> </HoverCard
           >.

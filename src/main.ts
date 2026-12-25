@@ -5,6 +5,7 @@ import { isMainTauriWindow, isTauri } from "@/composables/usePlatform"
 import type { DockIconId } from "@/helpers/defaults"
 import { defaultDockIcon } from "@/helpers/defaults"
 import { createAppCheckModule } from "@/modules/appCheck"
+import { listenForMagicLinks } from "@/modules/auth"
 import "@/modules/connectionCallbackRelay"
 import { initDeepLink } from "@/modules/deepLink"
 import { authReady, firebaseApp } from "@/modules/firebase"
@@ -140,6 +141,10 @@ if (isTauri.value) {
 }
 
 if (isMainTauriWindow.value) {
+  void listenForMagicLinks().catch((error: unknown) => {
+    console.error("[main] Failed to listen for sign-in links:", error)
+  })
+
   // Re-apply a non-default choice on launch: the Dock tile override only
   // lasts for the process, and an update replacing the .app drops the custom
   // bundle icon. The default needs nothing (the bundled icon, with its system

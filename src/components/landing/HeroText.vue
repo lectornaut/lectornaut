@@ -9,6 +9,7 @@ const { t } = useI18n()
       width="100%"
       xmlns="http://www.w3.org/2000/svg"
       viewBox="0 0 64 16"
+      class="overflow-visible"
     >
       <text
         xmlns="http://www.w3.org/2000/svg"
@@ -29,6 +30,7 @@ const { t } = useI18n()
       width="100%"
       xmlns="http://www.w3.org/2000/svg"
       viewBox="0 0 64 16"
+      class="overflow-visible"
     >
       <text
         xmlns="http://www.w3.org/2000/svg"

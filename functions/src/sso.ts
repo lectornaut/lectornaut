@@ -262,14 +262,6 @@ export const configureSso = onCall({ ...CALLABLE_OPTS }, async (request) => {
     await upsertProviderConfig(providerId, samlConfig)
 
     ssoDoc = {
-      loginMethods: {
-        emailPassword: true,
-        magicLink: true,
-        google: true,
-        microsoft: true,
-        apple: true,
-        sso: true,
-      },
       sso: {
         enabled: true,
         protocol: "saml",
@@ -309,14 +301,6 @@ export const configureSso = onCall({ ...CALLABLE_OPTS }, async (request) => {
     await upsertProviderConfig(providerId, oidcConfig)
 
     ssoDoc = {
-      loginMethods: {
-        emailPassword: true,
-        magicLink: true,
-        google: true,
-        microsoft: true,
-        apple: true,
-        sso: true,
-      },
       sso: {
         enabled: true,
         protocol: "oidc",
@@ -344,6 +328,18 @@ export const configureSso = onCall({ ...CALLABLE_OPTS }, async (request) => {
       db.doc(`teams/${teamId}/settings/security`)
     )
     const previous = existingSecuritySnap.data()?.sso
+    // Everything is allowed until an admin says otherwise; saving the SSO form
+    // must not undo what they turned off. First-time setup turns SSO itself on.
+    const loginMethods = {
+      emailPassword: true,
+      magicLink: true,
+      google: true,
+      microsoft: true,
+      apple: true,
+      sso: true,
+      ...existingSecuritySnap.data()?.loginMethods,
+      ...(previous?.enabled ? {} : { sso: true }),
+    }
     const previousDomains: string[] = previous?.domains ?? []
     const previousVerified: string[] = previous?.verifiedDomains ?? []
     const keptVerified = domains.filter((d) => previousVerified.includes(d))
@@ -377,6 +373,7 @@ export const configureSso = onCall({ ...CALLABLE_OPTS }, async (request) => {
       db.doc(`teams/${teamId}/settings/security`),
       {
         ...ssoDoc,
+        loginMethods,
         sso: {
           ...(ssoDoc.sso as Record<string, unknown>),
           verifiedDomains: keptVerified,
@@ -572,6 +569,28 @@ export const deleteSso = onCall({ ...CALLABLE_OPTS }, async (request) => {
 
   return { success: true }
 })
+
+/**
+ * Free a team's SSO claims before the team itself is deleted. The domain index
+ * is top-level, so it would outlive the team: its domains could never be
+ * claimed again and its people would still be sent to a dead provider. Domains
+ * are allowed to throw (once the team is gone nobody can retry); the provider
+ * is best-effort.
+ */
+export async function releaseTeamSso(teamId: string): Promise<void> {
+  const [domains, security] = await Promise.all([
+    db.collection("sso-domains").where("teamId", "==", teamId).get(),
+    db.doc(`teams/${teamId}/settings/security`).get(),
+  ])
+  await Promise.all(domains.docs.map((domain) => domain.ref.delete()))
+  const providerId = security.data()?.sso?.providerId
+  if (!providerId) return
+  try {
+    await auth.deleteProviderConfig(providerId)
+  } catch (error) {
+    logger.warn(`Failed to delete provider config ${providerId}:`, error)
+  }
+}
 
 // ============================================================================
 // testSsoConnection

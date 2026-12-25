@@ -163,8 +163,9 @@ export const recallMemoryTool = ai.defineTool(
     const recalled = await recallMemoriesCore({
       teamId,
       workspaceId,
-      // The acting human; "" (headless) recalls only shared memories.
-      actingUid: ctx.auth?.uid ?? "",
+      // "" (headless, or a chat owned by someone else) recalls only shared
+      // memories.
+      actingUid: ctx.privateMemoryUid ?? "",
       query: input.query,
       limit: clampRecallToolLimit(input.limit),
     })

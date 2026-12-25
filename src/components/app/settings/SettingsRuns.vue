@@ -141,6 +141,7 @@ const {
                 ref="tableRef"
                 :data="allRows"
                 :columns="columns"
+                saved-view="settings-runs"
                 :column-pinning="{ start: ['select'], end: ['actions'] }"
                 data-table-frame
                 class="rounded-surface overflow-clip border"

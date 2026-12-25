@@ -13,8 +13,16 @@ import {
 } from "@/composables/useFunctions"
 import { toast } from "@/helpers/toast"
 import { useAuthStore } from "@/stores/authStore"
+import type { IBotSession } from "@/types/domain"
 import { storeToRefs } from "pinia"
 import { ref } from "vue"
+
+/** Pins are personal: whether you pinned the chat. */
+export function useIsChatPinned(): (session: IBotSession) => boolean {
+  const { membershipPreferences } = storeToRefs(useAuthStore())
+  return (session) =>
+    membershipPreferences.value.pinnedChats?.[session.id] === true
+}
 
 type SessionWrite = (target: {
   teamId: string

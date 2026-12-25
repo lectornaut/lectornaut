@@ -7,9 +7,12 @@ import {
   IconUserRoundPlus,
 } from "@/data/icons"
 import { emitter } from "@/modules/mitt"
+import { useAuthStore } from "@/stores/authStore"
+import { storeToRefs } from "pinia"
 import { useCurrentUser } from "vuefire"
 
 const user = useCurrentUser()
+const { accountProfile } = storeToRefs(useAuthStore())
 const { t } = useI18n()
 </script>
 
@@ -25,12 +28,15 @@ const { t } = useI18n()
                 size="lg"
                 class="data-[state=open]:bg-accent"
               >
-                <AppAvatar :src="user?.photoURL" :name="user?.displayName" />
+                <AppAvatar
+                  :src="accountProfile?.photoURL"
+                  :name="accountProfile?.displayName"
+                />
                 <div class="flex grow flex-col">
                   <span
                     class="truncate text-base leading-tight font-semibold tracking-tight"
                   >
-                    {{ user?.displayName }}
+                    {{ accountProfile?.displayName }}
                   </span>
                   <span class="text-muted-foreground truncate text-xs">
                     {{ user?.email }}
@@ -46,13 +52,13 @@ const { t } = useI18n()
                 <Item class="group" size="xs">
                   <ItemMedia>
                     <AppAvatar
-                      :src="user?.photoURL"
-                      :name="user?.displayName"
+                      :src="accountProfile?.photoURL"
+                      :name="accountProfile?.displayName"
                     />
                   </ItemMedia>
                   <ItemContent>
                     <ItemTitle>
-                      {{ user?.displayName }}
+                      {{ accountProfile?.displayName }}
                     </ItemTitle>
                     <ItemDescription class="text-xs">
                       {{ user?.email }}

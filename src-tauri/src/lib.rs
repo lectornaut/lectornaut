@@ -157,12 +157,6 @@ fn is_key_equivalent() -> bool {
     false
 }
 
-#[derive(Clone, serde::Serialize)]
-struct Payload {
-    args: Vec<String>,
-    cwd: String,
-}
-
 fn create_tray_menu<R: tauri::Runtime>(
     handle: &tauri::AppHandle<R>,
     show_app_item: bool,
@@ -176,6 +170,18 @@ fn create_tray_menu<R: tauri::Runtime>(
         Menu::with_items(handle, &[&show_i, &settings_i, &separator, &quit_i])
     } else {
         Menu::with_items(handle, &[&settings_i, &separator, &quit_i])
+    }
+}
+
+/// Bring the main window forward, also from the tray, and drop the tray's
+/// "Show app" item.
+fn show_main_window<R: tauri::Runtime>(app: &tauri::AppHandle<R>) {
+    if let Some(window) = app.get_webview_window("main") {
+        let _ = window.show();
+        let _ = window.set_focus();
+    }
+    if let Some(tray) = app.tray_by_id("main") {
+        let _ = create_tray_menu(app, false).map(|m| tray.set_menu(Some(m)));
     }
 }
 
@@ -366,7 +372,18 @@ pub fn run() {
     let ctx = tauri::generate_context!();
     let builder = tauri::Builder::default()
         .runtime(tauri_runtime_wry::Wry::default())
-        // Registered first so every later plugin's log output is captured.
+        // First, so a second launch exits before anything else starts. Its
+        // `deep-link` feature hands a link that launch was opened with to this
+        // one (Windows and Linux; macOS delivers links itself). The arguments
+        // stay out of the log: a sign-in link is a credential.
+        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
+            log::info!("second launch: showing the running app");
+            if let Some(window) = app.get_webview_window("main") {
+                let _ = window.unminimize();
+            }
+            show_main_window(app);
+        }))
+        // Next, so every later plugin's log output is captured.
         // Webview console output is forwarded here too (src/modules/log.ts),
         // so release builds leave a support trail in the platform log dir.
         .plugin(
@@ -407,11 +424,6 @@ pub fn run() {
             tauri_plugin_autostart::MacosLauncher::LaunchAgent,
             None,
         ))
-        .plugin(tauri_plugin_single_instance::init(|app, argv, cwd| {
-            log::info!("second instance launched: {argv:?} in {cwd}");
-            app.emit("single-instance", Payload { args: argv, cwd })
-                .unwrap();
-        }))
         .invoke_handler(tauri::generate_handler![
             oauth::login_oauth,
             oauth::authorize_oauth,
@@ -475,13 +487,7 @@ pub fn run() {
                         }
                     }
                     "show" => {
-                        if let Some(window) = app.get_webview_window("main") {
-                            let _ = window.show();
-                            let _ = window.set_focus();
-                        }
-                        if let Some(tray) = app.tray_by_id("main") {
-                            let _ = create_tray_menu(app, false).map(|m| tray.set_menu(Some(m)));
-                        }
+                        show_main_window(app);
                         app.emit("tray-action", "show").unwrap();
                     }
                     _ => {
@@ -496,12 +502,7 @@ pub fn run() {
                         ..
                     } = event
                     {
-                        let app = tray.app_handle();
-                        if let Some(window) = app.get_webview_window("main") {
-                            let _ = window.show();
-                            let _ = window.set_focus();
-                        }
-                        let _ = create_tray_menu(app, false).map(|m| tray.set_menu(Some(m)));
+                        show_main_window(tray.app_handle());
                     }
                 })
                 .build(app)?;
@@ -561,14 +562,7 @@ pub fn run() {
             } = _event
             {
                 if !has_visible_windows {
-                    if let Some(window) = _app_handle.get_webview_window("main") {
-                        let _ = window.show();
-                        let _ = window.set_focus();
-                    }
-                    if let Some(tray) = _app_handle.tray_by_id("main") {
-                        let _ =
-                            create_tray_menu(_app_handle, false).map(|m| tray.set_menu(Some(m)));
-                    }
+                    show_main_window(_app_handle);
                 }
             }
         });

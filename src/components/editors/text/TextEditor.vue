@@ -82,6 +82,7 @@ import {
   createTiptapEditorAdapter,
   type CollabEditorAdapter,
 } from "@/utils/collab/editorAdapter"
+import { seedDocument } from "@/utils/collab/seed"
 import {
   isTextSelection,
   posToDOMRect,
@@ -97,6 +98,8 @@ import {
   type EditorState,
 } from "@tiptap/pm/state"
 import type { EditorView } from "@tiptap/pm/view"
+import { prosemirrorJSONToYXmlFragment } from "@tiptap/y-tiptap"
+import { TIPTAP_COLLAB_FIELD } from "@/composables/useTiptapCollab"
 import {
   Details,
   DetailsContent,
@@ -154,6 +157,11 @@ const props = withDefaults(
     collaborationDoc?: YDoc | null
     collaborationAwareness?: Awareness | null
     /**
+     * Fill an empty collaborative document from `modelValue`. Off when the
+     * document was restored from a draft: empty then means someone emptied it.
+     */
+    seedEmptyDoc?: boolean
+    /**
      * Whether THIS client is the elected applier for server-relayed agent edits.
      * Read by the editor's {@link CollabEditorAdapter} so a non-applier's
      * `applyAgentEdit` stays a no-op (it receives the edit through the mesh).
@@ -183,6 +191,7 @@ const props = withDefaults(
     readOnly: false,
     collaborationDoc: null,
     collaborationAwareness: null,
+    seedEmptyDoc: true,
     applierStatus: null,
     uploadFile: null,
     tocTarget: null,
@@ -1438,13 +1447,19 @@ const editor = useEditor({
 
     if (
       props.collaborationDoc &&
+      props.seedEmptyDoc &&
       currentEditor.isEmpty &&
       (props.modelValue ?? "").trim().length
     ) {
       try {
-        currentEditor.commands.setContent(parseModelValue(props.modelValue), {
-          emitUpdate: true,
-        })
+        const content = props.modelValue ?? ""
+        seedDocument(props.collaborationDoc, content, (seed) =>
+          prosemirrorJSONToYXmlFragment(
+            currentEditor.schema,
+            parseModelValue(content),
+            seed.getXmlFragment(TIPTAP_COLLAB_FIELD)
+          )
+        )
       } catch (error) {
         console.error(
           "[TextEditor] Failed to hydrate collaborative content:",

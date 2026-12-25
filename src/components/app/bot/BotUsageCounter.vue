@@ -26,23 +26,30 @@ const { currentTeam } = storeToRefs(useTeamStore())
 // the team doc, so that flag is all a member ever sees of usage.
 const isMemberExhausted = computed(
   () =>
-    !canReadUsage.value && currentTeam.value?.usageExhaustedMonth === monthKey
+    !canReadUsage.value &&
+    currentTeam.value?.usageExhaustedMonth === monthKey.value
 )
 
 const isTooltipOpen = ref(false)
-const requestState = ref<"idle" | "sending" | "sent">("idle")
+// One request per team and month.
+const requests = ref<Record<string, "sending" | "sent">>({})
+const requestKey = computed(() => `${currentTeam.value?.id}:${monthKey.value}`)
+const requestState = computed<"idle" | "sending" | "sent">(
+  () => requests.value[requestKey.value] ?? "idle"
+)
 
 const requestAdminForUsage = async (): Promise<void> => {
   const teamId = currentTeam.value?.id
   if (!teamId || requestState.value !== "idle") return
-  requestState.value = "sending"
+  const key = requestKey.value
+  requests.value[key] = "sending"
   try {
     await requestUsageIncrease({ teamId })
-    requestState.value = "sent"
+    requests.value[key] = "sent"
     toast.success(t("settings.usage.thisMonth.requestSent"))
   } catch (error) {
     console.error("[BotUsageCounter] requestUsageIncrease failed:", error)
-    requestState.value = "idle"
+    delete requests.value[key]
     toast.error(t("settings.usage.thisMonth.requestFailed"))
   }
 }

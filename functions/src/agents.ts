@@ -6,9 +6,9 @@
  *
  *   1. **Persona swap (user-driven)**. The composer / sidebar surface
  *      a picker; the chosen agent flows through
- *      `SendBotMessageRequest.activeAgentId`, gets persisted on the
- *      session doc by `FirestoreBotSessionStore`, and sticks across
- *      turns + reloads. Re-opening a chat rehydrates the picker from
+ *      `SendBotMessageRequest.activeAgentId`, is saved on the session
+ *      doc by `updateBotSessionSettings`, and sticks across turns +
+ *      reloads. Re-opening a chat rehydrates the picker from
  *      the doc — same pattern as `lastModel`.
  *
  *   2. **Cross-agent transfer (model-driven)**. When at least one

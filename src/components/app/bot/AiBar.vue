@@ -1,5 +1,8 @@
 <script lang="ts" setup>
-import { useBotSessionActions } from "@/composables/useBotSessionActions"
+import {
+  useBotSessionActions,
+  useIsChatPinned,
+} from "@/composables/useBotSessionActions"
 import { usePopout } from "@/composables/usePopout"
 import {
   IconArchive,
@@ -10,7 +13,10 @@ import {
 } from "@/data/icons"
 import { useAuthStore } from "@/stores/authStore"
 import type { IBotSession } from "@/types/domain"
-import { createBotSessionsQuery } from "@/utils/firebase/firebase-helpers"
+import {
+  createBotSessionsQuery,
+  createSharedBotSessionsQuery,
+} from "@/utils/firebase/firebase-helpers"
 import { useCollectionQuery } from "@/utils/firebase/firebase-query"
 import { storeToRefs } from "pinia"
 
@@ -30,9 +36,9 @@ const { renameSession, archiveSession, pinSession, removeSession } =
 const { currentUser, currentTeamId, currentWorkspaceId } =
   storeToRefs(useAuthStore())
 
-// Same query descriptor (path + params) as `useBotChat`'s `mySessions`,
-// so the bar shares that one cache entry and Firestore listener instead
-// of opening a second subscription over the same docs.
+// Same query descriptors (path + params) as `useBotChat`'s `mySessions` and
+// `sharedSessions`, so the bar shares those cache entries and Firestore
+// listeners instead of opening more subscriptions over the same docs.
 const sessionsQuery = useCollectionQuery<IBotSession>(() => {
   const teamId = currentTeamId.value
   const workspaceId = currentWorkspaceId.value
@@ -45,11 +51,29 @@ const sessionsQuery = useCollectionQuery<IBotSession>(() => {
   }
 })
 
+const sharedSessionsQuery = useCollectionQuery<IBotSession>(() => {
+  const teamId = currentTeamId.value
+  const workspaceId = currentWorkspaceId.value
+  if (!teamId || !workspaceId) return null
+  return {
+    query: createSharedBotSessionsQuery(teamId, workspaceId),
+    path: `teams/${teamId}/workspaces/${workspaceId}/botSessions`,
+    params: { visibility: "shared" },
+  }
+})
+
+const isOwn = (session: IBotSession) =>
+  session.ownerUid === currentUser.value?.uid
+
 // Archived wins over pinned: archiving is the user saying "get this out
 // of my way", and the sidebar already hides archived chats from the
 // Pinned group for the same reason.
+const isPinned = useIsChatPinned()
 const pinnedSessions = computed(() =>
-  (sessionsQuery.data.value ?? []).filter((s) => s.pinnedAt && !s.archivedAt)
+  [
+    ...(sessionsQuery.data.value ?? []),
+    ...(sharedSessionsQuery.data.value ?? []).filter((s) => !isOwn(s)),
+  ].filter((s) => isPinned(s) && !s.archivedAt)
 )
 
 const sessionTitle = (session: IBotSession) =>
@@ -141,22 +165,24 @@ const submitDelete = async () => {
                   <IconPinOff />
                   {{ t("actions.unpin") }}
                 </ContextMenuItem>
-                <ContextMenuItem @click="openRename(session)">
-                  <IconPencil />
-                  {{ t("actions.rename") }}
-                </ContextMenuItem>
-                <ContextMenuItem @click="onArchive(session)">
-                  <IconArchive />
-                  {{ t("ai.archive") }}
-                </ContextMenuItem>
-                <ContextMenuSeparator />
-                <ContextMenuItem
-                  variant="destructive"
-                  @click="openDelete(session)"
-                >
-                  <IconTrash2 />
-                  {{ t("actions.delete") }}
-                </ContextMenuItem>
+                <template v-if="isOwn(session)">
+                  <ContextMenuItem @click="openRename(session)">
+                    <IconPencil />
+                    {{ t("actions.rename") }}
+                  </ContextMenuItem>
+                  <ContextMenuItem @click="onArchive(session)">
+                    <IconArchive />
+                    {{ t("ai.archive") }}
+                  </ContextMenuItem>
+                  <ContextMenuSeparator />
+                  <ContextMenuItem
+                    variant="destructive"
+                    @click="openDelete(session)"
+                  >
+                    <IconTrash2 />
+                    {{ t("actions.delete") }}
+                  </ContextMenuItem>
+                </template>
               </ContextMenuContent>
             </ContextMenu>
             <TooltipContent>{{ sessionTitle(session) }}</TooltipContent>

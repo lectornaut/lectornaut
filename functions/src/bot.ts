@@ -775,43 +775,40 @@ interface SessionPersistInfo {
   readonly contextNodes?: NodeRef[]
 
   /**
-   * Mode for the turn that triggered this save. Persisted as a
-   * denormalized `lastMode` field so the history sidebar can filter
-   * sessions by mode without loading the transcript. The most
-   * recent turn wins — earlier turns' modes are not retained.
+   * Mode of the turn that triggered this save. Like the other per-chat
+   * settings below, it only seeds the record of a NEW chat (`lastMode`);
+   * later picks are saved by `updateBotSessionSettings` as they are made.
    */
   readonly turnMode?: BotChatMode
 
   /**
    * Effective model for the turn that triggered this save — the value
    * after the calling flow clamped a client-supplied override against
-   * the team's current provider/model allowlist. Persisted as a
-   * denormalized `lastModel` field so the client can rehydrate the
-   * composer's model picker when it re-opens this chat (giving the
-   * conversation a per-chat continuity that mode deliberately lacks).
-   * Most recent turn wins — earlier turns' models are not retained.
+   * the team's current provider/model allowlist. Seeds `lastModel`.
    */
   readonly turnModel?: BotAgentModel
 
   /**
-   * Reasoning-effort level for the turn that triggered this save.
-   * Persisted as a denormalized `lastEffort` field (same rehydrate role
-   * as `lastModel`). Tri-state: `undefined` leaves the doc's prior value
-   * untouched (headless runs), `null` clears back to "provider default"
-   * (the user picked Default), a level writes it. Mirrors
-   * `turnActiveAgentId`'s null-clearing semantics.
+   * Reasoning-effort level of the turn that triggered this save. Seeds
+   * `lastEffort`: `undefined` (headless runs) writes nothing, `null` means
+   * "provider default".
    */
   readonly turnEffort?: BotChatEffort | null
 
   /**
    * Effective active agent for this turn (after the calling flow's
-   * `resolveActiveAgent` step). Persisted as `activeAgentId` on the
-   * doc — drives the "sticky agent" behavior across turns and lets
-   * the client rehydrate the composer's agent badge on session
-   * re-open. `null` (or undefined) is the default-persona case and
-   * results in `activeAgentId: null` being written.
+   * `resolveActiveAgent` step). Seeds `activeAgentId`; `null` is the
+   * default persona. A mid-chat handoff is written by
+   * `commitTransferIfRequested`, not here.
    */
   readonly turnActiveAgentId?: string | null
+
+  /**
+   * The sender and their tool-permission choice. Seeds their own entry in
+   * `toolPermissionModes`: tools act through the sender's accounts, so the
+   * choice is per member even in a shared chat. Unset on headless runs.
+   */
+  readonly turnToolPermission?: { uid: string; mode: BotToolPermissionMode }
 
   /**
    * The turn brought in connected-app content outside a tool call (a Drive
@@ -1058,17 +1055,23 @@ export async function projectChatRecord(
         [parentId]: FieldValue.arrayUnion(snapshotId),
       }
     }
-    // Most recent turn wins for each per-chat setting. `undefined` leaves the
-    // stored value; explicit `null` (effort, agent) clears it.
-    if (p.turnMode) update.lastMode = p.turnMode
-    if (p.turnModel) update.lastModel = p.turnModel
-    if (p.turnEffort !== undefined) update.lastEffort = p.turnEffort
-    if (p.turnActiveAgentId !== undefined) {
-      update.activeAgentId = p.turnActiveAgentId
-    }
     // One-shot creation fields. (Rename is its own callable; the pin's
     // queryable identity is fixed at creation.)
     if (isNew) {
+      // Per-chat settings are seeded here and then owned by
+      // `updateBotSessionSettings`. Re-writing them every turn would undo a
+      // pick made while the reply was still running.
+      if (p.turnMode) update.lastMode = p.turnMode
+      if (p.turnModel) update.lastModel = p.turnModel
+      if (p.turnEffort !== undefined) update.lastEffort = p.turnEffort
+      if (p.turnActiveAgentId !== undefined) {
+        update.activeAgentId = p.turnActiveAgentId
+      }
+      if (p.turnToolPermission) {
+        update.toolPermissionModes = {
+          [p.turnToolPermission.uid]: p.turnToolPermission.mode,
+        }
+      }
       update.title = deriveTitle(messages, TITLE_MAX_LENGTH)
       update.createdAt = FieldValue.serverTimestamp()
       update.archivedAt = null
@@ -3334,8 +3337,7 @@ async function prepareChatTurn(opts: {
   /**
    * Per-turn reasoning-effort pick. Tri-state end to end: a level applies
    * (where the provider has a knob), explicit `null` means the user chose
-   * Default, `undefined` (headless runs) leaves the persisted `lastEffort`
-   * untouched.
+   * Default, `undefined` (headless runs) means no pick was made.
    */
   effort: BotChatEffort | null | undefined
   pinnedNode?: NodeRef
@@ -3633,6 +3635,19 @@ async function prepareChatTurn(opts: {
       "This connection-provided agent is unavailable. Check Settings → Connections."
     )
   }
+  // A person sees which persona answers; an unattended run has nobody to
+  // notice, so it must never act as the Default agent in another's place.
+  if (
+    principal.kind === "agent" &&
+    requestedAgentId &&
+    requestedAgentId !== DEFAULT_AGENT_ID &&
+    !activeAgent
+  ) {
+    throw new HttpsError(
+      "failed-precondition",
+      "This workflow's agent was deleted or turned off. Choose another agent for it."
+    )
+  }
   // Preserve the original session owner on shared-chat admin writes.
   // `actingId` is the actor for this turn; it is only the owner for new
   // sessions. Rewriting `ownerUid` on every save would silently transfer
@@ -3646,6 +3661,11 @@ async function prepareChatTurn(opts: {
     (principal.kind === "agent" && connectionsActsAsUid
       ? connectionsActsAsUid
       : actingId)
+  // See `BotActionContext.privateMemoryUid`.
+  const privateMemoryUid =
+    principal.kind === "user" && principal.uid === sessionOwnerUid
+      ? principal.uid
+      : ""
 
   // Node-CRUD authorization for this turn. Two regimes:
   //
@@ -3837,6 +3857,14 @@ async function prepareChatTurn(opts: {
     turnModel: effectiveModel,
     turnEffort: opts.effort,
     turnActiveAgentId: persistedActiveAgentId,
+    ...(principal.kind === "user"
+      ? {
+          turnToolPermission: {
+            uid: principal.uid,
+            mode: opts.toolPermissionMode ?? "ask",
+          },
+        }
+      : {}),
     turnUsedConnections: hasPendingDriveImports,
   }
 
@@ -3923,18 +3951,18 @@ async function prepareChatTurn(opts: {
       (r) => ({ chars: r.length })
     ),
     // Memory recall: when the team's master `memoryEnabled` toggle is on, recall
-    // the memories most relevant to the user's message (visibility-filtered to
-    // the acting HUMAN inside `recallMemoriesCore`) and fold a compact block
+    // the memories most relevant to the user's message (their own private ones
+    // only in their own chat, see `privateMemoryUid`) and fold a compact block
     // into the system prompt. Best-effort ("" when disabled / no human / on any
     // failure). Skipped for headless agent principals (no human owner).
     traceStep(
       "memoryRecall",
       () =>
         buildMemoryContextBlock({
-          enabled: agentConfig.memoryEnabled,
+          enabled: agentConfig.memoryEnabled && principal.kind === "user",
           teamId,
           workspaceId,
-          actingUid: principal.kind === "user" ? principal.uid : "",
+          actingUid: privateMemoryUid,
           query: message ?? "",
         }),
       (r) => ({ chars: r.length })
@@ -4034,6 +4062,7 @@ async function prepareChatTurn(opts: {
     // audit actor then carries only `agentId`/`agentName` (see the optional
     // `Actor.userId`). `activeAgentId` below still identifies the persona.
     auth: { uid: principal.kind === "user" ? principal.uid : "" },
+    privateMemoryUid,
     mode,
     toolPermissionMode: opts.toolPermissionMode ?? "ask",
     evaluateToolPermission: async (toolName, input) => {

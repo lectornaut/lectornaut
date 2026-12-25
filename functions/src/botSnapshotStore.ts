@@ -12,6 +12,8 @@
  *   botSnapshots-shards/<prefix>/shards/<checkpointId>_<i>
  */
 
+// Call-time-only use, so the audit → memberCleanup → here cycle is init-safe.
+import { deleteStoragePrefix } from "./audit.js"
 import { db } from "./firebase.js"
 
 export const BOT_SNAPSHOT_COLLECTION = "botSnapshots"
@@ -58,6 +60,18 @@ export async function deleteBotSessionHistory(
       )
     )
   )
+}
+
+/**
+ * Delete one chat completely: history, uploaded files, and last the record with
+ * its `attachments`, so a failure leaves the record to retry from.
+ */
+export async function deleteBotSessionData(key: BotSessionKey): Promise<void> {
+  const { teamId, workspaceId, sessionId } = key
+  const sessionPath = `teams/${teamId}/workspaces/${workspaceId}/botSessions/${sessionId}`
+  await deleteBotSessionHistory(key)
+  await deleteStoragePrefix(`attachments/${sessionPath}/`)
+  await db.recursiveDelete(db.doc(sessionPath))
 }
 
 /**

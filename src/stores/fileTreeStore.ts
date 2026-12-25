@@ -1,9 +1,16 @@
 import { DEFAULT_CHILDREN_PAGE_SIZE, useNodes } from "@/composables/useNodes"
+import {
+  readSavedView,
+  savedViewKey,
+  writeSavedView,
+} from "@/helpers/savedView"
 import { queryClient } from "@/modules/queryClient"
+import { useAuthStore } from "@/stores/authStore"
 import {
   NODE_NAME_MAX_LENGTH,
   ROOT_PARENT_ID,
   getTypeOrder,
+  isFile,
   normalizeName,
   toNameLower,
   type WorkspaceNode,
@@ -96,11 +103,15 @@ export const useFileTreeStore = defineStore("fileTree", () => {
     Record<string, Record<string, PaginationState>>
   >({})
 
+  const authStore = useAuthStore()
   const subscriptions: Record<string, Record<string, () => void>> = {}
   const expanded = reactive(new Set<string>())
   const loadingParents = reactive(new Set<string>())
   const selectedByWorkspace = reactive<Record<string, string | null>>({})
-  const workspaceRetainCounts = reactive<Record<string, number>>({})
+  // Deliberately NOT reactive: `retainWorkspace` reads the count, so a reactive
+  // record would subscribe any effect that retains to every other holder's
+  // retain/release, re-running it into a release-to-zero wipe.
+  const workspaceRetainCounts: Record<string, number> = {}
   const runWrite = useRunWrite("fileTree.nodes")
 
   // Per-folder children live in the TanStack cache under `folderNodesKey`; the
@@ -299,6 +310,34 @@ export const useFileTreeStore = defineStore("fileTree", () => {
     nodeId: string
   ) => expanded.has(parentKey(scope, teamId, workspaceId, nodeId))
 
+  const openFoldersKey = (
+    scope: WorkspaceNodeScope,
+    teamId: string,
+    workspaceId: string
+  ) =>
+    savedViewKey(`folders.${scope}`, {
+      uid: authStore.currentUser?.uid,
+      teamId,
+      workspaceId,
+    })
+
+  /** Keep which folders are open, up to as many as stay live at once. */
+  const saveOpenFolders = (
+    scope: WorkspaceNodeScope,
+    teamId: string,
+    workspaceId: string
+  ) => {
+    const prefix = parentKey(scope, teamId, workspaceId, "")
+    const open = [...expanded]
+      .filter((key) => key.startsWith(prefix))
+      .map((key) => key.slice(prefix.length))
+    writeSavedView(
+      openFoldersKey(scope, teamId, workspaceId),
+      // One subscription is the root's.
+      open.slice(1 - MAX_ACTIVE_SUBSCRIPTIONS_PER_WORKSPACE)
+    )
+  }
+
   const setExpanded = (
     scope: WorkspaceNodeScope,
     teamId: string,
@@ -312,6 +351,7 @@ export const useFileTreeStore = defineStore("fileTree", () => {
     } else {
       expanded.delete(key)
     }
+    saveOpenFolders(scope, teamId, workspaceId)
   }
 
   const isParentLoading = (
@@ -602,12 +642,56 @@ export const useFileTreeStore = defineStore("fileTree", () => {
     unsubscribeChildren(scope, teamId, workspaceId, nodeId)
   }
 
+  /** Close folders that are gone, so they aren't reopened on the next load. */
+  const forgetFolders = (
+    scope: WorkspaceNodeScope,
+    teamId: string,
+    workspaceId: string,
+    nodeIds: string[]
+  ) => {
+    for (const nodeId of nodeIds) {
+      if (isExpanded(scope, teamId, workspaceId, nodeId)) {
+        collapseFolder(scope, teamId, workspaceId, nodeId)
+      }
+    }
+  }
+
   const ensureRootSubscribed = (
     scope: WorkspaceNodeScope,
     teamId: string,
     workspaceId: string
   ) => {
+    const { subs } = getWorkspaceBuckets(
+      workspaceKey(scope, teamId, workspaceId)
+    )
+    if (subs[ROOT_PARENT_ID]) return
+    // Read first: opening the first folder saves the list again.
+    const saved = readSavedView<string[]>(
+      openFoldersKey(scope, teamId, workspaceId)
+    )
     subscribeChildren(scope, teamId, workspaceId, ROOT_PARENT_ID)
+    if (!saved?.length) return
+
+    // Someone else may have deleted or archived a folder since.
+    const checkFolder = async (nodeId: string) => {
+      try {
+        const node = await fetchNode(scope, teamId, workspaceId, nodeId)
+        return node && !node.isArchived ? [nodeId] : []
+      } catch (error) {
+        console.error("[fileTreeStore] Failed to check open folder:", error)
+        return [nodeId]
+      }
+    }
+    void Promise.all(saved.map(checkFolder)).then((open) => {
+      // The workspace was closed meanwhile.
+      if (subscriptions[workspaceKey(scope, teamId, workspaceId)] !== subs) {
+        return
+      }
+      for (const nodeId of open.flat()) {
+        expandFolder(scope, teamId, workspaceId, nodeId)
+      }
+      saveOpenFolders(scope, teamId, workspaceId)
+    })
   }
 
   const loadMore = async (
@@ -924,6 +1008,12 @@ export const useFileTreeStore = defineStore("fileTree", () => {
         await archiveNodeService(scope, teamId, workspaceId, nodeId)
       },
     })
+    forgetFolders(
+      scope,
+      teamId,
+      workspaceId,
+      collectLoadedSubtreeIds(scope, teamId, workspaceId, nodeId)
+    )
   }
 
   const unarchiveNodeAction = async (
@@ -1059,6 +1149,7 @@ export const useFileTreeStore = defineStore("fileTree", () => {
         await deleteNodeService(scope, teamId, workspaceId, nodeId)
       },
     })
+    forgetFolders(scope, teamId, workspaceId, loadedIds)
   }
 
   const saveFileContent = async (
@@ -1075,20 +1166,17 @@ export const useFileTreeStore = defineStore("fileTree", () => {
       throw new Error("File not found")
     }
 
-    const previousNode = cloneState(existing)
+    // Not optimistic: the open editor already shows this content, and it
+    // listens to the cached node. A rollback after a failed save would push
+    // the old text back into the live document.
+    const previousContent = isFile(existing) ? existing.content : undefined
+    await updateFileContent(scope, teamId, workspaceId, nodeId, content)
 
-    await runWrite({
-      keys: [folderNodesKey(scope, teamId, workspaceId, existing.parentId)],
-      apply: () => {
-        updateNode(scope, teamId, workspaceId, nodeId, { content })
-      },
-      rollback: () => {
-        upsertNodes(scope, teamId, workspaceId, [previousNode])
-      },
-      fn: async () => {
-        await updateFileContent(scope, teamId, workspaceId, nodeId, content)
-      },
-    })
+    // The listener may have delivered a newer save already; keep that one.
+    const cached = getNode(scope, teamId, workspaceId, nodeId)
+    if (cached && isFile(cached) && cached.content === previousContent) {
+      updateNode(scope, teamId, workspaceId, nodeId, { content })
+    }
   }
 
   const canMoveNode = async (

@@ -5,6 +5,7 @@ import {
   type AppTableFeatures,
 } from "@/components/table/features"
 import { valueUpdater } from "@/components/ui/table/utils"
+import { useSavedView } from "@/composables/useSavedView"
 import { IconChevronRight, IconDatabase, IconListFilter } from "@/data/icons"
 import type {
   ColumnDef,
@@ -33,6 +34,11 @@ const props = withDefaults(
     showGrouping?: boolean
     showSorting?: boolean
     showViewOptions?: boolean
+    /**
+     * Name to keep sorting, filters, grouping and shown columns under, per
+     * workspace on this device. Without it they reset on reload.
+     */
+    savedView?: string
   }>(),
   {
     columnPinning: () => ({
@@ -47,6 +53,7 @@ const props = withDefaults(
     showGrouping: true,
     showSorting: true,
     showViewOptions: true,
+    savedView: undefined,
   }
 )
 
@@ -78,6 +85,26 @@ const columnVisibility = ref<ColumnVisibilityState>({})
 const rowSelection = ref({})
 const expanded = ref<ExpandedState>({})
 const grouping = ref<GroupingState>([])
+
+if (props.savedView) {
+  useSavedView(
+    props.savedView,
+    computed({
+      get: () => ({
+        sorting: sorting.value,
+        columnFilters: columnFilters.value,
+        columnVisibility: columnVisibility.value,
+        grouping: grouping.value,
+      }),
+      set: (saved) => {
+        sorting.value = saved.sorting
+        columnFilters.value = saved.columnFilters
+        columnVisibility.value = saved.columnVisibility
+        grouping.value = saved.grouping
+      },
+    })
+  )
+}
 
 const table = useTable({
   features,

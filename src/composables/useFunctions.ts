@@ -808,17 +808,15 @@ export interface SendBotMessageRequest {
    * Per-turn model override. Optional — server falls back to the team's
    * admin-configured default when omitted, and silently substitutes the
    * default if the requested model isn't currently allowed by the team's
-   * provider/model toggles. The server persists the *effective* model
-   * (i.e. after that allowlist clamp) as `lastModel` on the session
-   * doc, so the next client load rehydrates with the actually-used
-   * model rather than a value the team policy would now reject.
+   * provider/model toggles. A new chat is created with the
+   * effective model as its `lastModel`; later picks are saved by
+   * `updateBotSessionSettings`.
    */
   model?: IBotAgentModel
   /**
    * Per-turn reasoning-effort level. Tri-state on the wire: a level
    * requests that depth (applied only where the provider has a knob —
-   * Claude 4.6+, Gemini 3); `null` clears the session's persisted pick
-   * back to the provider default.
+   * Claude 4.6+, Gemini 3); `null` means the provider default.
    */
   effort: IBotChatEffort | null
   /**
@@ -2068,6 +2066,30 @@ export const branchBotSession = createTypedCallable<
   { sessionId: string }
 >("branchBotSession")
 
+/**
+ * The composer's per-chat settings. Mode, model, effort and agent belong to
+ * the chat; the tool permission is the caller's own within it.
+ */
+export interface BotSessionSettings {
+  mode?: BotChatMode
+  model?: IBotAgentModel
+  /** `null` = provider default. */
+  effort?: IBotChatEffort | null
+  /** `null` = team default persona. */
+  activeAgentId?: string | null
+  toolPermissionMode?: BotToolPermissionMode
+}
+
+/** Save per-chat settings as they're picked. Anyone who can send may. */
+export const updateBotSessionSettings = createTypedCallable<
+  {
+    teamId: string
+    workspaceId: string
+    sessionId: string
+  } & BotSessionSettings,
+  { sessionId: string }
+>("updateBotSessionSettings")
+
 /** Rename a bot chat session. Owner or team admin only. */
 export const renameBotSession = createTypedCallable<
   RenameBotSessionRequest,
@@ -2130,8 +2152,8 @@ export const updateTeamAgentConfig = createTypedCallable<
 
 export type WorkflowScheduleInput =
   | { type: "interval"; everyHours: number }
-  | { type: "daily"; atMinuteUTC: number }
-  | { type: "weekly"; dayOfWeek: number; atMinuteUTC: number }
+  | { type: "daily"; atMinute: number; timeZone: string }
+  | { type: "weekly"; dayOfWeek: number; atMinute: number; timeZone: string }
 
 export type WorkflowTriggerInput =
   | { type: "schedule"; schedule: WorkflowScheduleInput }
@@ -2551,6 +2573,7 @@ export interface EnableTeamWorkflowPresetRequest {
   presetKey: string
   workspaceId: string
   agentId: string
+  timeZone: string
 }
 export interface EnableTeamWorkflowPresetResponse {
   workflowId: string
@@ -2763,7 +2786,7 @@ export interface GeneratedTeamWorkflowConfig {
  * (preserving the chosen agent + workspace) for review before saving.
  */
 export const generateTeamWorkflowConfig = createTypedCallable<
-  GenerateConfigRequest,
+  GenerateConfigRequest & { timeZone: string },
   GeneratedTeamWorkflowConfig
 >("generateTeamWorkflowConfig")
 

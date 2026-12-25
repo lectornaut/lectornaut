@@ -93,6 +93,11 @@ export class WebRtcMesh {
     return [...this.peerConnections.keys()]
   }
 
+  /** Whether updates sent now reach this peer (its data channel is open). */
+  isConnected(peerId: string): boolean {
+    return this.dataChannels.get(peerId)?.readyState === "open"
+  }
+
   sendYUpdate(update: Uint8Array, targetPeerId?: string): void {
     const message = this.createBinaryMessage(MSG_TYPE_Y_UPDATE, update)
 

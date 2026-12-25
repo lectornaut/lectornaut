@@ -132,8 +132,15 @@ export function useAgentConfig(messagesRef?: () => UseAgentConfigI18n) {
   const store = useAgentConfigStore()
   // `storeToRefs` preserves reactivity when destructuring — direct
   // destructure would snapshot the values at call time.
-  const { config, hasOverrides, isLoading, isSaving, loadError } =
-    storeToRefs(store)
+  const {
+    config,
+    hasOverrides,
+    isLoading,
+    isReady,
+    isSaving,
+    loadError,
+    loadedTeamId,
+  } = storeToRefs(store)
 
   const membershipStore = useMembershipStore()
   // Edit permission must mirror the server's `isAdminRole` gate
@@ -147,10 +154,13 @@ export function useAgentConfig(messagesRef?: () => UseAgentConfigI18n) {
    * gating here is purely for affordance (disabled inputs + tooltip);
    * the server's `updateTeamAgentConfig` rejects non-admins anyway.
    */
-  const canEdit = computed(() => isOwner.value || isAdmin.value)
+  const hasEditRole = computed(() => isOwner.value || isAdmin.value)
+
+  /** Also needs the team's settings loaded: the fallback isn't editable. */
+  const canEdit = computed(() => hasEditRole.value && isReady.value)
 
   const cannotEditReason = computed(() => {
-    if (canEdit.value) return null
+    if (hasEditRole.value) return null
     const msg = messagesRef?.().permissionRequired ?? ""
     return msg.length > 0 ? msg : null
   })
@@ -167,7 +177,7 @@ export function useAgentConfig(messagesRef?: () => UseAgentConfigI18n) {
   }
 
   const save = async (patch: UpdateTeamAgentConfigPatch): Promise<void> => {
-    if (!canEdit.value) {
+    if (!hasEditRole.value) {
       // Defense in depth — the form's Save button is `:disabled`, so
       // reaching here means a programmatic call slipped through. Toast
       // anyway since the user clearly intended to save.
@@ -190,10 +200,16 @@ export function useAgentConfig(messagesRef?: () => UseAgentConfigI18n) {
     }
   }
 
+  // A failed load leaves the form disabled; opening a settings page retries.
+  if (store.loadError) void refresh()
+
   return {
     config,
+    loadedTeamId,
+    hasEditRole,
     hasOverrides,
     isLoading,
+    isReady,
     isSaving,
     loadError,
     canEdit,

@@ -15,11 +15,15 @@
  * Snapshot-application is gated by `pendingTabIds` so an in-flight optimistic
  * edit is never clobbered by an interim server tick.
  *
+ * The whole strip is shared live between the user's devices: the tabs, which
+ * one is active and where it points. A move made here that hasn't been saved
+ * yet wins over an inbound snapshot, and the other devices then follow it.
+ *
  * Watcher-lane persistence is split by change kind (see
  * {@link classifyTabsChange}): structural strip changes keep the fast 500ms
  * debounce, while passive pointer changes (active tab id, the active tab's
  * path refresh from navigation — the highest-volume write family in the app)
- * ride a long debounce flushed on `visibilitychange`→hidden and `pagehide`.
+ * wait about a second, so other devices follow closely, and are flushed on `visibilitychange`→hidden and `pagehide`.
  * A failed lane persist arms one bounded retry (re-armed while still dirty)
  * instead of leaving the doc silently stale. Local state stays instant either
  * way.
@@ -57,16 +61,12 @@ export type Tab = LayoutTab
 // collapse a burst of edits into one write, short enough to feel instant.
 const PERSIST_DEBOUNCE_MS = 500
 
-// Debounce for the POINTER lane. Every in-app navigation refreshes the active
-// tab's pointer state, making it plausibly the highest-volume write family in
-// the system — and each whole-doc write costs a full settlement round trip.
-// Local state is instant either way and cross-device pointer sync tolerates
-// seconds of lag, so coalesce hard and rely on the hidden/pagehide flush for
-// the tail write.
-const POINTER_PERSIST_DEBOUNCE_MS = 15_000
-// Ceiling for continuous navigation: without it, a user who never pauses for
-// the full debounce window would defer the pointer write indefinitely.
-const POINTER_PERSIST_MAX_WAIT_MS = 60_000
+// Debounce for the POINTER lane: switching tabs and navigating. The user's other
+// devices follow these moves, so it's short enough to feel live, and just long
+// enough to skip the pages passed through on the way.
+const POINTER_PERSIST_DEBOUNCE_MS = 1_000
+// Ceiling for continuous navigation, so the other devices still keep up.
+const POINTER_PERSIST_MAX_WAIT_MS = 5_000
 // Delay for the single bounded re-attempt after a watcher-lane persist
 // rejection (see `armPersistRetry` in the store below).
 const PERSIST_RETRY_DELAY_MS = 30_000
@@ -98,7 +98,7 @@ const sameClosedEntry = (a: Tab, b: Tab): boolean =>
  *   {@link PERSIST_DEBOUNCE_MS} lane.
  * - `pointer`: only passive cursor state moved — the active tab id, or an
  *   existing tab's path/name refresh as navigation consumes it, with the tab
- *   set otherwise identical. Rides the long
+ *   set otherwise identical. Rides the slower
  *   {@link POINTER_PERSIST_DEBOUNCE_MS} lane.
  * - `none`: shapes match, nothing to persist. This is also what kills the
  *   write echo: applying a remote snapshot refreshes the lane baseline, so
@@ -192,6 +192,10 @@ export const useTabsStore = defineStore("tabs", () => {
   // (where `isHydrated` drops back to false) but never opens before one
   // successful read of the doc it would overwrite.
   const confirmedReadPath = ref<string | null>(null)
+
+  // The doc this strip was opened from. Until it's open there is no move made
+  // here that a snapshot could undo.
+  let openedPath: string | null = null
 
   // Pending-operation tracking. While a tab id sits in `pendingTabIds`, inbound
   // snapshots for the tabs doc are ignored so the optimistic edit survives.
@@ -361,7 +365,7 @@ export const useTabsStore = defineStore("tabs", () => {
   // ==========================================================================
 
   // Team/workspace change → tail-write the OUTGOING strip first. Pointer moves
-  // (in-app navigation) wait out a 15s debounce, and the reset below abandons
+  // (in-app navigation) wait out a 1s debounce, and the reset below abandons
   // whatever hasn't landed — so a quick switch silently lost the last tab
   // position. `flush: "sync"` runs at the id flip itself, while
   // `confirmedReadPath` and the baseline still describe the old doc (null =
@@ -400,6 +404,7 @@ export const useTabsStore = defineStore("tabs", () => {
 
       isHydrated.value = false
       confirmedReadPath.value = null
+      openedPath = null
       tabs.value = []
       activeTabId.value = ""
       recentlyClosed.value = []
@@ -453,6 +458,9 @@ export const useTabsStore = defineStore("tabs", () => {
     // `undefined` is the loading window; only `null` means confirmed-absent.
     if (snapshot === undefined) return
 
+    const isUpdate = openedPath === tabsDocRef.value.path
+    openedPath = tabsDocRef.value.path
+
     if (!snapshot) {
       // Confirmed empty: a workspace with no saved tabs. Reset everything.
       tabs.value = []
@@ -464,14 +472,38 @@ export const useTabsStore = defineStore("tabs", () => {
     }
 
     const tabsDoc = asTabsDoc(snapshot)
-    tabs.value = normalizeTabs(tabsDoc?.tabs ?? [])
-    activeTabId.value = tabsDoc?.active ?? ""
-    recentlyClosed.value = normalizeTabHistory(tabsDoc?.recentlyClosed ?? [])
+    const saved: PersistedTabsState = {
+      tabs: normalizeTabs(tabsDoc?.tabs ?? []),
+      active: tabsDoc?.active ?? "",
+      recentlyClosed: normalizeTabHistory(tabsDoc?.recentlyClosed ?? []),
+    }
+    const hasUnsavedMove =
+      isUpdate &&
+      classifyTabsChange(persistedBaseline, currentPersistShape()) !== "none"
+    tabs.value = hasUnsavedMove ? keepActiveTab(saved.tabs) : saved.tabs
+    if (!hasUnsavedMove) activeTabId.value = saved.active
+    recentlyClosed.value = saved.recentlyClosed
     pruneTabIndicators(tabs.value)
-    // The applied snapshot IS the server state — refresh the lane baseline
-    // so the persistence watchers this application triggers classify `none`
-    // instead of echoing the identical doc back out.
-    persistedBaseline = currentPersistShape()
+    // Refresh the lane baseline so the watchers this triggers classify `none`
+    // instead of writing back: another device's strip is nothing new to save.
+    // Only a move made here that hadn't been saved yet still counts.
+    persistedBaseline = hasUnsavedMove ? saved : currentPersistShape()
+  }
+
+  // Another device's strip, with the tab just moved to here left as it is, even
+  // if the other device closed it meanwhile.
+  function keepActiveTab(savedTabs: Tab[]): Tab[] {
+    const index = tabs.value.findIndex((tab) => tab.id === activeTabId.value)
+    const active = tabs.value[index]
+    if (!active) return savedTabs
+    if (savedTabs.some((tab) => tab.id === active.id)) {
+      return savedTabs.map((tab) =>
+        tab.id === active.id
+          ? { ...tab, name: active.name, fullPath: active.fullPath }
+          : tab
+      )
+    }
+    return normalizeTabs(savedTabs.toSpliced(index, 0, active))
   }
 
   // Hydration gate: hydrated only after a SUCCESSFUL read for the current tabs
@@ -489,7 +521,7 @@ export const useTabsStore = defineStore("tabs", () => {
 
   // ==========================================================================
   // Persistence watchers (debounced: settled local state → Firestore, split
-  // into a fast structural lane and a long pointer lane by classifying the
+  // into a fast structural lane and a slower pointer lane by classifying the
   // live state against `persistedBaseline`)
   // ==========================================================================
 
@@ -550,7 +582,7 @@ export const useTabsStore = defineStore("tabs", () => {
   }
 
   // Immediate tail write for the pointer lane (also exposed on the store):
-  // fired on `visibilitychange`→hidden and `pagehide` so a long-debounced
+  // fired on `visibilitychange`→hidden and `pagehide` so a debounced
   // pointer move can't be lost to a tab switch or window close.
   function flushTabsPersist() {
     if (!canRunPersistLane()) return
@@ -584,7 +616,7 @@ export const useTabsStore = defineStore("tabs", () => {
     { debounce: PERSIST_DEBOUNCE_MS }
   )
 
-  // POINTER lane: only passive cursor state moved — coalesce hard, with a
+  // POINTER lane: only passive cursor state moved — wait a little longer, with a
   // maxWait ceiling so continuous navigation still checkpoints. Persists on
   // any non-`none` delta (not just `pointer`): if a structural persist failed
   // and left the baseline stale, this lane's write covers it too — the payload

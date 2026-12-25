@@ -76,6 +76,12 @@ export { BOT_CHAT_MODES, type BotChatMode }
  */
 export interface BotActionContext {
   auth?: { uid: string }
+  /**
+   * Whose PRIVATE memories this turn may read: the sender in their own chat,
+   * else empty. In a teammate's chat the reply lands in a transcript the sender
+   * doesn't own, so only shared memories may feed it.
+   */
+  privateMemoryUid?: string
   mode: BotChatMode
   toolPermissionMode?: BotToolPermissionMode
   evaluateToolPermission?: ToolPermissionEvaluator

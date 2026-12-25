@@ -29,6 +29,7 @@
  * session list source.
  */
 import type { BotChatMode } from "@/composables/useFunctions"
+import { useSavedView } from "@/composables/useSavedView"
 import { DEFAULT_AGENT_ID } from "@/data/builtInAgents"
 import { useAuthStore } from "@/stores/authStore"
 import type { IBotSession, IBotSessionVisibility } from "@/types/domain"
@@ -111,7 +112,8 @@ const defaultState = (): BotSessionFilterState => ({
   sortBy: "recency",
 })
 
-export function useBotSessionFilter() {
+/** `view` names the list whose sort and grouping are kept on this device. */
+export function useBotSessionFilter(view: string) {
   const authStore = useAuthStore()
   const { currentUser } = storeToRefs(authStore)
 
@@ -120,6 +122,13 @@ export function useBotSessionFilter() {
   // and so Set mutations are tracked without re-creating the Set object
   // each toggle.
   const state = reactive<BotSessionFilterState>(defaultState())
+  useSavedView(
+    view,
+    computed({
+      get: () => ({ groupBy: state.groupBy, sortBy: state.sortBy }),
+      set: (saved) => Object.assign(state, saved),
+    })
+  )
 
   const isActive = computed(
     () =>

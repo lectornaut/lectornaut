@@ -5,6 +5,8 @@ import {
   type BillingInterval,
   type BillingPlanKey,
 } from "@/composables/useFunctions"
+import { usePlanFeatures } from "@/composables/usePlanFeatures"
+import { usePlanPrices } from "@/composables/usePlanPrices"
 import { useTeamActions } from "@/composables/useTeamActions"
 import { IconCircleCheck } from "@/data/icons"
 import { hasActiveLikeBillingStatus } from "@/helpers/billing"
@@ -20,11 +22,6 @@ import {
   openExternalUrl,
 } from "@/helpers/openExternalUrl"
 import { useBillingStore } from "@/stores/billingStore"
-import {
-  PLAN_TOKEN_ALLOWANCES,
-  PLAN_WORKSPACE_ALLOWANCES,
-  canExportAuditLogsOnPlan,
-} from "@lectornaut/shared/domain"
 import { storeToRefs } from "pinia"
 import { toast } from "@/helpers/toast"
 import { useCurrentUser } from "vuefire"
@@ -42,10 +39,10 @@ const router = useRouter()
 const user = useCurrentUser()
 const { canManageBilling, currentTeam } = useTeamActions()
 const billingStore = useBillingStore()
-void billingStore.ensureCatalogLoaded()
+const { getPlanPrice, isLoading: isPricingLoading } = usePlanPrices()
+const { tokenLine, modelsLine, workspacesLine, auditLogsLine } =
+  usePlanFeatures()
 const {
-  catalog: billingCatalog,
-  isCatalogLoading: isPricingLoading,
   planKey: activePlanKey,
   interval: activeInterval,
   status,
@@ -158,66 +155,12 @@ const handlePlanAction = async (planId: BillingPlanKey): Promise<void> => {
   }
 }
 
-const formatCurrencyAmount = (
-  amountInMinorUnits: number,
-  currency: string
-): string => {
-  const currencyCode = currency.toUpperCase()
-  const amount = amountInMinorUnits / 100
-  try {
-    return new Intl.NumberFormat(undefined, {
-      style: "currency",
-      currency: currencyCode,
-      maximumFractionDigits: Number.isInteger(amount) ? 0 : 2,
-    }).format(amount)
-  } catch {
-    return `${amount.toFixed(2)} ${currencyCode}`
-  }
-}
-
 const getDisplayedPrice = (
   planId: BillingPlanKey,
   interval: BillingInterval
-): string => {
-  const price = billingCatalog.value?.[planId]?.[interval]
-  if (!price?.currency || typeof price.unitAmount !== "number") {
-    return isPricingLoading.value
-      ? t("states.loading")
-      : t("states.unavailable")
-  }
-
-  const suffix = interval === "month" ? "/month" : "/year"
-  return `${formatCurrencyAmount(price.unitAmount, price.currency)}${suffix}`
-}
-
-// Same table the server enforces (PLAN_TOKEN_ALLOWANCES via shared/domain).
-const tokenLine = (plan: BillingPlanKey): string =>
-  PLAN_TOKEN_ALLOWANCES[plan] < 0
-    ? t("pages.pricing.features.aiTokensUnlimited")
-    : t("pages.pricing.features.aiTokens", {
-        tokens: formatPlanTokenAllowance(plan),
-      })
-
-const modelsLine = (plan: BillingPlanKey): string =>
-  plan === "personal"
-    ? t("pages.pricing.features.models", {
-        models: formatPlanModelsAdded(plan),
-      })
-    : t("pages.pricing.features.modelsAdded", {
-        models: formatPlanModelsAdded(plan).slice(2),
-      })
-
-const workspacesLine = (plan: BillingPlanKey): string =>
-  PLAN_WORKSPACE_ALLOWANCES[plan] < 0
-    ? t("pages.pricing.features.workspacesUnlimited")
-    : t("pages.pricing.features.workspaces", PLAN_WORKSPACE_ALLOWANCES[plan])
-
-const auditLogsLine = (plan: BillingPlanKey): string =>
-  canExportAuditLogsOnPlan(plan)
-    ? t("pages.pricing.features.auditLogsExport")
-    : t("pages.pricing.features.auditLogs", {
-        retention: formatPlanAuditLogRetention(plan),
-      })
+): string =>
+  getPlanPrice(planId, interval) ??
+  (isPricingLoading.value ? t("states.loading") : t("states.unavailable"))
 
 const pricingPlans = computed(() => [
   {

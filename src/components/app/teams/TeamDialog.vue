@@ -6,7 +6,11 @@ import {
 import { useDismissGuard } from "@/composables/useDismissGuard"
 import { usePhotoUpload } from "@/composables/usePhotoUpload"
 import { useTeamActions } from "@/composables/useTeamActions"
-import { BUILT_IN_AGENTS, isBuiltInAgentId } from "@/data/builtInAgents"
+import {
+  BUILT_IN_AGENTS,
+  getAgentSource,
+  isBuiltInAgentId,
+} from "@/data/builtInAgents"
 import {
   IconAtSign,
   IconBot,
@@ -232,8 +236,13 @@ const visibleTeamInvitations = computed(() => {
   return teamInvitations.value
 })
 
-const currentTeamUsername = computed(() => props.team?.username ?? "")
-const currentTeamIsPublic = computed(() => props.team?.isPublic ?? false)
+/** The team as it was when the dialog opened; edits are measured from it. */
+const openedTeam = ref<Pick<
+  ITeam,
+  "name" | "username" | "isPublic" | "photoURL"
+> | null>(null)
+const currentTeamUsername = computed(() => openedTeam.value?.username ?? "")
+const currentTeamIsPublic = computed(() => openedTeam.value?.isPublic ?? false)
 const hasTeamUsername = computed(() => {
   const usernameInput = teamUsername.value.trim()
   return usernameInput.length >= USERNAME_MIN_LENGTH
@@ -377,6 +386,8 @@ watch(isOpen, async (val) => {
     if (props.mode === "edit" && props.team) {
       isLoading.value = true
       try {
+        const { name, username, isPublic, photoURL } = props.team
+        openedTeam.value = { name, username, isPublic, photoURL }
         teamName.value = props.team.name
         teamUsername.value = props.team.username ?? ""
         teamIsPublic.value = props.team.isPublic ?? false
@@ -475,6 +486,24 @@ const takenAgentIds = computed(() => {
  */
 const pickableAgents = computed<AgentOption[]>(() =>
   availableAgents.value.filter((agent) => !takenAgentIds.value.has(agent.id))
+)
+
+/** `pickableAgents` in the same sections as the composer's agent menu. */
+const pickableAgentGroups = computed(() =>
+  (
+    [
+      { source: "builtin", label: t("ai.agents.groupBuiltIn") },
+      { source: "published", label: t("ai.agents.groupConnection") },
+      { source: "custom", label: t("ai.agents.groupCustom") },
+    ] as const
+  )
+    .map((group) => ({
+      ...group,
+      agents: pickableAgents.value.filter(
+        (agent) => getAgentSource(agent.id) === group.source
+      ),
+    }))
+    .filter((group) => group.agents.length > 0)
 )
 
 /**
@@ -850,7 +879,7 @@ const handleSubmit = async () => {
       if (photoFile.value) {
         filePayload = photoFile.value
       } else if (
-        props.team.photoURL &&
+        openedTeam.value?.photoURL &&
         !photoPreview.value &&
         !photoFile.value
       ) {
@@ -907,12 +936,18 @@ const handleSubmit = async () => {
         isPublicPayload = false
       }
 
-      await updateTeam(props.team.id, {
-        name: teamName.value,
-        photoFile: filePayload,
-        username: usernamePayload,
-        isPublic: isPublicPayload,
-      })
+      // Only what was edited here, so another admin's change survives.
+      const teamPatch = {
+        ...(teamName.value !== openedTeam.value?.name
+          ? { name: teamName.value }
+          : {}),
+        ...(filePayload !== undefined ? { photoFile: filePayload } : {}),
+        ...(usernamePayload !== undefined ? { username: usernamePayload } : {}),
+        ...(isPublicPayload !== undefined ? { isPublic: isPublicPayload } : {}),
+      }
+      if (Object.keys(teamPatch).length > 0) {
+        await updateTeam(props.team.id, teamPatch)
+      }
 
       // 2. Process Member Changes
       const membersToUpdate = members.value.filter(
@@ -982,6 +1017,8 @@ const handleSubmit = async () => {
             editAgentFailures
           )
         )
+      } else if (Object.keys(teamPatch).length === 0) {
+        toast.success(t("components.teamDialog.toasts.updated"))
       }
     } else if (props.mode === "invite") {
       // Invite Mode
@@ -1670,7 +1707,7 @@ const handleSubmit = async () => {
                           "
                           class="placeholder:text-muted-foreground border-none bg-transparent focus:border-inherit focus:ring-0"
                         />
-                        <CommandList>
+                        <CommandList class="group/agents">
                           <CommandEmpty v-if="pickableAgents.length > 0">
                             {{
                               t("components.teamDialog.labels.noAgentMatches")
@@ -1684,40 +1721,47 @@ const handleSubmit = async () => {
                               t("components.teamDialog.labels.noAgentMatches")
                             }}
                           </p>
-                          <CommandGroup>
-                            <CommandItem
-                              v-for="agent in pickableAgents"
-                              :key="agent.id"
-                              :value="agent.id"
-                              @select="stageAgent(agent)"
+                          <!-- Keyed by size: `<Command>` keeps match scores of
+                               unmounted items, so a group that loses a staged
+                               agent must remount or its heading can outlive its
+                               matches. -->
+                          <template
+                            v-for="(group, index) in pickableAgentGroups"
+                            :key="`${group.source}-${group.agents.length}`"
+                          >
+                            <CommandSeparator
+                              v-if="index > 0"
+                              class="group-has-[[data-slot=command-group][hidden]]/agents:hidden"
+                            />
+                            <CommandGroup
+                              :heading="group.label"
+                              class="**:data-[slot=command-group-heading]:text-muted-foreground **:data-[slot=command-group-heading]:px-3 **:data-[slot=command-group-heading]:py-2 **:data-[slot=command-group-heading]:text-xs **:data-[slot=command-group-heading]:font-medium"
                             >
-                              <AppAvatar
-                                class="size-7"
-                                variant="beam"
-                                :name="agentAvatarSeed(agent)"
-                              />
-                              <span class="flex min-w-0 flex-col">
-                                <span
-                                  class="flex min-w-0 items-center gap-1.5 text-sm"
-                                >
-                                  <span class="truncate">{{ agent.name }}</span>
-                                  <Badge variant="secondary" class="shrink-0">
-                                    {{
-                                      t(
-                                        "components.teamDialog.labels.agentBadge"
-                                      )
-                                    }}
-                                  </Badge>
+                              <CommandItem
+                                v-for="agent in group.agents"
+                                :key="agent.id"
+                                :value="agent.id"
+                                @select="stageAgent(agent)"
+                              >
+                                <AppAvatar
+                                  class="size-7"
+                                  variant="beam"
+                                  :name="agentAvatarSeed(agent)"
+                                />
+                                <span class="flex min-w-0 flex-col">
+                                  <span class="truncate text-sm">{{
+                                    agent.name
+                                  }}</span>
+                                  <span
+                                    v-if="agent.description"
+                                    class="text-muted-foreground truncate text-xs"
+                                  >
+                                    {{ agent.description }}
+                                  </span>
                                 </span>
-                                <span
-                                  v-if="agent.description"
-                                  class="text-muted-foreground truncate text-xs"
-                                >
-                                  {{ agent.description }}
-                                </span>
-                              </span>
-                            </CommandItem>
-                          </CommandGroup>
+                              </CommandItem>
+                            </CommandGroup>
+                          </template>
                         </CommandList>
                       </Command>
                     </PopoverContent>

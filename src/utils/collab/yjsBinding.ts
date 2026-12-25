@@ -7,6 +7,7 @@ import {
   deleteSignals,
   heartbeatPeer,
   joinCollabRoom,
+  loadAgentSeq,
   sendSignal,
   subscribeIncomingSignals,
   subscribePeers,
@@ -59,6 +60,10 @@ export interface CreateYjsCollabOptions {
   workspaceId: string
   scope: WorkspaceNodeScope
   user: CollabUser
+  /** Whether the open document differs from the saved file right now. */
+  hasUnsavedEdits: () => boolean
+  /** The last agent edit the open document includes. */
+  agentSeq: () => number
 }
 
 export interface YjsCollabSession {
@@ -68,8 +73,14 @@ export interface YjsCollabSession {
   ydoc: Y.Doc
   /** Whether a snapshot was loaded from persistence */
   hasSnapshot: boolean
+  /** Whether that snapshot held edits that were never saved to the file */
+  hadUnsavedEdits: boolean
+  /** The last agent edit it opened with, or `null` if that couldn't be read */
+  openedAgentSeq: number | null
   /** Notify the snapshot manager that the document has changed */
   scheduleSave: () => void
+  /** Persist a scheduled save now instead of after the debounce */
+  flushSave: () => Promise<void>
   /**
    * Whether THIS client is the elected applier for server-relayed agent
    * edits — the editor peer with the lowest peerId currently in the room.
@@ -94,12 +105,20 @@ export async function createYjsCollab(
 
   const ydoc = new Y.Doc()
   let hasSnapshot = false
+  let hadUnsavedEdits = false
+  let openedAgentSeq: number | null = null
 
   try {
-    const snapshot = await loadSnapshot(options.contentId)
+    const [snapshot, agentSeq] = await Promise.all([
+      loadSnapshot(options.contentId),
+      loadAgentSeq(options.contentId),
+    ])
+    // The draft knows what it includes; without one, the file is current.
+    openedAgentSeq = snapshot?.agentSeq ?? agentSeq
     if (snapshot) {
-      Y.applyUpdate(ydoc, snapshot)
+      Y.applyUpdate(ydoc, snapshot.update)
       hasSnapshot = true
+      hadUnsavedEdits = snapshot.hasUnsavedEdits
     }
   } catch (error) {
     console.error("[collab] Failed to load snapshot", error)
@@ -127,6 +146,9 @@ export async function createYjsCollab(
     ydoc,
     userId: options.user.uid,
     enabled: join.role === "editor",
+    hasUnsavedEdits: options.hasUnsavedEdits,
+    agentSeq: options.agentSeq,
+    isSaver: () => isSnapshotSaver(),
   })
 
   let mesh: WebRtcMesh | null = null
@@ -138,6 +160,9 @@ export async function createYjsCollab(
   // Editor peerIds currently in the room (from the peers feed). Drives the
   // agent-edit applier election below.
   let latestEditorPeerIds: string[] = []
+  // Every other live editor tab, NOT deduplicated by user (unlike the applier
+  // election): each tab holds its own copy of the document.
+  let otherEditorPeerIds: string[] = []
   const reconnectTimers = new Map<string, ReturnType<typeof setTimeout>>()
   const reconnectAttempts = new Map<string, number>()
 
@@ -376,6 +401,7 @@ export async function createYjsCollab(
       const electionByUser = new Map<string, CollabPeer>()
       const electionFreshness = new Map<string, number>()
       const currentPeerIds = new Set<string>()
+      const nextOtherEditorPeerIds: string[] = []
 
       for (const peer of peers) {
         const isSelf = peer.peerId === peerId
@@ -386,6 +412,7 @@ export async function createYjsCollab(
         }
         if (!isSelf) {
           currentPeerIds.add(peer.peerId)
+          if (peer.role === "editor") nextOtherEditorPeerIds.push(peer.peerId)
         }
 
         const freshness = isSelf ? Number.POSITIVE_INFINITY : (lastSeenMs ?? 0)
@@ -402,6 +429,7 @@ export async function createYjsCollab(
         if (peer.role === "editor") nextEditorPeerIds.push(peer.peerId)
       }
       latestEditorPeerIds = nextEditorPeerIds
+      otherEditorPeerIds = nextOtherEditorPeerIds
 
       knownPeerIds.clear()
       currentPeerIds.forEach((currentPeerId) => {
@@ -446,21 +474,16 @@ export async function createYjsCollab(
   )
 
   const handleYdocUpdate = (update: Uint8Array, origin: unknown) => {
-    if (!mesh || origin === REMOTE_DOC_ORIGIN) {
+    if (!mesh || join.role !== "editor") {
       return
     }
 
-    if (join.role === "editor") {
+    // Peers' edits count too: the elected saver persists the whole room, and
+    // whoever typed may close the document first.
+    snapshotManager.scheduleSave()
+
+    if (origin !== REMOTE_DOC_ORIGIN) {
       mesh.sendYUpdate(update)
-      // Every editor must broadcast its edits to the mesh, but only ONE peer
-      // should persist the snapshot — otherwise N editors each write the full
-      // (~1MB) doc every debounce window (N× write amplification). Elect the
-      // same applier used for agent relays; all editors converge to the same Y
-      // state via the mesh, so the applier's snapshot is authoritative. On
-      // handover the leaving applier's destroy() does a final flush.
-      if (isAgentApplier()) {
-        snapshotManager.scheduleSave()
-      }
     }
   }
 
@@ -555,13 +578,23 @@ export async function createYjsCollab(
     return candidates.reduce((min, id) => (id < min ? id : min)) === peerId
   }
 
+  // Only ONE editor writes the snapshot, otherwise N editors each write the
+  // full (~1MB) doc every debounce window. Elected among editors this client
+  // can actually reach, so a crashed or unreachable peer never holds the job
+  // while the edits here go unsaved.
+  const isSnapshotSaver = (): boolean =>
+    otherEditorPeerIds.every((id) => peerId < id || !mesh?.isConnected(id))
+
   return {
     role: join.role,
     peerId,
     awareness,
     ydoc,
     hasSnapshot,
+    hadUnsavedEdits,
+    openedAgentSeq,
     scheduleSave: () => snapshotManager.scheduleSave(),
+    flushSave: () => snapshotManager.flush(),
     isAgentApplier,
     destroy,
   }

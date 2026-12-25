@@ -47,7 +47,15 @@ const { canViewTeamSettings } = useCanViewTeamSettings()
 const { canManageBilling } = useTeamActions()
 const { currentTeamId } = storeToRefs(useAuthStore())
 
-const { config, isLoading, isSaving, canEdit, save } = useAgentConfig(() => ({
+const {
+  config,
+  loadedTeamId,
+  hasEditRole,
+  isLoading,
+  isSaving,
+  canEdit,
+  save,
+} = useAgentConfig(() => ({
   permissionRequired: t("settings.usage.teamCap.permissionRequired"),
   saveSuccess: t("settings.usage.teamCap.saveSuccess"),
   saveError: t("settings.usage.teamCap.saveError"),
@@ -146,7 +154,7 @@ const historySource = computed(() => {
   }
 })
 const { data: usageHistory } = useCollectionQuery<TeamUsageDoc>(historySource, {
-  enabled: canEdit,
+  enabled: hasEditRole,
 })
 
 interface UsageRow {
@@ -205,6 +213,9 @@ const toCostInput = (capCents: number | null): string =>
 const costCapInput = ref<string | number>(
   toCostInput(config.value.monthlyCostCapCents)
 )
+/** The caps the two fields were seeded from. */
+const seededCap = ref(config.value.monthlyTokenCap)
+const seededCostCap = ref(config.value.monthlyCostCapCents)
 
 const draftCap = computed<number | null>(() => {
   const trimmed = String(capInput.value).trim()
@@ -233,8 +244,8 @@ const isDirty = computed(() => {
   if (Number.isNaN(draftCap.value)) return true
   if (Number.isNaN(draftCostCapCents.value)) return true
   return (
-    draftCap.value !== config.value.monthlyTokenCap ||
-    draftCostCapCents.value !== config.value.monthlyCostCapCents
+    draftCap.value !== seededCap.value ||
+    draftCostCapCents.value !== seededCostCap.value
   )
 })
 const isDraftBelowUsage = computed(
@@ -282,24 +293,36 @@ const draftShareOfPlan = computed(() => {
 watch(
   () => config.value.monthlyTokenCap,
   (next) => {
-    if (!isDirty.value) capInput.value = toInput(next)
+    if (draftCap.value === seededCap.value) capInput.value = toInput(next)
+    seededCap.value = next
   }
 )
 watch(
   () => config.value.monthlyCostCapCents,
   (next) => {
-    if (!isDirty.value) costCapInput.value = toCostInput(next)
+    if (draftCostCapCents.value === seededCostCap.value) {
+      costCapInput.value = toCostInput(next)
+    }
+    seededCostCap.value = next
   }
 )
+// Another team's caps: values typed for the previous one don't carry over.
+watch(loadedTeamId, () => handleDiscard())
 
 const handleSave = async (): Promise<void> => {
   if (isCapInvalid.value || isCostCapInvalid.value) return
   await save({
-    monthlyTokenCap: draftCap.value,
-    monthlyCostCapCents: draftCostCapCents.value,
+    ...(draftCap.value !== seededCap.value
+      ? { monthlyTokenCap: draftCap.value }
+      : {}),
+    ...(draftCostCapCents.value !== seededCostCap.value
+      ? { monthlyCostCapCents: draftCostCapCents.value }
+      : {}),
   })
 }
 const handleDiscard = (): void => {
+  seededCap.value = config.value.monthlyTokenCap
+  seededCostCap.value = config.value.monthlyCostCapCents
   capInput.value = toInput(config.value.monthlyTokenCap)
   costCapInput.value = toCostInput(config.value.monthlyCostCapCents)
 }
@@ -311,7 +334,7 @@ const handleDiscard = (): void => {
       <LoadingState v-if="isLoading" />
       <FieldGroup v-else>
         <FieldSet>
-          <Field v-if="!canEdit" orientation="horizontal">
+          <Field v-if="!hasEditRole" orientation="horizontal">
             <FieldContent>
               <Empty class="border border-dashed">
                 <EmptyHeader>

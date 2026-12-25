@@ -74,6 +74,12 @@ const fieldsSnapshot = () =>
     photoPreview.value,
   ])
 const fieldsBaseline = ref("")
+/** The fields as they were when the dialog opened; edits are measured from it. */
+const openedFields = ref<{
+  name: string
+  description: string
+  photoURL: string | null
+}>({ name: "", description: "", photoURL: null })
 const guard = useDismissGuard(
   isOpen,
   () =>
@@ -532,6 +538,11 @@ watch(isOpen, (val) => {
       workspaceName.value = props.workspace.name
       workspaceDescription.value = props.workspace.description || ""
       photoPreview.value = props.workspace.photoURL || null
+      openedFields.value = {
+        name: props.workspace.name,
+        description: props.workspace.description || "",
+        photoURL: props.workspace.photoURL || null,
+      }
       void loadWorkspaceRoles(props.workspace.id)
       void loadWorkspaceGroupGrants(props.workspace.id)
     }
@@ -571,23 +582,35 @@ const handleSubmit = async () => {
       if (photoFile.value) {
         filePayload = photoFile.value
       } else if (
-        props.workspace.photoURL &&
+        openedFields.value.photoURL &&
         !photoPreview.value &&
         !photoFile.value
       ) {
         filePayload = null // Signal to remove photo
       }
 
-      await updateWorkspace(props.workspace.id, {
-        name: workspaceName.value,
-        description: workspaceDescription.value || null,
-        photoFile: filePayload,
-      })
+      // Only what was edited here, so another admin's change survives.
+      const opened = openedFields.value
+      const patch = {
+        ...(workspaceName.value !== opened.name
+          ? { name: workspaceName.value }
+          : {}),
+        ...(workspaceDescription.value !== opened.description
+          ? { description: workspaceDescription.value || null }
+          : {}),
+        ...(filePayload !== undefined ? { photoFile: filePayload } : {}),
+      }
+      if (Object.keys(patch).length > 0) {
+        await updateWorkspace(props.workspace.id, patch)
+      }
       // Commit staged member + group access changes (diffed against baseline).
       await Promise.all([
         applyStagedWorkspaceRoles(props.workspace.id),
         applyStagedWorkspaceGroupGrants(props.workspace.id),
       ])
+      if (Object.keys(patch).length === 0) {
+        toast.success(t("components.workspaceDialog.updated"))
+      }
     }
 
     emit("success")

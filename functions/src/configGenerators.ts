@@ -39,6 +39,7 @@ import { aiProviderSecrets } from "./secrets.js"
 import { runStructuredGeneration } from "./structuredGeneration.js"
 import type { WorkspaceNodeScope } from "./types.js"
 import { assertWithinBudget, meterTeamUsage } from "./usageMetering.js"
+import { timeZoneSchema } from "./workflowSchedule.js"
 
 // ===========================================================================
 // Shared helpers
@@ -708,11 +709,17 @@ const generatedWorkflowTriggerZod = z
     dayOfWeek: z
       .number()
       .describe("schedule+weekly only: weekday, 0=Sunday … 6=Saturday."),
-    atMinuteUTC: z
+    atMinute: z
       .number()
       .describe(
-        "schedule+daily/weekly only: minute-of-day in UTC, 0–1439 (e.g. 540 = " +
-          "09:00 UTC)."
+        "schedule+daily/weekly only: local minute-of-day, 0–1439 (e.g. 540 = " +
+          "09:00). Never convert it to UTC."
+      ),
+    timeZone: z
+      .string()
+      .describe(
+        "schedule+daily/weekly only: IANA time zone (e.g. 'Europe/Paris') when " +
+          "the request names a place or zone, otherwise an empty string."
       ),
     scope: z
       .enum(["code", "write"])
@@ -812,8 +819,13 @@ type GeneratedWorkflowTrigger =
       type: "schedule"
       schedule:
         | { type: "interval"; everyHours: number }
-        | { type: "daily"; atMinuteUTC: number }
-        | { type: "weekly"; dayOfWeek: number; atMinuteUTC: number }
+        | { type: "daily"; atMinute: number; timeZone: string }
+        | {
+            type: "weekly"
+            dayOfWeek: number
+            atMinute: number
+            timeZone: string
+          }
     }
   | { type: "event"; scope: WorkspaceNodeScope; debounceMinutes: number }
   | { type: "manual" }
@@ -854,8 +866,11 @@ const clampInt = (
  * for. Falls back to `manual` for any unrecognized shape.
  */
 function normalizeWorkflowTrigger(
-  raw: RawWorkflowTrigger | undefined
+  raw: RawWorkflowTrigger | undefined,
+  defaultTimeZone: string
 ): GeneratedWorkflowTrigger {
+  const timeZone =
+    timeZoneSchema.safeParse(raw?.timeZone).data ?? defaultTimeZone
   switch (raw?.type) {
     case "schedule":
       switch (raw.scheduleType) {
@@ -873,7 +888,8 @@ function normalizeWorkflowTrigger(
             schedule: {
               type: "weekly",
               dayOfWeek: clampInt(raw.dayOfWeek, 0, 6, 1),
-              atMinuteUTC: clampInt(raw.atMinuteUTC, 0, 1439, 540),
+              atMinute: clampInt(raw.atMinute, 0, 1439, 540),
+              timeZone,
             },
           }
         case "daily":
@@ -882,7 +898,8 @@ function normalizeWorkflowTrigger(
             type: "schedule",
             schedule: {
               type: "daily",
-              atMinuteUTC: clampInt(raw.atMinuteUTC, 0, 1439, 540),
+              atMinute: clampInt(raw.atMinute, 0, 1439, 540),
+              timeZone,
             },
           }
       }
@@ -898,7 +915,9 @@ function normalizeWorkflowTrigger(
   }
 }
 
-export const generateTeamWorkflowConfig = onCall<GenerateConfigRequest>(
+export const generateTeamWorkflowConfig = onCall<
+  GenerateConfigRequest & { timeZone: string }
+>(
   {
     ...GENKIT_OPTS,
     secrets: aiProviderSecrets,
@@ -908,6 +927,10 @@ export const generateTeamWorkflowConfig = onCall<GenerateConfigRequest>(
     const auth = requireVerifiedAuth(request.auth)
     const teamId = readTeamId(request.data?.teamId)
     const prompt = readPrompt(request.data?.prompt)
+    const timeZone = timeZoneSchema.safeParse(request.data?.timeZone)
+    if (!timeZone.success) {
+      throw new HttpsError("invalid-argument", "timeZone is invalid.")
+    }
 
     await assertAdminRole(teamId, auth.uid)
     await assertWithinBudget(teamId)
@@ -946,7 +969,7 @@ export const generateTeamWorkflowConfig = onCall<GenerateConfigRequest>(
         output.targetScope === "code" || output.targetScope === "write"
           ? output.targetScope
           : null,
-      trigger: normalizeWorkflowTrigger(output.trigger),
+      trigger: normalizeWorkflowTrigger(output.trigger, timeZone.data),
       updateMode:
         output.updateMode === "automatic" ? "automatic" : "require_review",
       model: modelWireName,

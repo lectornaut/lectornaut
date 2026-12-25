@@ -129,6 +129,16 @@ useSortable(el, tabs, {
   draggable: ".tab-item",
   handle: ".hover-trigger",
   onMove: (evt) => canDropWithinTabBoundary(evt),
+  // Pressed, the active tab already draws standalone (.sortable-chosen), so
+  // the surface's cut closes on press, not only once the drag starts.
+  onChoose: (evt) => {
+    activeTabHeld.value = evt.item.hasAttribute("data-active")
+    measureActiveTabJoin()
+  },
+  onUnchoose: () => {
+    activeTabHeld.value = false
+    nextTick(measureActiveTabJoin)
+  },
   // A tab in flight joins nothing: drop the fold and close the surface's cut.
   onStart: () => {
     dragging.value = true
@@ -232,6 +242,7 @@ const activeTabFlare = ref({ left: 0, right: 0 })
 let surfaceRadius: number | undefined
 let reshapedCorners: Array<[HTMLElement, Side]> = []
 const dragging = ref(false)
+const activeTabHeld = ref(false)
 
 function restoreSurfaceCorners() {
   for (const [node, side] of reshapedCorners) node.style[CORNER_PROP[side]] = ""
@@ -257,11 +268,70 @@ function reshapeSurfaceCorner(surface: HTMLElement, side: Side, px: number) {
   }
 }
 
+// Tabs shrink to a floor; past that the strip scrolls. Only then does it clip
+// (data-overflowing), so with room to spare the active tab's flares can reach
+// past the strip's ends. Summed from the tabs: scrollWidth counts the flares.
+const STRIP_FADE = 24
+
+function measureTabStrip() {
+  const strip = el.value
+  if (!strip) return null
+  const items = [...strip.querySelectorAll<HTMLElement>(".tab-item")]
+  const gap = parseFloat(getComputedStyle(strip).columnGap) || 0
+  const content = items.reduce(
+    (sum, item) => sum + item.getBoundingClientRect().width,
+    gap * Math.max(items.length - 1, 0)
+  )
+  const bounds = strip.getBoundingClientRect()
+  const overflowing = content > bounds.width + 1
+  strip.toggleAttribute("data-overflowing", overflowing)
+  if (!overflowing) return null
+  return {
+    bounds,
+    hidden: {
+      left: strip.scrollLeft,
+      right: Math.max(content - bounds.width - strip.scrollLeft, 0),
+    },
+  }
+}
+
+// Fade the ends that hide tabs, stopping short of the active tab (`room`).
+function fadeTabStrip(
+  strip: ReturnType<typeof measureTabStrip>,
+  room = { left: STRIP_FADE, right: STRIP_FADE }
+) {
+  for (const side of ["left", "right"] as const) {
+    const fade = strip
+      ? Math.min(STRIP_FADE, strip.hidden[side], room[side])
+      : 0
+    el.value?.style.setProperty(`--fade-${side}`, `${fade}px`)
+  }
+}
+
+function revealActiveTab() {
+  measureActiveTabJoin()
+  const strip = el.value
+  const tab = strip?.querySelector<HTMLElement>(".tab-item[data-active]")
+  if (!strip?.hasAttribute("data-overflowing") || !tab) return
+  const s = strip.getBoundingClientRect()
+  const t = tab.getBoundingClientRect()
+  if (t.left < s.left) strip.scrollLeft += t.left - s.left
+  else if (t.right > s.right) strip.scrollLeft += t.right - s.right
+  measureActiveTabJoin()
+}
+
 function measureActiveTabJoin() {
   restoreSurfaceCorners()
+  const strip = measureTabStrip()
+  fadeTabStrip(strip)
   const tab = el.value?.querySelector<HTMLElement>(".tab-item[data-active]")
   const surface = tabSurface.value
-  if (!tab || !surface || dragging.value) {
+  // Held, dragged or being renamed, the tab is a shape of its own.
+  const standalone =
+    dragging.value ||
+    activeTabHeld.value ||
+    renamingTabId.value === activeTabId.value
+  if (!tab || !surface || standalone) {
     activeTabJoined.value = false
     return
   }
@@ -280,8 +350,17 @@ function measureActiveTabJoin() {
   // -1 absorbs subpixel rounding on a flush edge. A collapsed main panel
   // (bottom panel maximised) still has its border's height; anything shorter
   // than its own two corners isn't a surface to join.
+  // Scrolled partly out of the strip, the tab is cut off: nothing to join.
+  const room = {
+    left: strip ? t.left - strip.bounds.left : Infinity,
+    right: strip ? strip.bounds.right - t.right : Infinity,
+  }
   activeTabJoined.value =
-    s.height > surfaceRadius * 2 && gaps.left > -1 && gaps.right > -1
+    s.height > surfaceRadius * 2 &&
+    gaps.left > -1 &&
+    gaps.right > -1 &&
+    room.left > -1 &&
+    room.right > -1
   if (!activeTabJoined.value) return
 
   const flare = { left: 0, right: 0 }
@@ -293,11 +372,20 @@ function measureActiveTabJoin() {
     flare[side] =
       gap < 1
         ? 0
-        : Math.min(tabRadius, (gap * tabRadius) / (tabRadius + surfaceRadius))
+        : Math.min(
+            tabRadius,
+            (gap * tabRadius) / (tabRadius + surfaceRadius),
+            // A clipping strip cuts whatever reaches past its ends.
+            Math.max(room[side], 0)
+          )
     const corner = gap - flare[side]
     if (corner < surfaceRadius) reshapeSurfaceCorner(surface, side, corner)
   }
   activeTabFlare.value = flare
+  fadeTabStrip(strip, {
+    left: Math.max(room.left - flare.left, 0),
+    right: Math.max(room.right - flare.right, 0),
+  })
   // Where the surface's top border opens for the tab, flares included.
   surface.toggleAttribute("data-tab-joined", true)
   surface.style.setProperty(
@@ -340,8 +428,11 @@ watch(macOSTrafficLightsVisible, () =>
 
 onMounted(() => {
   tabSurface.value = document.querySelector("[data-tab-surface]")
-  measureActiveTabJoin()
+  revealActiveTab()
 })
+// A narrower strip can push the active tab out of view; scrolling moves it.
+useResizeObserver(el, revealActiveTab)
+useEventListener(el, "scroll", measureActiveTabJoin, { passive: true })
 // Panel open/close/drag resizes the surface; sidebar/tab changes resize the
 // header or strip. The watch covers tab moves that resize nothing.
 // sidebarCluster: the sidebar settling moves the tabs without resizing them.
@@ -356,7 +447,7 @@ watch(
     pending,
     () => tabs.value.map((tab) => `${tab.id}:${tab.pinned}`).join(),
   ],
-  () => nextTick(measureActiveTabJoin)
+  () => nextTick(revealActiveTab)
 )
 
 // Reset the per-tab "copied" check mark when the clipboard flag clears.
@@ -432,11 +523,11 @@ watch(copied, (isCopied) => {
               </HoverCardContent>
             </HoverCard>
           </div>
-          <!-- Full sidebar / open left panel: the cluster ends at the content
-               surface, so the first tab starts flush with it and its left side
-               runs straight into the surface's border. Rails start further in,
-               with curves. -->
-          <nav ref="el" class="relative flex min-w-0 gap-2 empty:hidden">
+
+          <nav
+            ref="el"
+            class="tab-strip relative flex min-w-0 gap-2 empty:hidden"
+          >
             <template v-if="pending">
               <Skeleton v-for="n in 3" :key="n" class="bg-accent h-8 w-60" />
             </template>
@@ -444,7 +535,7 @@ watch(copied, (isCopied) => {
               <div
                 v-for="(tab, index) in tabs"
                 :key="tab.id"
-                class="tab-item relative min-w-0 border border-transparent bg-clip-padding"
+                class="tab-item relative border border-transparent bg-clip-padding"
                 :data-pinned="isPinnedTab(tab)"
                 :data-active="tab.id === activeTabId || undefined"
                 :class="[
@@ -459,8 +550,13 @@ watch(copied, (isCopied) => {
                     : isPinnedTab(tab)
                       ? 'w-8 shrink-0'
                       : 'w-60 shrink',
+                  // The floor a tab shrinks to before the strip scrolls. The
+                  // active one never outgrows the strip itself.
+                  renamingTabId === tab.id ||
+                  (!isPinnedTab(tab) && tab.id === activeTabId)
+                    ? 'min-w-[min(--spacing(40),100%)]'
+                    : !isPinnedTab(tab) && 'min-w-24',
                   {
-                    'min-w-40': !isPinnedTab(tab) && tab.id === activeTabId,
                     'bg-background rounded-xl':
                       tab.id === activeTabId && renamingTabId !== tab.id,
                     // Folder tab: the surface runs down through the bar's
@@ -718,7 +814,7 @@ watch(copied, (isCopied) => {
                         </Tooltip>
                       </TooltipProvider>
                       <span
-                        class="text-muted-foreground mr-auto min-w-0 truncate font-mono text-sm font-medium"
+                        class="text-muted-foreground mr-auto min-w-0 truncate font-mono text-xs font-medium"
                       >
                         {{ tab.fullPath }}
                       </span>
@@ -1043,8 +1139,31 @@ watch(copied, (isCopied) => {
   surface's edge; 0 = flush, the side runs straight down and the arc is gone.
   --edge (set by the Tabbar on :root) is the border width as rendered.
 */
-.tab-active {
+.tab-strip {
   --join: calc(var(--spacing) * 2 + var(--edge, 1px));
+}
+/* Scrolling clips both axes, so the box grows over the bar's own padding (and
+   margins cancel it): room for focus rings above, the active tab's run-down
+   into the panel below. */
+.tab-strip[data-overflowing] {
+  margin-block: calc(var(--spacing) * -2) calc(-1 * var(--join));
+  padding-block: calc(var(--spacing) * 2) var(--join);
+  overflow: auto hidden;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    #000 var(--fade-left, 0px),
+    #000 calc(100% - var(--fade-right, 0px)),
+    transparent
+  );
+}
+.tab-strip::-webkit-scrollbar {
+  display: none;
+}
+
+.tab-active {
   margin-bottom: calc(-1 * var(--join));
   /* + --edge: the joined tab drops its bottom border (border-b-0); the extra
      padding puts that row back so the tab takes the same layout height as a

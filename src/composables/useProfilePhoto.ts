@@ -20,7 +20,8 @@ export function useProfilePhoto() {
 
   const optimisticPhotoPreview = ref<string | null>(null)
   const displayPhotoURL = computed(
-    () => optimisticPhotoPreview.value ?? user.value?.photoURL ?? null
+    () =>
+      optimisticPhotoPreview.value ?? authStore.accountProfile?.photoURL ?? null
   )
 
   const clearOptimisticPhotoPreview = () => {

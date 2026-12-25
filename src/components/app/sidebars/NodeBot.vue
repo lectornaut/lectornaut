@@ -26,7 +26,7 @@ provide(BotChatContextKey, inspectorBotChat)
 // Filter state lives alongside the per-node bot chat so the inspector's
 // history dropdown can apply search + filter without leaking into the
 // /bot page's filter state.
-const filter = useBotSessionFilter()
+const filter = useBotSessionFilter("node-chats")
 
 // Bind the chat to whichever node the inspector is showing. Re-fires on
 // node switch so each file has its own conversation.

@@ -1545,6 +1545,28 @@ export const deleteIntegration = onCall<DeleteIntegrationRequest>(
         "Built-in integrations can't be deleted — uninstall them instead."
       )
     }
+    // A workflow can't outlive its agent: the runs would have no persona.
+    const workflows =
+      doc?.type === "agent"
+        ? (
+            await db
+              .collectionGroup("workflows")
+              .where("teamId", "==", teamId)
+              .get()
+          ).docs.filter(
+            (wf) =>
+              wf.get("agentId") === integrationId && wf.get("enabled") !== false
+          )
+        : []
+    await Promise.all(
+      workflows.map((wf) =>
+        wf.ref.update({
+          enabled: false,
+          nextRunAt: FieldValue.delete(),
+          updatedAt: FieldValue.serverTimestamp(),
+        })
+      )
+    )
     // Subcollections don't cascade: drop the secrets with their tool.
     await mcpSecretRef(teamId, integrationId).delete()
     await webhookSecretRef(teamId, integrationId).delete()
@@ -1561,6 +1583,9 @@ export const deleteIntegration = onCall<DeleteIntegrationRequest>(
       changes: {
         fields: ["type", "name"],
         before: { type: doc?.type ?? null, name: doc?.name ?? null },
+        ...(workflows.length > 0
+          ? { after: { workflowsDisabled: workflows.length } }
+          : {}),
       },
     })
     return { integrationId, deleted: true as const }

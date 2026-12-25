@@ -173,6 +173,7 @@ const stats = computed(() => {
       ref="tableRef"
       :data="allRows"
       :columns="columns"
+      saved-view="runs"
       sticky-header
       :column-pinning="{ start: ['select'], end: ['actions'] }"
     >

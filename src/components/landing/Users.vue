@@ -14,6 +14,8 @@ import {
   IconLogosZoom,
 } from "@/data/icons"
 
+const { t } = useI18n()
+
 const users = [
   {
     icon: IconLogosGoogle,
@@ -69,10 +71,10 @@ const users = [
 <template>
   <div class="mx-8 my-4 grid grid-cols-1">
     <p class="text-muted-foreground mx-auto mb-16 max-w-4xl text-center">
-      Powering the world's best teams, from startups to Fortune 500 companies.
+      {{ t("landing.users") }}
     </p>
     <Carousel
-      class="before:from-background after:from-background relative w-full before:absolute before:inset-y-0 before:left-0 before:z-10 before:w-16 before:bg-linear-to-r after:absolute after:inset-y-0 after:right-0 after:z-10 after:w-16 after:bg-linear-to-l focus-visible:outline-none"
+      class="w-full mask-x-from-[calc(100%-4rem)]"
       :opts="{
         align: 'start',
         loop: true,

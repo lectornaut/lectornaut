@@ -97,7 +97,7 @@ const esbuildOptions = {
   outfile: path.join(OUT_DIR, "index.js"),
   bundle: true,
   platform: "node",
-  target: "node22",
+  target: "node24",
   format: "esm",
   // Externalize real npm deps so Cloud Build installs them.
   // Workspace deps (e.g. @lectornaut/shared) are intentionally bundled.

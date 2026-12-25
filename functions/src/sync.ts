@@ -60,6 +60,7 @@ import {
   triggerFailureRejectDetails,
   validateBaseVersion,
   validateCarriedOperation,
+  validateSnapshotAgentSeq,
   validateSnapshotBinding,
   verdictFromOperationData,
   type SettlementLogSource,
@@ -427,6 +428,15 @@ export const settleSyncOperation = async (
             roomSnap = await transaction.get(db.doc(`signaling/${contentId}`))
           }
           validateSnapshotBinding(targetSnap, operation, roomSnap)
+          if (route.contentAuthorization) {
+            const contentId = splitPath(operation.targetPath)[1]
+            validateSnapshotAgentSeq(
+              operation,
+              await transaction.get(
+                db.doc(`signaling/${contentId}/agentRelay/state`)
+              )
+            )
+          }
 
           validateBaseVersion(targetSnap, operation.baseVersion)
 

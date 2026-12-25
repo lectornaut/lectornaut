@@ -77,8 +77,6 @@ export function useTeamWorkflows() {
   const store = useTeamWorkflowsStore()
   const {
     workflows,
-    activeWorkflows,
-    archivedWorkflows,
     wsActiveWorkflows,
     wsArchivedWorkflows,
     wsDeployedPresetKeys,
@@ -285,8 +283,6 @@ export function useTeamWorkflows() {
 
   return {
     workflows,
-    activeWorkflows,
-    archivedWorkflows,
     wsActiveWorkflows,
     wsArchivedWorkflows,
     wsDeployedPresetKeys,

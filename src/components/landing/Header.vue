@@ -92,13 +92,13 @@ watch(
 
 <template>
   <div
-    class="min-h-titlebar-height ml-titlebar-left max-w-titlebar-width pt-safe-top fixed z-20 flex w-full shrink-0"
+    class="min-h-titlebar-height ml-titlebar-left max-w-titlebar-width pt-safe-top fixed z-40 flex w-full shrink-0"
   >
     <div class="mx-auto flex w-full max-w-6xl items-center justify-center">
       <div
         ref="windowControlsHeader"
         data-tauri-drag-region="deep"
-        class="bg-background/25 grid w-full grid-cols-3 gap-2 p-2 backdrop-blur-2xl"
+        class="bg-background/25 rounded-b-surface grid w-full grid-cols-3 gap-2 p-2 backdrop-blur-2xl"
         :class="{ 'pl-macos-window-controls': macOSTrafficLightsVisible }"
       >
         <div class="flex grow items-center gap-2">
@@ -136,47 +136,12 @@ watch(
                   {{ t("landing.menu.products") }}
                 </NavigationMenuTrigger>
                 <NavigationMenuContent>
-                  <div class="grid w-lg grid-cols-2 gap-2">
-                    <NavigationMenuLink
-                      v-for="(item, index) in productsMenu"
-                      :key="index"
-                      as-child
-                    >
-                      <Button
-                        variant="ghost"
-                        class="h-full items-start gap-0"
-                        :class="item.style.grid"
-                        as-child
-                      >
-                        <RouterLink :to="item.url">
-                          <div
-                            class="flex size-full items-start p-4"
-                            :class="item.style.bg"
-                          >
-                            <Component
-                              :is="item.icon"
-                              :class="item.style.text"
-                            />
-                          </div>
-                          <div class="bg-accent/50 flex w-full flex-col p-4">
-                            <span>
-                              {{
-                                t("landing.menu.items." + item.id + ".title")
-                              }}
-                            </span>
-                            <span>
-                              {{
-                                t(
-                                  "landing.menu.items." +
-                                    item.id +
-                                    ".description"
-                                )
-                              }}
-                            </span>
-                          </div>
-                        </RouterLink>
-                      </Button>
-                    </NavigationMenuLink>
+                  <div class="grid w-lg grid-cols-2 gap-1">
+                    <HeaderMenuItem
+                      v-for="item in productsMenu"
+                      :key="item.id"
+                      :item="item"
+                    />
                   </div>
                 </NavigationMenuContent>
               </NavigationMenuItem>
@@ -185,52 +150,23 @@ watch(
                   {{ t("landing.menu.solutions") }}
                 </NavigationMenuTrigger>
                 <NavigationMenuContent>
-                  <div class="grid w-lg grid-cols-1 gap-2">
+                  <div class="grid w-lg grid-cols-1 gap-1">
                     <div
                       v-for="(solution, idx) in solutionsMenu"
                       :key="idx"
-                      class="flex flex-col gap-2"
+                      class="flex flex-col"
                     >
                       <span
-                        class="text-secondary-foreground px-2 pt-2 text-xs font-semibold"
+                        class="text-muted-foreground px-3 pt-2 pb-1 text-xs"
                       >
                         {{ t("landing.menu.solutionGroups." + solution.id) }}
                       </span>
-                      <div class="grid grid-cols-2 gap-2">
-                        <NavigationMenuLink
-                          v-for="(item, index) in solution.items"
-                          :key="index"
-                          as-child
-                        >
-                          <Button
-                            variant="ghost"
-                            class="h-full items-start gap-0"
-                            :class="item.style.grid"
-                            as-child
-                          >
-                            <RouterLink :to="item.url">
-                              <div
-                                class="flex size-full items-start p-4"
-                                :class="item.style.bg"
-                              >
-                                <Component
-                                  :is="item.icon"
-                                  :class="item.style.text"
-                                />
-                              </div>
-                              <div
-                                class="bg-accent/50 flex w-full flex-col p-4"
-                              >
-                                <span>
-                                  {{ item.title }}
-                                </span>
-                                <span>
-                                  {{ item.description }}
-                                </span>
-                              </div>
-                            </RouterLink>
-                          </Button>
-                        </NavigationMenuLink>
+                      <div class="grid grid-cols-2 gap-1">
+                        <HeaderMenuItem
+                          v-for="item in solution.items"
+                          :key="item.id"
+                          :item="item"
+                        />
                       </div>
                     </div>
                   </div>
@@ -241,39 +177,18 @@ watch(
                   {{ t("landing.menu.resources") }}
                 </NavigationMenuTrigger>
                 <NavigationMenuContent>
-                  <div class="grid w-lg grid-cols-2 gap-2">
-                    <NavigationMenuLink
-                      v-for="(item, index) in resourcesMenu"
-                      :key="index"
-                      as-child
-                    >
-                      <Button
-                        variant="ghost"
-                        class="h-full items-start gap-0"
-                        :class="item.style.grid"
-                        as-child
-                      >
-                        <RouterLink :to="item.url">
-                          <div
-                            class="flex size-full items-start p-4"
-                            :class="item.style.bg"
-                          >
-                            <Component
-                              :is="item.icon"
-                              :class="item.style.text"
-                            />
-                          </div>
-                          <div class="bg-accent/50 flex w-full flex-col p-4">
-                            <span>
-                              {{ item.title }}
-                            </span>
-                            <span>
-                              {{ item.description }}
-                            </span>
-                          </div>
-                        </RouterLink>
-                      </Button>
-                    </NavigationMenuLink>
+                  <div class="grid w-lg grid-cols-2 gap-1">
+                    <HeaderMenuItem
+                      v-for="item in resourcesMenu"
+                      :key="item.id"
+                      :item="item"
+                      :class="
+                        item.style.grid && [
+                          item.style.grid,
+                          'bg-muted/50 flex-col justify-between',
+                        ]
+                      "
+                    />
                   </div>
                 </NavigationMenuContent>
               </NavigationMenuItem>
@@ -282,39 +197,12 @@ watch(
                   {{ t("landing.menu.company") }}
                 </NavigationMenuTrigger>
                 <NavigationMenuContent>
-                  <div class="grid w-lg grid-cols-3 gap-2">
-                    <NavigationMenuLink
-                      v-for="(item, index) in companyMenu"
-                      :key="index"
-                      as-child
-                    >
-                      <Button
-                        variant="ghost"
-                        class="h-full items-start gap-0"
-                        :class="item.style.grid"
-                        as-child
-                      >
-                        <RouterLink :to="item.url">
-                          <div
-                            class="flex size-full items-start p-4"
-                            :class="item.style.bg"
-                          >
-                            <Component
-                              :is="item.icon"
-                              :class="item.style.text"
-                            />
-                          </div>
-                          <div class="bg-accent/50 flex w-full flex-col p-4">
-                            <span>
-                              {{ item.title }}
-                            </span>
-                            <span>
-                              {{ item.description }}
-                            </span>
-                          </div>
-                        </RouterLink>
-                      </Button>
-                    </NavigationMenuLink>
+                  <div class="grid w-lg grid-cols-1 gap-1">
+                    <HeaderMenuItem
+                      v-for="item in companyMenu"
+                      :key="item.id"
+                      :item="item"
+                    />
                   </div>
                 </NavigationMenuContent>
               </NavigationMenuItem>

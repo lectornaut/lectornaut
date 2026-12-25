@@ -1,5 +1,7 @@
 <script lang="ts" setup>
 import { useCanViewTeamSettings } from "@/composables/useCanViewTeamSettings"
+import type { UpdateTeamAgentConfigPatch } from "@/composables/useFunctions"
+import { changedFields, hasChanges, rebaseDraft } from "@/helpers/drafts"
 import {
   cloneAgentConfig,
   pickAiAgentConfig,
@@ -42,10 +44,8 @@ import type {
  * fields. The save handler intentionally omits `tools` so a parallel
  * edit on the Agents tab can't get clobbered when this page saves.
  *
- * The deep watcher that re-seeds the draft from `config` is
- * dirty-aware: it skips re-cloning when this page has unsaved
- * changes, which preserves an in-flight edit if the Agents tab
- * happens to save in the same window.
+ * When `config` changes, the draft moves onto it and keeps only the
+ * fields edited here (`rebaseDraft`); a save sends only those fields.
  */
 
 const { t } = useI18n()
@@ -64,8 +64,15 @@ const messagesGetter = () => ({
   loadError: t("settings.agents.loadError"),
 })
 
-const { config, isLoading, isSaving, canEdit, cannotEditReason, save } =
-  useAgentConfig(messagesGetter)
+const {
+  config,
+  loadedTeamId,
+  isLoading,
+  isSaving,
+  canEdit,
+  cannotEditReason,
+  save,
+} = useAgentConfig(messagesGetter)
 
 // ── Plan tier ────────────────────────────────────────────────────────────────
 // `MODEL_MIN_PLAN` (shared) decides which models the team's plan includes.
@@ -86,26 +93,35 @@ const openPlans = (): void => {
 }
 
 const draft = ref<IBotAgentConfig>(cloneAgentConfig(config.value))
+/** The config `draft` was seeded from. */
+const baseline = ref<IBotAgentConfig>(cloneAgentConfig(config.value))
 
-const isDirty = computed(
-  () =>
-    JSON.stringify(pickAiAgentConfig(draft.value)) !==
-    JSON.stringify(pickAiAgentConfig(config.value))
+const isDirty = computed(() =>
+  hasChanges(pickAiAgentConfig(draft.value), pickAiAgentConfig(baseline.value))
 )
 
-// Dirty-aware re-clone. When this page is clean, snap the draft to the
-// canonical config so external updates (e.g. the Agents tab just
-// saved a tools change which the server returns as the full config)
-// propagate. When this page is dirty, leave the user's in-flight edit
-// alone — the Agents tab's save doesn't conflict with AI fields, and
-// silently overwriting them would lose work.
+const reseedDraft = (): void => {
+  draft.value = cloneAgentConfig(config.value)
+  baseline.value = cloneAgentConfig(config.value)
+}
+
+// External updates (the first load, a save from the Agents tab) land in every
+// field the user hasn't touched.
 watch(
   config,
   (next) => {
-    if (!isDirty.value) draft.value = cloneAgentConfig(next)
+    draft.value = rebaseDraft(
+      draft.value,
+      baseline.value,
+      cloneAgentConfig(next),
+      ["providers", "models"]
+    )
+    baseline.value = cloneAgentConfig(next)
   },
   { deep: true }
 )
+// Another team's config: edits made for the previous one don't carry over.
+watch(loadedTeamId, reseedDraft)
 
 // A model is *enabled* when its per-model toggle is on. Missing keys are
 // treated as `true` so a brand-new model id (catalog ahead of saved doc)
@@ -285,12 +301,28 @@ const maxOutputTokensModel = sliderModel("maxOutputTokens")
  * a one-touch edit on the composable, not a three-touch edit here.
  */
 const handleSave = async () => {
-  await save(pickAiAgentConfig(draft.value))
+  const sent = cloneAgentConfig(draft.value)
+  const patch: UpdateTeamAgentConfigPatch = changedFields(
+    pickAiAgentConfig(sent),
+    pickAiAgentConfig(baseline.value)
+  )
+  // Only the toggles that changed, so another admin's survive.
+  if (patch.providers) {
+    patch.providers = changedFields(sent.providers, baseline.value.providers)
+  }
+  if (patch.models) {
+    patch.models = changedFields(sent.models, baseline.value.models)
+  }
+  await save(patch)
+  // What was sent is settled; the server may have normalized it.
+  draft.value = rebaseDraft(draft.value, sent, cloneAgentConfig(config.value), [
+    "providers",
+    "models",
+  ])
+  baseline.value = cloneAgentConfig(config.value)
 }
 
-const handleDiscard = () => {
-  draft.value = cloneAgentConfig(config.value)
-}
+const handleDiscard = reseedDraft
 
 /**
  * Restore AI fields to bundled defaults. We replace the WHOLE draft

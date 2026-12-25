@@ -54,8 +54,8 @@ export interface ConnectionWorkflow {
         type: "schedule"
         schedule:
           | { type: "interval"; everyHours: number }
-          | { type: "daily"; atMinuteUTC: number }
-          | { type: "weekly"; dayOfWeek: number; atMinuteUTC: number }
+          | { type: "daily"; atMinute: number }
+          | { type: "weekly"; dayOfWeek: number; atMinute: number }
       }
   defaultUpdateMode: "automatic" | "require_review"
   defaultTargetScope: "code" | "write" | null

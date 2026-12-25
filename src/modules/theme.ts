@@ -29,6 +29,9 @@ import { storeToRefs } from "pinia"
 export const { store, system, state } = useColorMode({
   attribute: "data-theme",
   storageKey: "theme",
+  // `initTheme` keeps this in step with the theme store. Hearing other windows
+  // directly would make each one save the change again as its own.
+  listenToStorageChanges: false,
 })
 
 let hasInitializedTheme = false

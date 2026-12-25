@@ -34,6 +34,7 @@
  * `badgeCount` — sharing state through the localStorage key, not this store.)
  */
 
+import { useAccountSettings } from "@/composables/useAccountSettings"
 import { isMainTauriWindow } from "@/composables/usePlatform"
 import type { DockIconId } from "@/helpers/defaults"
 import {
@@ -101,6 +102,15 @@ export const useAppPreferencesStore = defineStore("appPreferences", () => {
   // behavior these features had before the toggles existed.
   const readAloudEnabled = useStorage<boolean>("readAloudEnabled", true)
   const dictationEnabled = useStorage<boolean>("dictationEnabled", true)
+
+  useAccountSettings("appPreferences", () => {
+    badgeCount.value = true
+    fileDropOverlayDragDrop.value = true
+    fileDropOverlayShortcut.value = false
+    fileDropOverlayShortcutKeys.value = defaultFileDropOverlayShortcutKeys
+    readAloudEnabled.value = true
+    dictationEnabled.value = true
+  })
 
   // Declared before the inbound watch (immediate:true can run synchronously
   // against cached query data) — it gates which doc fields the watch copies.

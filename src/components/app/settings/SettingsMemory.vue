@@ -56,8 +56,18 @@ const {
   setShared,
 } = useMemories()
 
-const { currentUser } = storeToRefs(useAuthStore())
+const authStore = useAuthStore()
+const { currentUser, membershipPreferences } = storeToRefs(authStore)
 const myUid = computed(() => currentUser.value?.uid ?? null)
+
+const setAutoMemories = async (autoMemories: boolean) => {
+  try {
+    await authStore.updateMembershipPreferences({ autoMemories })
+  } catch (error) {
+    console.error("[SettingsMemory] auto memories failed:", error)
+    toast.error(t("settings.memory.autoError"))
+  }
+}
 
 // ── Formatting helpers ───────────────────────────────────────────────────────
 
@@ -596,6 +606,22 @@ const submitBulkDelete = async (): Promise<boolean> => {
   <div class="p-6">
     <FieldGroup>
       <FieldSet class="min-w-0">
+        <!-- Personal, so guests (whose chats count too) get it as well. -->
+        <Field v-if="memoryEnabled" orientation="horizontal">
+          <FieldContent>
+            <FieldLabel for="auto-memories">
+              {{ t("settings.memory.autoLabel") }}
+            </FieldLabel>
+            <FieldDescription>
+              {{ t("settings.memory.autoDescription") }}
+            </FieldDescription>
+          </FieldContent>
+          <Switch
+            id="auto-memories"
+            :model-value="membershipPreferences.autoMemories !== false"
+            @update:model-value="setAutoMemories"
+          />
+        </Field>
         <!-- No-permission gate — mirrors SettingsSessions. Guests (no -->
         <!-- MANAGE_WORKSPACE_CONTENT) can't manage memories. -->
         <Field v-if="!canManage" orientation="horizontal">

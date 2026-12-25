@@ -35,6 +35,11 @@ const memberLabel = (member: IMembership) =>
 // ── Form state ────────────────────────────────────────────────────────────────
 const isOpen = ref(props.open || false)
 const isSaving = ref(false)
+/** The group as it was when the dialog opened; edits are measured from it. */
+const openedGroup = ref<Pick<
+  IGroup,
+  "name" | "description" | "memberIds" | "photoURL"
+> | null>(null)
 const groupName = ref("")
 const groupDescription = ref("")
 const selectedIds = ref<Set<string>>(new Set())
@@ -97,6 +102,13 @@ const resetForm = () => {
 
 const initFromGroup = () => {
   if (props.mode === "edit" && props.group) {
+    const { name, description, memberIds, photoURL } = props.group
+    openedGroup.value = {
+      name,
+      description,
+      memberIds: [...memberIds],
+      photoURL,
+    }
     groupName.value = props.group.name
     groupDescription.value = props.group.description || ""
     selectedIds.value = new Set(props.group.memberIds)
@@ -154,20 +166,39 @@ const handleSubmit = async () => {
         description,
         photoFile.value || undefined
       )
-    } else if (props.group) {
+    } else if (props.group && openedGroup.value) {
+      const opened = openedGroup.value
       // null filePayload signals "remove the existing photo".
       let filePayload: File | null | undefined = undefined
       if (photoFile.value) {
         filePayload = photoFile.value
-      } else if (props.group.photoURL && !photoPreview.value) {
+      } else if (opened.photoURL && !photoPreview.value) {
         filePayload = null
       }
-      await groupsStore.updateGroup(props.group.id, {
-        name,
-        description,
-        memberIds,
-        photoFile: filePayload,
-      })
+      // Only what was edited here. Member ticks apply to the group's CURRENT
+      // members, so someone added meanwhile isn't dropped.
+      const openedIds = new Set(opened.memberIds)
+      const added = memberIds.filter((id) => !openedIds.has(id))
+      const removed = opened.memberIds.filter(
+        (id) => !selectedIds.value.has(id)
+      )
+      const patch = {
+        ...(name !== opened.name ? { name } : {}),
+        ...(description !== (opened.description || null)
+          ? { description }
+          : {}),
+        ...(added.length || removed.length
+          ? {
+              memberIds: [
+                ...new Set([...props.group.memberIds, ...added]),
+              ].filter((id) => !removed.includes(id)),
+            }
+          : {}),
+        ...(filePayload !== undefined ? { photoFile: filePayload } : {}),
+      }
+      if (Object.keys(patch).length > 0) {
+        await groupsStore.updateGroup(props.group.id, patch)
+      }
     }
     isOpen.value = false
   } catch (error) {

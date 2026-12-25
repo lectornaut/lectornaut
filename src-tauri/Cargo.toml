@@ -48,7 +48,8 @@ tauri-plugin-dialog = "=3.0.0-alpha.4"
 # https://crates.io/crates/tauri-plugin-fs/versions
 tauri-plugin-fs = "=3.0.0-alpha.3"
 # https://crates.io/crates/tauri-plugin-single-instance/versions
-tauri-plugin-single-instance = "=3.0.0-alpha.3"
+# - deep-link: passes a link opened while the app runs to that app (Windows, Linux).
+tauri-plugin-single-instance = { version = "=3.0.0-alpha.3", features = ["deep-link"] }
 # https://crates.io/crates/tauri-plugin-notification/versions
 tauri-plugin-notification = "=3.0.0-alpha.3"
 # https://crates.io/crates/tauri-plugin-os/versions

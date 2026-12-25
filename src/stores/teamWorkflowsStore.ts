@@ -11,17 +11,18 @@
  *     workflow runs for. Each member reads only their own doc (admins read
  *     the list), so the member-readable workflow doc never says who opted in.
  *   - Run history: teams/{teamId}/workspaces/{workspaceId}/workflowRuns/{runId}
- *   - Read:  workflows + runs are read team-wide via a collectionGroup on the
- *     denormalized `teamId` (live subscription). Writes are callable-only
- *            (admin-gated server-side).
+ *   - Read:  workflows + runs of the CURRENT workspace only (live subscription).
+ *     Never team-wide: a member can be excluded from some workspaces, and the
+ *     rules check that per workspace. Writes are callable-only (admin-gated
+ *     server-side).
  *
  * Workflows are one of the three integration building blocks, but they are NOT
  * integration docs — they're unified with agents + tools only at the catalog +
  * the client registry facade (`useIntegrationsRegistry`), never in storage.
  *
  * Mirrors `teamAgentsStore`: reads flow through the shared TanStack-backed
- * `useCollectionQuery` cache (one live listener per team, torn down + rekeyed
- * on team switch), and mutations call the Cloud Functions in `useFunctions`.
+ * `useCollectionQuery` cache (one live listener per workspace, torn down +
+ * rekeyed on a switch), and mutations call the Cloud Functions in `useFunctions`.
  */
 
 import { useConnectionStatus } from "@/composables/useConnectionStatus"
@@ -41,6 +42,7 @@ import {
   type UpdateWorkflowPatch,
   type WorkflowReviewDecision,
 } from "@/composables/useFunctions"
+import { browserTimeZone } from "@/helpers/workflowSchedule"
 import { firestore } from "@/modules/firebase"
 import { zodConverter } from "@/schemas/_utils"
 import {
@@ -61,13 +63,11 @@ import {
 } from "@/utils/firebase/firebase-query-keys"
 import {
   collection,
-  collectionGroup,
   doc,
   limit,
   orderBy,
   query,
   Timestamp,
-  where,
   type DocumentReference,
   type FirestoreDataConverter,
 } from "firebase/firestore"
@@ -144,21 +144,17 @@ export const useTeamWorkflowsStore = defineStore("teamWorkflows", () => {
   const isSaving = ref(false)
   const runWrite = useRunWrite("teamWorkflows")
 
-  // Workflows live under each workspace now; read the team's whole set via a
-  // collectionGroup on the denormalized `teamId` (the team-wide list and runs
-  // explorer). The per-workspace surfaces filter it via the `ws*` computeds.
+  const workflowsPath = (teamId: string, workspaceId: string): string =>
+    `teams/${teamId}/workspaces/${workspaceId}/workflows`
   const workflowsQuery = useCollectionQuery<IWorkflow>(
     (): CollectionQuerySource | null => {
       const teamId = currentTeamId.value
-      if (!teamId) return null
+      const workspaceId = currentWorkspaceId.value
+      if (!teamId || !workspaceId) return null
+      const path = workflowsPath(teamId, workspaceId)
       return {
-        query: query(
-          collectionGroup(firestore, "workflows").withConverter(
-            workflowConverter
-          ),
-          where("teamId", "==", teamId)
-        ),
-        path: `collectionGroup:workflows:${teamId}`,
+        query: collection(firestore, path).withConverter(workflowConverter),
+        path,
       }
     }
   )
@@ -201,7 +197,7 @@ export const useTeamWorkflowsStore = defineStore("teamWorkflows", () => {
 
   const isArchived = (w: IWorkflow) => !!w.archivedAt
 
-  /** Every workflow for the active team (active + archived). */
+  /** Every workflow in the current workspace (active + archived). */
   const workflows = computed<IWorkflow[]>(() =>
     (workflowsQuery.data.value ?? [])
       .filter(
@@ -218,10 +214,10 @@ export const useTeamWorkflowsStore = defineStore("teamWorkflows", () => {
           : w
       )
   )
-  const activeWorkflows = computed<IWorkflow[]>(() =>
+  const wsActiveWorkflows = computed<IWorkflow[]>(() =>
     workflows.value.filter((w) => !isArchived(w))
   )
-  const archivedWorkflows = computed<IWorkflow[]>(() =>
+  const wsArchivedWorkflows = computed<IWorkflow[]>(() =>
     workflows.value.filter(isArchived)
   )
   const recentRuns = computed<IWorkflowRun[]>(() => runsQuery.data.value ?? [])
@@ -231,19 +227,6 @@ export const useTeamWorkflowsStore = defineStore("teamWorkflows", () => {
     recentRuns.value.filter((r) => r.status === "awaiting_review")
   )
 
-  // ── Workspace-scoped views (the per-workspace surfaces) ──────────────────
-  // A workflow is pinned to one workspace by its immutable `workspaceId`. The
-  // Settings/Workflows surfaces show only the CURRENT workspace's deployments;
-  // the team-wide `activeWorkflows`/`recentRuns` above still back the (Phase 1)
-  // team-wide Runs explorer until runs relocate under the workspace.
-  const inCurrentWorkspace = (w: IWorkflow): boolean =>
-    w.workspaceId === currentWorkspaceId.value
-  const wsActiveWorkflows = computed<IWorkflow[]>(() =>
-    activeWorkflows.value.filter(inCurrentWorkspace)
-  )
-  const wsArchivedWorkflows = computed<IWorkflow[]>(() =>
-    archivedWorkflows.value.filter(inCurrentWorkspace)
-  )
   /** presetKeys deployed (active) in the CURRENT workspace — drives per-workspace toggles. */
   const wsDeployedPresetKeys = computed<Set<string>>(
     () =>
@@ -255,11 +238,8 @@ export const useTeamWorkflowsStore = defineStore("teamWorkflows", () => {
   )
 
   /**
-   * presetKeys the team has made available (Integrations tier): the union of
-   * the explicit availability docs and any preset with a live deployment in ANY
-   * workspace. The second term means a deployed preset always counts as
-   * available — covering presets enabled before the availability collection
-   * existed — so no availability backfill is ever required.
+   * presetKeys the team has made available (Integrations tier): the
+   * availability docs, plus any preset already deployed in this workspace.
    */
   const availablePresetKeys = computed<Set<string>>(() => {
     const keys = new Set<string>(
@@ -271,7 +251,7 @@ export const useTeamWorkflowsStore = defineStore("teamWorkflows", () => {
             connectionStatus.installed("workflow", key)
         )
     )
-    for (const w of activeWorkflows.value) {
+    for (const w of wsActiveWorkflows.value) {
       if (w.presetKey && !w.connectionProvider) keys.add(w.presetKey)
     }
     return keys
@@ -307,7 +287,7 @@ export const useTeamWorkflowsStore = defineStore("teamWorkflows", () => {
   }
 
   // Workflows are nested under their workspace, so the mutation callables need
-  // the workspaceId — recover it from the (team-wide) loaded doc by id.
+  // the workspaceId — recover it from the loaded doc by id.
   const requireWorkflowWorkspaceId = (workflowId: string): string => {
     const workspaceId = getById(workflowId)?.workspaceId
     if (!workspaceId) throw new Error("Workflow not found.")
@@ -315,15 +295,17 @@ export const useTeamWorkflowsStore = defineStore("teamWorkflows", () => {
   }
 
   // Optimistic cache writes for the lifecycle toggles (via `runWrite`): patch
-  // the live TanStack cache (the team-wide workflows collectionGroup, or a
-  // workspace's runs list), hold the key against the listener, run the
+  // the live TanStack cache (the workspace's workflows or runs
+  // list), hold the key against the listener, run the
   // callable, then reconcile on the held snapshot's release — or roll back on
   // failure. Mirrors the integrations
   // store: the row reflects the change instantly, no wait for the round-trip +
   // snapshot echo. (create/update/enablePreset keep their `isSaving` spinner —
   // they're form-dialog saves, not toggles.)
-  const workflowsCacheKey = (teamId: string): FirestoreQueryKey =>
-    queryKeys.list(`collectionGroup:workflows:${teamId}`)
+  const workflowsCacheKey = (
+    teamId: string,
+    workspaceId: string
+  ): FirestoreQueryKey => queryKeys.list(workflowsPath(teamId, workspaceId))
   const runsCacheKey = (
     teamId: string,
     workspaceId: string
@@ -367,7 +349,7 @@ export const useTeamWorkflowsStore = defineStore("teamWorkflows", () => {
     const workspaceId = requireWorkflowWorkspaceId(workflowId)
     await runWrite({
       ...patchQueryData<IWorkflow[]>(
-        [workflowsCacheKey(teamId)],
+        [workflowsCacheKey(teamId, workspaceId)],
         (current = []) =>
           current.map((w) => (w.id === workflowId ? { ...w, enabled } : w))
       ),
@@ -447,7 +429,7 @@ export const useTeamWorkflowsStore = defineStore("teamWorkflows", () => {
     const workspaceId = requireWorkflowWorkspaceId(workflowId)
     await runWrite({
       ...patchQueryData<IWorkflow[]>(
-        [workflowsCacheKey(teamId)],
+        [workflowsCacheKey(teamId, workspaceId)],
         (current = []) =>
           current.map((w) =>
             w.id === workflowId
@@ -471,7 +453,7 @@ export const useTeamWorkflowsStore = defineStore("teamWorkflows", () => {
     const workspaceId = requireWorkflowWorkspaceId(workflowId)
     await runWrite({
       ...patchQueryData<IWorkflow[]>(
-        [workflowsCacheKey(teamId)],
+        [workflowsCacheKey(teamId, workspaceId)],
         (current = []) => current.filter((w) => w.id !== workflowId)
       ),
       fn: async () => {
@@ -559,6 +541,7 @@ export const useTeamWorkflowsStore = defineStore("teamWorkflows", () => {
         teamId,
         presetKey,
         ...binding,
+        timeZone: browserTimeZone(),
       })
       return data.workflowId
     } finally {
@@ -583,8 +566,6 @@ export const useTeamWorkflowsStore = defineStore("teamWorkflows", () => {
 
   return {
     workflows,
-    activeWorkflows,
-    archivedWorkflows,
     wsActiveWorkflows,
     wsArchivedWorkflows,
     wsDeployedPresetKeys,

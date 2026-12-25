@@ -1,12 +1,13 @@
 /**
  * The shared chat panel remembers its conversation separately from visibility.
- * Selection is local to the user/team/workspace; visibility and docking remain
- * account-synced preferences. Hiding, minimizing or handing off a conversation
+ * Selection is kept per team and workspace, and like visibility and docking it
+ * follows the user to every device. Hiding, minimizing or handing off a conversation
  * never selects a different one. Only New chat explicitly resets the context.
  */
 import { toast } from "@/helpers/toast"
 import { useAuthStore } from "@/stores/authStore"
 import { useThemeStore } from "@/stores/themeStore"
+import { useUiPreferencesStore } from "@/stores/uiPreferencesStore"
 import { createSharedComposable, useLocalStorage } from "@vueuse/core"
 import { storeToRefs } from "pinia"
 import { computed, ref, watch } from "vue"
@@ -15,6 +16,14 @@ export type ChatPanelSelection =
   | { kind: "ask" }
   | { kind: "session"; sessionId: string; title: string; agentId?: string }
   | { kind: "agent"; agentId: string; title: string }
+
+/** Which chat it is, whatever its title. */
+const identityOf = (selection: ChatPanelSelection): string =>
+  selection.kind === "session"
+    ? `session:${selection.sessionId}`
+    : selection.kind === "agent"
+      ? `agent:${selection.agentId}`
+      : "ask"
 
 export const usePopout = createSharedComposable(() => {
   const themeStore = useThemeStore()
@@ -28,14 +37,17 @@ export const usePopout = createSharedComposable(() => {
       ? JSON.stringify([uid, teamId, workspaceId])
       : null
   })
-  const selections = useLocalStorage<Record<string, ChatPanelSelection>>(
-    "chat-panel-selections",
-    {},
-    { listenToStorageChanges: false }
+  const { chatPanels } = storeToRefs(useUiPreferencesStore())
+  const saved = computed(() =>
+    scopeKey.value
+      ? chatPanels.value[currentTeamId.value ?? ""]?.[
+          currentWorkspaceId.value ?? ""
+        ]
+      : undefined
   )
   const selection = computed<ChatPanelSelection>(() =>
-    scopeKey.value
-      ? (selections.value[scopeKey.value] ?? { kind: "ask" })
+    saved.value
+      ? (JSON.parse(saved.value) as ChatPanelSelection)
       : { kind: "ask" }
   )
   const isChatWindowOpen = computed(
@@ -76,12 +88,39 @@ export const usePopout = createSharedComposable(() => {
     { immediate: true, flush: "sync" }
   )
 
+  // The chat this device's panel is on. A selection that differs from it was
+  // made on another device, so the panel reopens on that chat.
+  let shown = identityOf(selection.value)
+  // Until a chat picked elsewhere has opened here, failing to find it may only
+  // mean its record hasn't arrived. Forgetting it would close it over there.
+  const isUnconfirmed = ref(false)
+  watch(
+    [scopeKey, () => identityOf(selection.value)],
+    ([scope, identity], [previousScope]) => {
+      if (scope === previousScope && identity === shown) return
+      shown = identity
+      isUnconfirmed.value = scope === previousScope
+      if (scope === previousScope) revision.value++
+    },
+    { flush: "sync" }
+  )
+
   const setSelection = (next: ChatPanelSelection) => {
-    if (!scopeKey.value) {
+    const teamId = currentTeamId.value
+    const workspaceId = currentWorkspaceId.value
+    if (!scopeKey.value || !teamId || !workspaceId) {
       toast.error("Select a team and workspace before opening a chat.")
       return false
     }
-    selections.value = { ...selections.value, [scopeKey.value]: next }
+    shown = identityOf(next)
+    isUnconfirmed.value = false
+    const value = JSON.stringify(next)
+    if (value !== saved.value) {
+      chatPanels.value = {
+        ...chatPanels.value,
+        [teamId]: { ...chatPanels.value[teamId], [workspaceId]: value },
+      }
+    }
     return true
   }
 
@@ -166,6 +205,7 @@ export const usePopout = createSharedComposable(() => {
 
   return {
     selection,
+    isUnconfirmed,
     scopeKey,
     chatContentKey,
     chatMounted,

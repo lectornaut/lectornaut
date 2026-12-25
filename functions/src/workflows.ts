@@ -27,7 +27,7 @@
  * that member and admins only) — see the audience block in connectionsCore.ts.
  */
 
-import { FieldValue, Timestamp } from "firebase-admin/firestore"
+import { FieldPath, FieldValue, Timestamp } from "firebase-admin/firestore"
 import * as logger from "firebase-functions/logger"
 import {
   onDocumentCreated,
@@ -35,6 +35,7 @@ import {
 } from "firebase-functions/v2/firestore"
 import { HttpsError, onCall } from "firebase-functions/v2/https"
 import { onSchedule } from "firebase-functions/v2/scheduler"
+import { isDeepStrictEqual } from "node:util"
 import { z } from "zod"
 import { DEFAULT_AGENT_ID } from "./agents.js"
 // Call-time-only use (lifecycle audit entries) — any module cycle through
@@ -99,6 +100,11 @@ import {
 import { getTeamAdminsAndOwners } from "./teams.js"
 import type { LogEventParams, WorkspaceNodeScope } from "./types.js"
 import { getWorkflowPreset } from "./workflowPresets.js"
+import {
+  computeNextRunMs,
+  scheduleSchema,
+  timeZoneSchema,
+} from "./workflowSchedule.js"
 import { resolveParticipation } from "./workspaceRoles.js"
 
 /** Max scheduled workflows enqueued per dispatcher tick (fits one 300s run). */
@@ -109,31 +115,6 @@ const REPLY_PREVIEW_MAX = 600
 const MAX_ACTIVE_WORKFLOWS = 50
 
 // ─── Schema ──────────────────────────────────────────────────────────────────
-
-/**
- * Structured schedule presets (no cron dependency). `nextRunAt` is plain
- * arithmetic over these — see `computeNextRunMs`. Arbitrary cron is a
- * fast-follow if teams need finer control.
- */
-const scheduleSchema = z.discriminatedUnion("type", [
-  // Every N hours from the moment it's saved.
-  z.object({
-    type: z.literal("interval"),
-    everyHours: z.number().int().min(1).max(720),
-  }),
-  // Daily at a UTC minute-of-day (0–1439).
-  z.object({
-    type: z.literal("daily"),
-    atMinuteUTC: z.number().int().min(0).max(1439),
-  }),
-  // Weekly on a UTC weekday (0=Sun) at a UTC minute-of-day.
-  z.object({
-    type: z.literal("weekly"),
-    dayOfWeek: z.number().int().min(0).max(6),
-    atMinuteUTC: z.number().int().min(0).max(1439),
-  }),
-])
-type WorkflowSchedule = z.infer<typeof scheduleSchema>
 
 const updateModeSchema = z.enum(WORKFLOW_UPDATE_MODES)
 
@@ -439,36 +420,6 @@ async function customWorkflowsEnabled(teamId: string): Promise<boolean> {
 }
 
 // ─── Scheduling math ──────────────────────────────────────────────────────────
-
-/** Next fire time (epoch ms) at/after `fromMs` for a structured schedule. */
-function computeNextRunMs(schedule: WorkflowSchedule, fromMs: number): number {
-  if (schedule.type === "interval") {
-    return fromMs + schedule.everyHours * 3_600_000
-  }
-  const from = new Date(fromMs)
-  // Date.UTC normalizes minute overflow (atMinuteUTC up to 1439 = 23:59).
-  const at = (y: number, mo: number, d: number) =>
-    Date.UTC(y, mo, d, 0, schedule.atMinuteUTC, 0, 0)
-
-  if (schedule.type === "daily") {
-    let next = at(from.getUTCFullYear(), from.getUTCMonth(), from.getUTCDate())
-    if (next <= fromMs)
-      next = at(
-        from.getUTCFullYear(),
-        from.getUTCMonth(),
-        from.getUTCDate() + 1
-      )
-    return next
-  }
-  // weekly
-  const base = new Date(
-    at(from.getUTCFullYear(), from.getUTCMonth(), from.getUTCDate())
-  )
-  const dayDiff = (schedule.dayOfWeek - base.getUTCDay() + 7) % 7
-  let next = base.getTime() + dayDiff * 86_400_000
-  if (next <= fromMs) next += 7 * 86_400_000
-  return next
-}
 
 /**
  * The `nextRunAt` a workflow doc should carry: a Timestamp when it's an
@@ -780,6 +731,11 @@ export const updateTeamWorkflow = onCall<{
       JSON.stringify(parsed.data.contextNodes) !==
         JSON.stringify(current.contextNodes ?? []))
   const consentRev = current.consentRev + (promptChanged ? 1 : 0)
+  // Restarting an "every N hours" timer on each save would push the next run
+  // back a full interval, so only a changed schedule or switch does.
+  const timerChanged =
+    nextEnabled !== current.enabled ||
+    !isDeepStrictEqual(nextTrigger, current.trigger)
   // Members this edit is about to pause (prompt change) or drop (audience
   // switch) — read before the write so they can be told.
   const active =
@@ -791,7 +747,9 @@ export const updateTeamWorkflow = onCall<{
     ...parsed.data,
     consentRev,
     updatedAt: FieldValue.serverTimestamp(),
-    nextRunAt: nextRunAtField(nextEnabled, nextTrigger, Date.now()),
+    ...(timerChanged
+      ? { nextRunAt: nextRunAtField(nextEnabled, nextTrigger, Date.now()) }
+      : {}),
   })
   if (audienceChanged && prevAudience === "personal") {
     // Switching audience drops every opt-in (flipping back must not
@@ -868,7 +826,9 @@ export const setTeamWorkflowEnabled = onCall<{
   await ref.update({
     enabled,
     updatedAt: FieldValue.serverTimestamp(),
-    nextRunAt: nextRunAtField(enabled, current.trigger, Date.now()),
+    ...(enabled !== current.enabled
+      ? { nextRunAt: nextRunAtField(enabled, current.trigger, Date.now()) }
+      : {}),
   })
   await logEvent({
     teamId,
@@ -1110,7 +1070,14 @@ export const setTeamWorkflowSubscription = onCall<{
     consentRev: wf.consentRev,
   }
   const subRef = subscribersOf(ref).doc(auth.uid)
-  const existing = await subRef.get()
+  // Opting out deletes the opt-in, so its "Notify me" choice waits here.
+  const preferencesRef = db.doc(
+    `teams/${teamId}/memberships/${auth.uid}/settings/preferences`
+  )
+  const [existing, preferences] = await db.getAll(subRef, preferencesRef)
+  const savedNotify = preferences.get(
+    new FieldPath("workflowNotify", workflowId)
+  ) as boolean | undefined
 
   // "Notify me" alone: a preference on an existing opt-in, never a
   // (re-)approval — so it can't quietly renew a paused opt-in.
@@ -1164,13 +1131,22 @@ export const setTeamWorkflowSubscription = onCall<{
         notify:
           typeof notify === "boolean"
             ? notify
-            : (existing.data()?.notify ?? true),
+            : (existing.data()?.notify ?? savedNotify ?? true),
         subscribedAt: FieldValue.serverTimestamp(),
       },
       { merge: true }
     )
   } else {
-    await subRef.delete()
+    const batch = db.batch()
+    batch.delete(subRef)
+    if (existing.exists) {
+      batch.set(
+        preferencesRef,
+        { workflowNotify: { [workflowId]: existing.data()?.notify ?? true } },
+        { merge: true }
+      )
+    }
+    await batch.commit()
   }
   await logEvent({
     teamId,
@@ -1503,6 +1479,8 @@ export const enableTeamWorkflowPreset = onCall<{
   presetKey: string
   workspaceId: string
   agentId: string
+  /** The zone a scheduled preset's time is read in: the enabling admin's. */
+  timeZone: string
 }>({ ...CALLABLE_OPTS, enforceAppCheck: true }, async (request) => {
   const auth = requireVerifiedAuth(request.auth)
   const { teamId, presetKey, workspaceId, agentId } = request.data ?? {}
@@ -1514,6 +1492,10 @@ export const enableTeamWorkflowPreset = onCall<{
   }
   if (typeof agentId !== "string" || !agentId) {
     throw new HttpsError("invalid-argument", "agentId is required.")
+  }
+  const timeZone = timeZoneSchema.safeParse(request.data?.timeZone)
+  if (!timeZone.success) {
+    throw new HttpsError("invalid-argument", "timeZone is invalid.")
   }
   const role = await assertAdminRole(teamId, auth.uid)
 
@@ -1541,7 +1523,16 @@ export const enableTeamWorkflowPreset = onCall<{
     targetScope: preset.defaultTargetScope,
     instructions: preset.instructions,
     additionalPrompt: preset.additionalPrompt,
-    trigger: preset.defaultTrigger,
+    trigger:
+      preset.defaultTrigger.type === "schedule"
+        ? {
+            type: "schedule",
+            schedule: {
+              ...preset.defaultTrigger.schedule,
+              timeZone: timeZone.data,
+            },
+          }
+        : preset.defaultTrigger,
     updateMode: preset.defaultUpdateMode,
     enabled: true,
     // A connection-provided preset reads a personal account.
@@ -1599,15 +1590,15 @@ export const enableTeamWorkflowPreset = onCall<{
             "Workflow belongs to another source."
           )
         }
+        const { enabled, trigger } = existing.data() as WorkflowDoc
         tx.update(ref, {
           archivedAt: null,
           enabled: true,
           updatedAt: FieldValue.serverTimestamp(),
-          nextRunAt: nextRunAtField(
-            true,
-            (existing.data() as WorkflowDoc).trigger,
-            Date.now()
-          ),
+          // Already running: leave its timer alone.
+          ...(enabled
+            ? {}
+            : { nextRunAt: nextRunAtField(true, trigger, Date.now()) }),
         })
       } else {
         tx.set(ref, {
@@ -1782,16 +1773,23 @@ export const dispatchScheduledWorkflows = onSchedule(
       const teamId = wf.teamId
       // Every skip moves `nextRunAt` on (or clears it), so skipped docs can't
       // stay due forever and fill every tick's batch for all other teams.
-      const skip = () =>
-        doc.ref.update({
-          nextRunAt:
-            teamId &&
-            wf.enabled !== false &&
-            !wf.archivedAt &&
-            wf.trigger?.type === "schedule"
-              ? nextRunAtField(true, wf.trigger, nowMs)
-              : FieldValue.delete(),
-        })
+      const nextSlot = () => {
+        if (
+          !teamId ||
+          wf.enabled === false ||
+          wf.archivedAt ||
+          wf.trigger?.type !== "schedule"
+        ) {
+          return FieldValue.delete()
+        }
+        try {
+          return nextRunAtField(true, wf.trigger, nowMs)
+        } catch {
+          // A schedule that can't be computed has no next slot.
+          return FieldValue.delete()
+        }
+      }
+      const skip = () => doc.ref.update({ nextRunAt: nextSlot() })
       if (
         !teamId ||
         wf.enabled === false ||
@@ -2387,12 +2385,17 @@ export const executeWorkflowRun = onDocumentCreated(
             resolveParticipation(teamId, workspaceId, forUid),
           ])
           subscriber = sub
+          // Same bar as opting in: a member made a guest since then stops
+          // spending the team's budget.
+          const effective = participation.excluded
+            ? null
+            : effectiveRole(memberRole, participation.role)
           if (
             !wf ||
             !sub ||
             !runRecipients(wf, [sub]).includes(forUid) ||
             !memberRole ||
-            participation.excluded
+            !RoleGroups.MEMBERS.some((r) => r === effective)
           ) {
             await skip("The member is no longer opted in to this workflow.")
             return

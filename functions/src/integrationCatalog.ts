@@ -50,7 +50,7 @@ export interface WorkflowCatalogDefaults {
   trigger:
     | {
         type: "schedule"
-        schedule: { type: "weekly"; dayOfWeek: number; atMinuteUTC: number }
+        schedule: { type: "weekly"; dayOfWeek: number; atMinute: number }
       }
     | { type: "event"; scope: WorkspaceNodeScope; debounceMinutes?: number }
   updateMode: "automatic" | "require_review"

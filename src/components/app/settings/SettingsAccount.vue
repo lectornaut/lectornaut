@@ -18,10 +18,9 @@ import {
 } from "@/data/icons"
 import { verifyPhoneNumberWithRecaptcha } from "@/helpers/firebase-phone-verification"
 import { USERNAME_MAX_LENGTH, usernamesMatch } from "@/helpers/username"
-import { logout } from "@/modules/auth"
 import { auth } from "@/modules/firebase"
 import { emitter } from "@/modules/mitt"
-import { claimUsername } from "@/queries/username"
+import { claimUsername, releaseUsername } from "@/queries/username"
 import {
   deleteCurrentUserAccountData,
   updateCurrentUserProfileVisibility,
@@ -29,6 +28,7 @@ import {
 import { parseSafe } from "@/schemas/_utils"
 import { membershipSchema } from "@/schemas/membership"
 import { useAuthStore } from "@/stores/authStore"
+import { storeToRefs } from "pinia"
 import { useMembershipStore } from "@/stores/membershipStore"
 import type { IMembership } from "@/types/membership"
 import {
@@ -63,6 +63,7 @@ const { t, locale } = useI18n()
 
 const user = useCurrentUser()
 const authStore = useAuthStore()
+const { accountProfile } = storeToRefs(authStore)
 
 const userDocRef = computed(() => {
   if (!user.value?.uid) return null
@@ -96,7 +97,7 @@ const linkedProviders = computed(() => {
 // ============================================================================
 // Form State
 // ============================================================================
-const localDisplayName = ref(user.value?.displayName ?? "")
+const localDisplayName = ref(accountProfile.value?.displayName ?? "")
 const localUsername = ref(effectiveUsername.value)
 const usernameAvailability = useUsernameAvailability({
   getCurrentUsername: () => effectiveUsername.value,
@@ -107,7 +108,7 @@ const usernameError = usernameAvailability.error
 
 // Sync with external state changes
 watch(
-  () => user.value?.displayName,
+  () => accountProfile.value?.displayName,
   (val) => {
     localDisplayName.value = val ?? ""
   }
@@ -144,7 +145,7 @@ watch(
 
 const hasPendingChanges = computed(() => {
   const displayNameChanged =
-    localDisplayName.value !== (user.value?.displayName ?? "")
+    localDisplayName.value !== (accountProfile.value?.displayName ?? "")
   const usernameChanged = !usernamesMatch(
     localUsername.value,
     effectiveUsername.value
@@ -164,7 +165,7 @@ const saveChanges = async () => {
 
   try {
     // Save display name if changed
-    if (localDisplayName.value !== (user.value?.displayName ?? "")) {
+    if (localDisplayName.value !== (accountProfile.value?.displayName ?? "")) {
       changesMade = true
       try {
         await authStore.updateUserProfile({
@@ -177,24 +178,29 @@ const saveChanges = async () => {
       }
     }
 
-    // Save username if changed and available
+    // Save the username if changed; an empty one gives it up.
     if (!usernamesMatch(localUsername.value, effectiveUsername.value)) {
-      if (usernameAvailable.value) {
-        changesMade = true
-        const previousOptimisticUsername = optimisticUsername.value
-        const nextUsername = localUsername.value.trim()
-        optimisticUsername.value = nextUsername
-        try {
+      const previousOptimisticUsername = optimisticUsername.value
+      try {
+        const check = await usernameAvailability.evaluate(localUsername.value)
+        if (check.state === "empty") {
+          await releaseUsername(effectiveUsername.value)
+          changesMade = true
+          // Releasing it also turned off the public profile.
+          optimisticIsPublic.value = false
+          optimisticUsername.value = ""
+        } else if (check.state === "available") {
+          changesMade = true
+          const nextUsername = localUsername.value.trim()
+          optimisticUsername.value = nextUsername
           await claimUsername(nextUsername)
-        } catch (error) {
-          optimisticUsername.value = previousOptimisticUsername
-          errors.push(
-            `${t("settings.account.username.label")}: ${(error as Error).message}`
-          )
+        } else if (check.error) {
+          errors.push(`${t("settings.account.username.label")}: ${check.error}`)
         }
-      } else if (usernameError.value) {
+      } catch (error) {
+        optimisticUsername.value = previousOptimisticUsername
         errors.push(
-          `${t("settings.account.username.label")}: ${usernameError.value}`
+          `${t("settings.account.username.label")}: ${(error as Error).message}`
         )
       }
     }
@@ -216,7 +222,7 @@ const saveChanges = async () => {
 }
 
 const discardChanges = () => {
-  localDisplayName.value = user.value?.displayName ?? ""
+  localDisplayName.value = accountProfile.value?.displayName ?? ""
   localUsername.value = effectiveUsername.value
   usernameAvailability.reset()
 }
@@ -304,10 +310,8 @@ const handleAuthError = async (error: unknown, defaultMessage: string) => {
       description: t("settings.account.messages.reauthRequiredDesc"),
       action: {
         label: t("settings.account.messages.reauthLogoutAction"),
-        onClick: async () => {
-          // Full logout and redirect to /enter
-          await logout()
-        },
+        // The exit dialog syncs pending changes before signing out.
+        onClick: () => emitter.emit("Dialog.Exit.Open"),
       },
     })
     return true
@@ -433,9 +437,14 @@ const deleteAccount = async () => {
       return false
     }
 
-    // 2. Cleanup: Remove user from all teams
+    // 2. Cleanup: Remove user from all teams, with their private chats and
+    // memories: nobody could ever open or delete those afterwards.
     for (const membership of membershipsToCheck) {
-      await membershipStore.removeMember(membership.teamId, user.value!.uid)
+      await membershipStore.removeMember(
+        membership.teamId,
+        user.value!.uid,
+        true
+      )
     }
 
     // 3. Cleanup Firestore account profile and username claim
@@ -851,7 +860,7 @@ const getDeviceIcon = (deviceType: string) => {
             <PhotoUploadAvatar
               class="size-10"
               :src="displayPhotoURL"
-              :name="user?.displayName"
+              :name="accountProfile?.displayName"
               :loading="isBusy"
               @upload="uploadProfilePhoto"
               @remove="removeProfilePhoto"

@@ -210,10 +210,6 @@ const hydrateSso = (config: typeof ssoConfig.value) => {
   oidcClientSecret.value = ""
 }
 
-watch(ssoConfig, (config) => config && hydrateSso(config), {
-  immediate: true,
-})
-
 const canSaveSso = computed(() => {
   if (ssoDomains.value.length === 0) return false
   if (ssoProtocol.value === "saml") {
@@ -308,8 +304,9 @@ const ssoGuard = useDismissGuard(
   () => ssoSnapshot() !== ssoBaseline.value
 )
 
-// Every open starts from the saved config, so a dismissed draft never
-// lingers into the next open.
+// Every open starts from the saved config, so a dismissed draft never lingers
+// into the next open. Only opening fills the form: a change saved elsewhere
+// (another admin, or verifying a domain) must not overwrite what's being typed.
 watch(ssoConfigDialogOpen, (isOpen) => {
   if (!isOpen) return
   hydrateSso(ssoConfig.value)

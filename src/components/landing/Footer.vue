@@ -31,10 +31,10 @@ const getLinkId = (title: string) =>
           :key="title"
           class="flex flex-col gap-4"
         >
-          <h6 class="font-semibold">
+          <h6 class="text-sm font-semibold">
             {{ t("landing.footer.sections." + getSectionId(title)) }}
           </h6>
-          <ul class="flex flex-col gap-2">
+          <ul class="flex flex-col gap-2 text-xs">
             <li v-for="{ title: linkTitle, href } in links" :key="linkTitle">
               <RouterLink
                 :to="href"

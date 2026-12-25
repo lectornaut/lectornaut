@@ -1,3 +1,9 @@
+import {
+  assignValues,
+  readValues,
+  useSyncedRecord,
+  type SyncedValues,
+} from "@/composables/useSyncedRecord"
 import type { ThemeId } from "@/helpers/defaults"
 /**
  * Theme Store
@@ -12,11 +18,10 @@ import type { ThemeId } from "@/helpers/defaults"
  * AND write two-way (notably
  * `modules/theme.ts`, which mirrors it into the live CSS / `useColorMode` state).
  *
- * Each field is a `useStorage` ref (localStorage-instant, offline-safe) mirrored
- * to the per-user `users/{uid}/settings/themes` document: an inbound watch
- * hydrates field-by-field (gated by `pendingTheme`), and a debounced
- * `createDebouncedCloudSync` persists settled local state. Two normalize watches
- * clamp custom hex colors; one guard watch breaks the cyclic base⇄accent combo.
+ * Each field is a `useStorage` ref (localStorage-instant, offline-safe) kept in
+ * step with the per-user `users/{uid}/settings/themes` document, field by field,
+ * by `useSyncedRecord`, docks included. Two normalize watches clamp custom hex
+ * colors; one guard watch breaks the cyclic base⇄accent combo.
  *
  * This is the residue of the former `settingsStore` "user settings" monolith
  * after phases 1-3 peeled off shortcuts / notifications / preferences — phase 4
@@ -57,11 +62,10 @@ import type {
   NavigationLayout,
   SettingsThemeDoc,
 } from "@/types/settings"
-import { createDebouncedCloudSync } from "@/utils/firebase/firebase-optimistic"
 import { useDocumentQuery } from "@/utils/firebase/firebase-query"
 import { safeSetDocument as safeSetDoc } from "@/utils/firebase/firebase-sync-engine"
 import { normalizeHexColor } from "@/utils/theme/customTheme"
-import { useStorage, watchDebounced } from "@vueuse/core"
+import { useStorage, type RemovableRef } from "@vueuse/core"
 import { collection, doc } from "firebase/firestore"
 import { defineStore } from "pinia"
 import { useCurrentUser } from "vuefire"
@@ -82,51 +86,49 @@ const toSettingsThemeDoc = (value: unknown): SettingsThemeDoc | null =>
 export const useThemeStore = defineStore("theme", () => {
   const user = useCurrentUser()
 
-  const mode = useStorage<ThemeId>("theme", defaultTheme)
-  const base = useStorage<BaseId>("base", defaultBase)
-  const accent = useStorage<AccentId>("accent", defaultAccent)
-  const customBaseColor = useStorage<string>(
+  // Another window's change arrives through the account's saved settings, not
+  // straight from localStorage: this window would save it again as its own.
+  const stored = <T extends string | boolean>(
+    key: string,
+    initial: T
+  ): RemovableRef<T> =>
+    useStorage<T>(key, initial, undefined, { listenToStorageChanges: false })
+  const mode = stored<ThemeId>("theme", defaultTheme)
+  const base = stored<BaseId>("base", defaultBase)
+  const accent = stored<AccentId>("accent", defaultAccent)
+  const customBaseColor = stored<string>(
     "customBaseColor",
     defaultCustomBaseColor
   )
-  const customAccentColor = useStorage<string>(
+  const customAccentColor = stored<string>(
     "customAccentColor",
     defaultCustomAccentColor
   )
-  const font = useStorage<FontId>("font", defaultFont)
-  const size = useStorage<SizeId>("size", defaultSize)
-  const language = useStorage<LanguageId>("language", defaultLanguage)
-  const editorTheme = useStorage<EditorThemeId>(
-    "editorTheme",
-    defaultEditorTheme
-  )
-  const editorFontSize = useStorage<EditorFontSizeId>(
+  const font = stored<FontId>("font", defaultFont)
+  const size = stored<SizeId>("size", defaultSize)
+  const language = stored<LanguageId>("language", defaultLanguage)
+  const editorTheme = stored<EditorThemeId>("editorTheme", defaultEditorTheme)
+  const editorFontSize = stored<EditorFontSizeId>(
     "editorFontSize",
     defaultEditorFontSize
   )
-  const translucentSidebar = useStorage<boolean>(
+  const translucentSidebar = stored<boolean>(
     "translucentSidebar",
     defaultTranslucentSidebar
   )
-  const reducedMotion = useStorage<boolean>(
-    "reducedMotion",
-    defaultReducedMotion
-  )
-  const pointerCursors = useStorage<boolean>(
+  const reducedMotion = stored<boolean>("reducedMotion", defaultReducedMotion)
+  const pointerCursors = stored<boolean>(
     "pointerCursors",
     defaultPointerCursors
   )
-  const chatWindowMode = useStorage<ChatWindowMode>(
-    "chatWindowMode",
-    "floating"
-  )
-  const leftDockPinned = useStorage<boolean>("leftDockPinned", false)
-  const navigationLayout = useStorage<NavigationLayout>(
+  const chatWindowMode = stored<ChatWindowMode>("chatWindowMode", "floating")
+  const leftDockPinned = stored<boolean>("leftDockPinned", false)
+  const navigationLayout = stored<NavigationLayout>(
     "navigationLayout",
     "vertical"
   )
-  const leftDockOpen = useStorage<boolean>("leftDockOpen", true)
-  const rightDockOpen = useStorage<boolean>("rightDockOpen", false)
+  const leftDockOpen = stored<boolean>("leftDockOpen", true)
+  const rightDockOpen = stored<boolean>("rightDockOpen", false)
   const rightDockPinned = computed({
     get: () => chatWindowMode.value === "sidebar",
     set: (pinned: boolean) => {
@@ -169,50 +171,7 @@ export const useThemeStore = defineStore("theme", () => {
   const { data: themeDocData, isLoading: themePending } =
     useDocumentQuery(themeDocRef)
 
-  const localThemeDoc = () => ({
-    mode: mode.value,
-    base: base.value,
-    accent: accent.value,
-    customBaseColor: customBaseColor.value,
-    customAccentColor: customAccentColor.value,
-    font: font.value,
-    size: size.value,
-    language: language.value,
-    editorTheme: editorTheme.value,
-    editorFontSize: editorFontSize.value,
-    translucentSidebar: translucentSidebar.value,
-    reducedMotion: reducedMotion.value,
-    pointerCursors: pointerCursors.value,
-    chatWindowMode: chatWindowMode.value,
-    leftDockPinned: leftDockPinned.value,
-    navigationLayout: navigationLayout.value,
-    leftDockOpen: leftDockOpen.value,
-    rightDockOpen: rightDockOpen.value,
-  })
-
-  async function persistTheme(): Promise<boolean> {
-    return safeSetDoc(
-      themeDocRef.value,
-      localThemeDoc(),
-      "settings.themes.persist"
-    )
-  }
-
-  // Re-entrancy-safe debounced persister. `pendingTheme` is read by the inbound
-  // snapshot watch below to skip applying remote state mid-write. It must be
-  // declared before that watch: the watch is `immediate`, so its callback runs
-  // synchronously during setup and would hit `pendingTheme`'s temporal dead
-  // zone if the declaration came later.
-  const { trigger: persistThemeWithSync, pending: pendingTheme } =
-    createDebouncedCloudSync({
-      persist: persistTheme,
-      id: "theme",
-      source: "settings.themes.persist",
-      canPersist: () => themeDocRef.value !== null,
-      errorLabel: "settings.theme",
-    })
-
-  const themeSources = [
+  const fields = {
     mode,
     base,
     accent,
@@ -231,157 +190,58 @@ export const useThemeStore = defineStore("theme", () => {
     leftDockPinned,
     leftDockOpen,
     rightDockOpen,
-  ]
+  }
 
-  // A local edit stays "dirty" until a snapshot carrying it comes back.
-  // `pendingTheme` alone leaves a gap: during the 500ms debounce nothing is in
-  // flight, so the echo of an EARLIER write would land and revert the newer
-  // local value (rapid toggles flickered back). Same pattern as
-  // uiPreferencesStore's navigationUiDirty.
-  const themeDirty = ref(false)
-  let applyingRemoteTheme = false
-  watch(
-    themeSources,
-    () => {
-      if (!applyingRemoteTheme) themeDirty.value = true
+  useSyncedRecord({
+    name: "theme",
+    local: computed({
+      get: () => readValues(fields),
+      set: (values) => assignValues(fields, values),
+    }),
+    defaults: {
+      mode: defaultTheme,
+      base: defaultBase,
+      accent: defaultAccent,
+      customBaseColor: defaultCustomBaseColor,
+      customAccentColor: defaultCustomAccentColor,
+      font: defaultFont,
+      size: defaultSize,
+      language: defaultLanguage,
+      editorTheme: defaultEditorTheme,
+      editorFontSize: defaultEditorFontSize,
+      translucentSidebar: defaultTranslucentSidebar,
+      reducedMotion: defaultReducedMotion,
+      pointerCursors: defaultPointerCursors,
+      navigationLayout: "vertical",
+      chatWindowMode: "floating",
+      leftDockPinned: false,
+      leftDockOpen: true,
+      rightDockOpen: false,
     },
-    { flush: "sync" }
-  )
-
-  watch(
-    themeDocData,
-    (docData) => {
-      if (pendingTheme.value) return
-
-      const themeDoc = toSettingsThemeDoc(docData)
-      if (!themeDoc) return
-
-      if (themeDirty.value) {
-        const landed = Object.entries(localThemeDoc()).every(
-          ([key, value]) => themeDoc[key as keyof typeof themeDoc] === value
-        )
-        if (landed) themeDirty.value = false
-        return
-      }
-
-      applyingRemoteTheme = true
-
-      if (
-        themeDoc.chatWindowMode &&
-        themeDoc.chatWindowMode !== chatWindowMode.value
-      ) {
-        chatWindowMode.value = themeDoc.chatWindowMode
-      }
-      if (
-        typeof themeDoc.leftDockPinned === "boolean" &&
-        themeDoc.leftDockPinned !== leftDockPinned.value
-      ) {
-        leftDockPinned.value = themeDoc.leftDockPinned
-      }
-      if (
-        themeDoc.navigationLayout &&
-        themeDoc.navigationLayout !== navigationLayout.value
-      ) {
-        navigationLayout.value = themeDoc.navigationLayout
-      }
-      if (
-        typeof themeDoc.leftDockOpen === "boolean" &&
-        themeDoc.leftDockOpen !== leftDockOpen.value
-      ) {
-        leftDockOpen.value = themeDoc.leftDockOpen
-      }
-      if (
-        typeof themeDoc.rightDockOpen === "boolean" &&
-        themeDoc.rightDockOpen !== rightDockOpen.value
-      ) {
-        rightDockOpen.value = themeDoc.rightDockOpen
-      }
-
-      if ("mode" in themeDoc && themeDoc.mode && themeDoc.mode !== mode.value) {
-        mode.value = themeDoc.mode
-      }
-      if ("base" in themeDoc && themeDoc.base && themeDoc.base !== base.value) {
-        base.value = themeDoc.base
-      }
-      if (
-        "accent" in themeDoc &&
-        themeDoc.accent &&
-        themeDoc.accent !== accent.value
-      ) {
-        accent.value = themeDoc.accent
-      }
-      if ("customBaseColor" in themeDoc) {
-        const nextCustomBaseColor = normalizeHexColor(
+    saved: () => {
+      if (themeDocData.value === undefined) return undefined
+      const themeDoc = toSettingsThemeDoc(themeDocData.value)
+      if (!themeDoc) return null
+      const values: SyncedValues = { ...themeDoc }
+      if (themeDoc.customBaseColor !== undefined) {
+        values.customBaseColor = normalizeHexColor(
           themeDoc.customBaseColor,
           defaultCustomBaseColor
         )
-
-        if (nextCustomBaseColor !== customBaseColor.value) {
-          customBaseColor.value = nextCustomBaseColor
-        }
       }
-      if ("customAccentColor" in themeDoc) {
-        const nextCustomAccentColor = normalizeHexColor(
+      if (themeDoc.customAccentColor !== undefined) {
+        values.customAccentColor = normalizeHexColor(
           themeDoc.customAccentColor,
           defaultCustomAccentColor
         )
-
-        if (nextCustomAccentColor !== customAccentColor.value) {
-          customAccentColor.value = nextCustomAccentColor
-        }
       }
-      if ("font" in themeDoc && themeDoc.font && themeDoc.font !== font.value) {
-        font.value = themeDoc.font
-      }
-      if ("size" in themeDoc && themeDoc.size && themeDoc.size !== size.value) {
-        size.value = themeDoc.size
-      }
-      if (
-        "language" in themeDoc &&
-        themeDoc.language &&
-        themeDoc.language !== language.value
-      ) {
-        language.value = themeDoc.language
-      }
-      if (
-        "editorTheme" in themeDoc &&
-        themeDoc.editorTheme &&
-        themeDoc.editorTheme !== editorTheme.value
-      ) {
-        editorTheme.value = themeDoc.editorTheme
-      }
-      if (
-        "editorFontSize" in themeDoc &&
-        themeDoc.editorFontSize &&
-        themeDoc.editorFontSize !== editorFontSize.value
-      ) {
-        editorFontSize.value = themeDoc.editorFontSize
-      }
-      if (
-        "translucentSidebar" in themeDoc &&
-        typeof themeDoc.translucentSidebar === "boolean" &&
-        themeDoc.translucentSidebar !== translucentSidebar.value
-      ) {
-        translucentSidebar.value = themeDoc.translucentSidebar
-      }
-      if (
-        "reducedMotion" in themeDoc &&
-        typeof themeDoc.reducedMotion === "boolean" &&
-        themeDoc.reducedMotion !== reducedMotion.value
-      ) {
-        reducedMotion.value = themeDoc.reducedMotion
-      }
-      if (
-        "pointerCursors" in themeDoc &&
-        typeof themeDoc.pointerCursors === "boolean" &&
-        themeDoc.pointerCursors !== pointerCursors.value
-      ) {
-        pointerCursors.value = themeDoc.pointerCursors
-      }
-      applyingRemoteTheme = false
+      return values
     },
-    { immediate: true }
-  )
+    canWrite: () => themeDocRef.value !== null,
+    write: (changed) =>
+      safeSetDoc(themeDocRef.value, changed, "settings.themes.persist"),
+    source: "settings.themes.persist",
+  })
 
   watch(
     customBaseColor,
@@ -429,19 +289,10 @@ export const useThemeStore = defineStore("theme", () => {
     { immediate: true }
   )
 
-  watchDebounced(
-    themeSources,
-    () => {
-      void persistThemeWithSync()
-    },
-    { debounce: 500 }
-  )
-
   const isThemeLoading = computed(() => themePending.value)
 
   return {
     themeSettings,
-    pendingTheme,
     isThemeLoading,
   }
 })

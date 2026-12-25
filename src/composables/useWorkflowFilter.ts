@@ -8,6 +8,7 @@
  * then Custom | trigger | visibility | none) and `sortBy` (recency = last activity | name).
  * Match semantics are pure so callers can pipe lists through `.filter`.
  */
+import { useSavedView } from "@/composables/useSavedView"
 import type { IWorkflow } from "@/types/domain"
 import { Timestamp } from "firebase/firestore"
 import { computed, reactive } from "vue"
@@ -59,6 +60,24 @@ const tsMillis = (value: unknown): number =>
 
 export function useWorkflowFilter() {
   const state = reactive<WorkflowFilterState>(defaultState())
+  // Everything but the search text is kept on this device.
+  useSavedView(
+    "workflows",
+    computed({
+      get: () => ({
+        triggers: [...state.triggers],
+        statuses: [...state.statuses],
+        groupBy: state.groupBy,
+        sortBy: state.sortBy,
+      }),
+      set: (saved) =>
+        Object.assign(state, {
+          ...saved,
+          triggers: new Set(saved.triggers),
+          statuses: new Set(saved.statuses),
+        }),
+    })
+  )
 
   const isActive = computed(
     () =>

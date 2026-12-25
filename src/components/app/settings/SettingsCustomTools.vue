@@ -13,6 +13,7 @@ import {
   type BotModelEntry,
 } from "@/helpers/defaults"
 import { useDismissGuard } from "@/composables/useDismissGuard"
+import { changedFields, hasChanges, rebaseDraft } from "@/helpers/drafts"
 import { emitter } from "@/modules/mitt"
 import { useAuthStore } from "@/stores/authStore"
 import type {
@@ -222,6 +223,8 @@ function cloneAction(action: ICustomToolAction): ICustomToolAction {
 }
 
 const draft = ref<ToolDraft>(cloneDraft(null))
+/** The saved tool `draft` was seeded from. */
+const baseline = ref<ToolDraft>(cloneDraft(null))
 
 // MCP token: write-only, so it lives beside the draft, never in it. The
 // server only reports `hasAuth`; typing replaces, Remove clears on save.
@@ -243,17 +246,16 @@ const isDirty = computed(() => {
     return draft.value.name.trim().length > 0
   }
   if (!editingTool.value) return false
-  return (
-    mcpAuthChanged.value ||
-    JSON.stringify(draft.value) !==
-      JSON.stringify(cloneDraft(editingTool.value))
-  )
+  return mcpAuthChanged.value || hasChanges(draft.value, baseline.value)
 })
 
 watch(
   editingTool,
   (next) => {
-    if (!isDirty.value) draft.value = cloneDraft(next)
+    if (!next) return
+    const saved = cloneDraft(next)
+    draft.value = rebaseDraft(draft.value, baseline.value, saved)
+    baseline.value = saved
   },
   { deep: true }
 )
@@ -476,6 +478,7 @@ const openEditor = (event: unknown): void => {
   }
   editingToolId.value = toolId
   draft.value = cloneDraft(editingTool.value)
+  baseline.value = cloneDraft(editingTool.value)
   mcpAuthValue.value = ""
   clearMcpAuth.value = false
   // Reset AI-mode state so a reopened dialog never shows a stale prompt,
@@ -502,13 +505,17 @@ onBeforeUnmount(() => {
 const handleEditorSave = async (): Promise<void> => {
   if (!canSave.value) return
   const target = editingTool.value
-  const payload = mcpAuthChanged.value
-    ? { ...draft.value, mcpAuthValue: mcpAuthValue.value.trim() }
-    : draft.value
+  const auth = mcpAuthChanged.value
+    ? { mcpAuthValue: mcpAuthValue.value.trim() }
+    : {}
   if (target) {
-    await update(target.id, payload)
+    // Only what was edited here, so another admin's change survives.
+    await update(target.id, {
+      ...changedFields(draft.value, baseline.value),
+      ...auth,
+    })
   } else {
-    const created = await create(payload)
+    const created = await create({ ...draft.value, ...auth })
     if (!created) return
   }
   open.value = false

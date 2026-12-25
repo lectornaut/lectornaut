@@ -589,7 +589,7 @@ export const botModels = [
   description: string
   badge: string | null
   /**
-   * Whether the composer shows the Effort submenu for this model — true
+   * Whether the composer shows the Effort slider for this model — true
    * only where the full stack (provider API + installed Genkit plugin +
    * server mapping) can actually deliver the level. Mirror of the
    * server's `modelSupportsEffort` in `functions/src/botTurn.ts`.
@@ -953,7 +953,7 @@ export const productsMenu = [
   {
     title: "Lectornaut",
     description: "The core platform for building AI agents",
-    url: "https://lectornaut.io",
+    url: "/",
     id: "lectornaut",
     icon: IconAsterisk,
     style: {
@@ -965,7 +965,7 @@ export const productsMenu = [
   {
     title: "Lectornaut AI",
     description: "AI capabilities for your agents",
-    url: "https://lectornaut.com",
+    url: "/",
     id: "lectornaut-ai",
     icon: IconBot,
     style: {
@@ -977,7 +977,7 @@ export const productsMenu = [
   {
     title: "Lectornaut CLI",
     description: "Command line interface for Lectornaut",
-    url: "https://lectornaut.io/cli",
+    url: "/cli",
     id: "lectornaut-cli",
     icon: IconComponent,
     style: {
@@ -989,7 +989,7 @@ export const productsMenu = [
   {
     title: "Lectornaut SDK",
     description: "Software Development Kit for Lectornaut",
-    url: "https://lectornaut.io/sdk",
+    url: "/sdk",
     id: "lectornaut-sdk",
     icon: IconBadgeCheck,
     style: {
@@ -1008,7 +1008,7 @@ export const solutionsMenu = [
       {
         title: "Lectornaut CLI",
         description: "Command line interface for Lectornaut",
-        url: "https://lectornaut.io/cli",
+        url: "/cli",
         id: "lectornaut-cli",
         icon: IconComponent,
         style: {
@@ -1020,7 +1020,7 @@ export const solutionsMenu = [
       {
         title: "Lectornaut SDK",
         description: "Software Development Kit for Lectornaut",
-        url: "https://lectornaut.io/sdk",
+        url: "/sdk",
         id: "lectornaut-sdk",
         icon: IconComponent,
         style: {
@@ -1038,7 +1038,7 @@ export const solutionsMenu = [
       {
         title: "Lectornaut Teams",
         description: "Collaborate with teams on Lectornaut",
-        url: "https://lectornaut.io/teams",
+        url: "/teams",
         id: "lectornaut-teams",
         icon: IconComponent,
         style: {
@@ -1050,7 +1050,7 @@ export const solutionsMenu = [
       {
         title: "Lectornaut Runs",
         description: "Monitor and manage runs on Lectornaut",
-        url: "https://lectornaut.io/runs",
+        url: "/runs",
         id: "lectornaut-runs",
         icon: IconComponent,
         style: {
@@ -1068,7 +1068,7 @@ export const solutionsMenu = [
       {
         title: "Lectornaut Agents",
         description: "Build and deploy AI agents",
-        url: "https://lectornaut.io/agents",
+        url: "/agents",
         id: "lectornaut-agents",
         icon: IconComponent,
         style: {
@@ -1080,7 +1080,7 @@ export const solutionsMenu = [
       {
         title: "Lectornaut AI",
         description: "AI capabilities for your agents",
-        url: "https://lectornaut.io/ai",
+        url: "/ai",
         id: "lectornaut-ai",
         icon: IconComponent,
         style: {
@@ -1098,7 +1098,7 @@ export const solutionsMenu = [
       {
         title: "Lectornaut Enterprise",
         description: "Enterprise solutions for Lectornaut",
-        url: "https://lectornaut.io/enterprise",
+        url: "/enterprise",
         id: "lectornaut-enterprise",
         icon: IconComponent,
         style: {
@@ -1110,7 +1110,7 @@ export const solutionsMenu = [
       {
         title: "Lectornaut Cloud",
         description: "Cloud solutions for Lectornaut",
-        url: "https://lectornaut.io/cloud",
+        url: "/cloud",
         id: "lectornaut-cloud",
         icon: IconComponent,
         style: {
@@ -1127,7 +1127,7 @@ export const resourcesMenu = [
   {
     title: "Download",
     description: "Get the latest version of Lectornaut",
-    url: "https://lectornaut.io/download",
+    url: "/download",
     id: "download",
     icon: IconArrowDownToLine,
     style: {
@@ -1139,7 +1139,7 @@ export const resourcesMenu = [
   {
     title: "Developers",
     description: "Resources for developers",
-    url: "https://developers.lectornaut.io",
+    url: "/https://developers.lectornaut.io",
     id: "developers",
     icon: IconUsersRound,
     style: {
@@ -1151,7 +1151,7 @@ export const resourcesMenu = [
   {
     title: "Documentation",
     description: "Guides and API references",
-    url: "https://docs.lectornaut.io",
+    url: "/",
     id: "documentation",
     icon: IconFileText,
     style: {
@@ -1163,7 +1163,7 @@ export const resourcesMenu = [
   {
     title: "Blog",
     description: "Insights and updates from team",
-    url: "https://blog.lectornaut.io",
+    url: "/",
     id: "blog",
     icon: IconScroll,
     style: {
@@ -1175,7 +1175,7 @@ export const resourcesMenu = [
   {
     title: "Changelog",
     description: "What's new in Lectornaut",
-    url: "https://lectornaut.io/changelog",
+    url: "/changelog",
     id: "changelog",
     icon: IconLogs,
     style: {
@@ -1187,7 +1187,7 @@ export const resourcesMenu = [
   {
     title: "Customers",
     description: "See how others use Lectornaut",
-    url: "https://customers.lectornaut.io",
+    url: "/https://customers.lectornaut.io",
     id: "customers",
     icon: IconUsersRound,
     style: {
@@ -1199,7 +1199,7 @@ export const resourcesMenu = [
   {
     title: "Community",
     description: "Join the Lectornaut community",
-    url: "https://community.lectornaut.io",
+    url: "/https://community.lectornaut.io",
     id: "community",
     icon: IconScroll,
     style: {
@@ -1211,7 +1211,7 @@ export const resourcesMenu = [
   {
     title: "Security",
     description: "Safety and security resources",
-    url: "https://security.lectornaut.io",
+    url: "/https://security.lectornaut.io",
     id: "security",
     icon: IconShieldCheck,
     style: {
@@ -1223,7 +1223,7 @@ export const resourcesMenu = [
   {
     title: "Help Center",
     description: "Get help and support",
-    url: "https://help.lectornaut.io",
+    url: "/https://help.lectornaut.io",
     id: "help-center",
     icon: IconLifeBuoy,
     style: {
@@ -1238,7 +1238,7 @@ export const companyMenu = [
   {
     title: "About",
     description: "Meet the team",
-    url: "https://lectornaut.io/about",
+    url: "/about",
     id: "about-us",
     icon: IconUsersRound,
     style: {
@@ -1250,7 +1250,7 @@ export const companyMenu = [
   {
     title: "Careers",
     description: "Join our team",
-    url: "https://lectornaut.io/careers",
+    url: "/careers",
     id: "careers",
     icon: IconBriefcase,
     style: {
@@ -1262,7 +1262,7 @@ export const companyMenu = [
   {
     title: "Contact",
     description: "Get in touch with us",
-    url: "https://lectornaut.io/contact",
+    url: "/contact",
     id: "contact-us",
     icon: IconMessageCircle,
     style: {
